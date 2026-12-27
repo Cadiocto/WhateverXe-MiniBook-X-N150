@@ -40,7 +40,7 @@ struct i915n_check3 {
 struct i915n_lifetime {
 	int phase, submission_gate, gt[1], tlb_failed, irq_error, stop_error;
 	bool closed, gem_registered, mmio_ready, irq_ready;
-	int hw, scratch[1], pte_count;
+	int hw, scratch[1], pte_count, private_objects;
 	bool ptes_restored, fences_ready, vm_initialized, display_ready, pm_enabled;
 	void *pte_shadow;
 	u64 teardown_epoch;
@@ -73,8 +73,8 @@ enum failure {
 	DISABLE, REMOVE, FAULT_DISABLE, FAULT_REMOVE, LOST_AFTER_HANDLER,
 	CHANGED_MSI, DENY_VECTOR, HELD_VECTOR, FREE, FAULT_FREE, LOST_AFTER_FREE,
 	LOST_UNPLUG, LATE_WORK, WAKE, TIMER, PTE_STALE, ACTIVE_UC, RESET,
-	REAP, CONTEXT, TIMELINE, GT_FAIL, AFTER_GT, RETAINED, GSM_FAIL, LOST_GSM,
-	SCRATCH, EXTRA_RESV, LATE, REGIONS, LOST_MMIO, UNCORE, LOST_UNCORE, LAST
+	REAP, CONTEXT, TIMELINE, GT_FAIL, AFTER_GT, RETAINED, EXTRA_BO, GSM_FAIL, LOST_GSM,
+	SCRATCH, EXTRA_RESV, STILL_HELD, LATE, REGIONS, LOST_MMIO, UNCORE, LOST_UNCORE, LAST
 };
 static struct drm_i915_private gpu;
 static struct pci_dev pci;
@@ -297,6 +297,7 @@ static int i915n_gt_dispose(struct intel_gt *g)
 {
 	assert(g == &gt && disposed++ == 1);
 	gpu.i915n.gt[0] = I915N_GT_NONE;
+	gpu.i915n.private_objects = fault == EXTRA_BO ? 2 : 1;
 	if (fault == AFTER_GT) lp.lp_drain_done++;
 	return fault == GT_FAIL ? -EIO : 0;
 }
@@ -307,6 +308,7 @@ static bool i915n_ggtt_drain_freed(struct drm_i915_private *i)
 static int i915n_ggtt_close_maps(struct drm_i915_private *i)
 {
 	assert(i == &gpu && disposed++ == 2 && !gpu.i915n.gt[0]);
+	assert(gpu.i915n.private_objects == 1);
 	if (fault == LOST_GSM) lp.lp_idle_done++;
 	return fault == GSM_FAIL ? -EIO : 0;
 }
@@ -314,10 +316,11 @@ static void i915_ggtt_driver_release(struct drm_i915_private *i)
 {
 	assert(i == &gpu && disposed++ == 3);
 	ggtt.vm.scratch[0] = fault == SCRATCH;
+	gpu.i915n.private_objects = fault == STILL_HELD;
 	ggtt.vm.resv_ref = fault == EXTRA_RESV ? 2 : 1;
 }
 static void i915_ggtt_driver_late_release(struct drm_i915_private *i)
-{ assert(i == &gpu && disposed++ == 4); gpu.i915n.vm_initialized = fault == LATE; }
+{ assert(i == &gpu && !gpu.i915n.private_objects && disposed++ == 4); gpu.i915n.vm_initialized = fault == LATE; }
 static void intel_memory_regions_driver_release(struct drm_i915_private *i)
 { assert(i == &gpu && disposed++ == 5); if (fault == REGIONS) errors++; }
 static void intel_opregion_cleanup(int x) { assert(x == 1 && disposed++ == 6); }

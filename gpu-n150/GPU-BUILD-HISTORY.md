@@ -1,3 +1,9 @@
+## GPU-RUN012 · TL11 · 2026-12-27T22:10:42+05:00 · Проверка последней ссылки на i915 GEM
+
+Основа f24d25dfee69fba77d1b3fd3bf5a867170cf60c9, добавлен счётчик объектов i915 до последнего RCU. До освобождения GGTT допускается ровно один scratch, после — ноль. [Два варианта A0/A1 и 11 регрессий](run012/tl11/evidence/private-objects.txt), 71 отказ при демонтаже на ревизию. Изменённые единицы скомпилированы для stock и paired, headless и display. A0 5c99483665fc9bc2d3c3b73fd6a572edd180ade2, A1 c83aa6e1a7129ee5a7c7df3d6b6691257d9e7528. Смешанный прогон старого d7fe481 с изменённым poststop.c остановился на проверке private_objects. Полный повтор проводится из отдельной копии. В случае прерывания взять этот коммит целиком.
+
+[OI №3](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52129015514/job/161207420167) paired SUCCESS, артефакты 17989455250 и 17988158563 ожидают проверки. Stock 161207419852 выполняется. №4 в очереди. Новое независимое ревью пакета выявило неполную сверку mapfile и двух манифестов. Следом повторить package/review.py на №3 по его контракту, закрепить идентичность страниц NPE и i915. Физический запуск HOLD.
+
 ## GPU-RUN012 · TL11 · 2026-12-27T21:56:05+05:00 · Проверены Linux №13 и освобождение VMA
 
 Код d7fe481c9915df725f0541532244f642ca3d30d2. [Linux №13](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52140358217) attempt 1, job 161227640341 SUCCESS, запрос ef12d9f0d52aaf68403a12bfa5a60c2cc35324ee. [Артефакт 17988820972](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52140358217/artifacts/17988820972) SHA-256 c857853fb0fdf14e738e41e991ffa6a8b030cb0680c0c814cb1d1d519d094909 совпал. Сверены входные SHA, 2212 записей об объектах, 28 пар карт и таблиц символов в [четырёх вариантах](run012/tl11/evidence/linux-13.txt). В артефакте манифесты и отчёты, сами ELF проверял runner.

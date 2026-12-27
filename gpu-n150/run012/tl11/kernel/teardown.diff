@@ -1,8 +1,38 @@
 diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_object.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_object.c
-index 8ea8567a48ff1022a5ab18ecb317d5bbaa6483dc..aaec9852b381ae69c304eafaba358db812c20849 100644
+index 8ea8567a48ff1022a5ab18ecb317d5bbaa6483dc..faa6cb8e0e59665dca580fc80f87d075551d6565 100644
 --- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_object.c
 +++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_object.c
-@@ -531,6 +531,23 @@ static void i915_gem_free_object(struct drm_gem_object *gem_obj)
+@@ -107,6 +107,17 @@ void i915_gem_object_init(struct drm_i915_gem_object *obj,
+ 	BUILD_BUG_ON(offsetof(typeof(*obj), base) !=
+ 		     offsetof(typeof(*obj), __do_not_access.base));
+ 
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE) && !defined(I915N_DISPLAY)
++	/* Count every i915 alias separately from the external NPE BO.
++	 * lkpi_drm_private_init already holds the underlying DRM owner. */
++	if (obj->base.dev) {
++		struct drm_i915_private *i915 = to_i915(obj->base.dev);
++
++		if (i915->i915n.check3.private_epoch &&
++		    !atomic_add_unless(&i915->i915n.private_objects, 1, INT_MAX))
++			i915n_memory_fault(i915);
++	}
++#endif
+ 	spin_lock_init(&obj->vma.lock);
+ 	INIT_LIST_HEAD(&obj->vma.list);
+ 
+@@ -309,6 +320,11 @@ void __i915_gem_free_object_rcu(struct rcu_head *head)
+ 
+ 	i915_gem_object_free(obj);
+ 
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE) && !defined(I915N_DISPLAY)
++	if (i915->i915n.check3.private_epoch &&
++	    atomic_dec_if_positive(&i915->i915n.private_objects) < 0)
++		i915n_memory_fault(i915);
++#endif
+ 	GEM_BUG_ON(!atomic_read(&i915->mm.free_count));
+ 	atomic_dec(&i915->mm.free_count);
+ #ifdef __illumos__
+@@ -531,6 +547,23 @@ static void i915_gem_free_object(struct drm_gem_object *gem_obj)
  	 * i915_gem_busy_ioctl(). For the corresponding synchronized
  	 * lookup see i915_gem_object_lookup_rcu().
  	 */
@@ -437,7 +467,7 @@ index 1c1bcbce16787670e461b1a9c6b63df2b22796dd..b3f9d9b3a98886e434be9ec281e313ec
  {
  	struct i915_gpu_error *error = &gt->i915->gpu_error;
 diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
-index 829a16d52c9a1c2e2a06ba7b789c57e6b664f4f2..dbe244b0bb8fd6948e4a1717fb2bceadad9bfd2d 100644
+index 829a16d52c9a1c2e2a06ba7b789c57e6b664f4f2..6e6c6f328a1d905419ab3620e8e2beb5890a7ca0 100644
 --- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
 +++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
 @@ -360,6 +360,12 @@ static int i915_driver_mmio_probe(struct drm_i915_private *dev_priv)
@@ -466,17 +496,18 @@ index 829a16d52c9a1c2e2a06ba7b789c57e6b664f4f2..dbe244b0bb8fd6948e4a1717fb2bcead
  	/* Only this prefix predates display setup, IRQs and GEM submission. */
  	if (life->phase != I915N_MASTER || i915n_owner_status(dev_priv, 0) ||
  	    life->irq_ready || life->irq_error || life->display_ready ||
-@@ -1319,6 +1331,9 @@ static int i915n_private_prepare(struct drm_i915_private *i915)
+@@ -1319,6 +1331,10 @@ static int i915n_private_prepare(struct drm_i915_private *i915)
  	    (i915->params.enable_guc != -1 && i915->params.enable_guc != 0))
  		return -EOPNOTSUPP;
  	i915->params.enable_guc = 0;
++	atomic_set(&i915->i915n.private_objects, 0);
 +	spin_lock_init(&i915->i915n.defer_lock);
 +	init_llist_head(&i915->i915n.deferred_bo);
 +	init_llist_head(&i915->i915n.deferred_vm);
  	c->private_epoch = epoch;
  	return 0;
  }
-@@ -1647,6 +1662,142 @@ out:
+@@ -1647,6 +1663,148 @@ out:
  	return ret;
  }
  
@@ -584,11 +615,17 @@ index 829a16d52c9a1c2e2a06ba7b789c57e6b664f4f2..dbe244b0bb8fd6948e4a1717fb2bcead
 +	    !list_empty(&gt->timelines.active_list))
 +		return -EIO;
 +
++	/* Exactly the GGTT scratch may still own a private i915 BO.
++	 * A leaked file/view can share the NPE reservation without
++	 * appearing on either GGTT list or the free workqueue. */
++	if (atomic_read_acquire(&life->private_objects) != 1)
++		return -EIO;
 +	ret = i915n_ggtt_close_maps(i915);
 +	if (ret || !i915n_terminal_owner(i915, gen))
 +		return ret ?: -EIO;
 +	i915_ggtt_driver_release(i915);
 +	if (!i915n_ggtt_drain_freed(i915) || gt->ggtt->vm.scratch[0] ||
++	    atomic_read_acquire(&life->private_objects) ||
 +	    kref_read(&gt->ggtt->vm.resv_ref) != 1 || !i915n_terminal_owner(i915, gen))
 +		return -EIO;
 +	i915_ggtt_driver_late_release(i915);
@@ -619,7 +656,7 @@ index 829a16d52c9a1c2e2a06ba7b789c57e6b664f4f2..dbe244b0bb8fd6948e4a1717fb2bcead
  static int i915n_check3_unbind(struct drm_i915_private *i915)
  {
  	struct i915n_lifetime *life = &i915->i915n;
-@@ -1678,9 +1829,13 @@ static int i915n_check3_unbind(struct drm_i915_private *i915)
+@@ -1678,9 +1836,13 @@ static int i915n_check3_unbind(struct drm_i915_private *i915)
  	    !i915n_unbinding(i915, generation))
  		return -EIO;
  
@@ -637,10 +674,10 @@ index 829a16d52c9a1c2e2a06ba7b789c57e6b664f4f2..dbe244b0bb8fd6948e4a1717fb2bcead
  #endif
  
 diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_drv.h b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_drv.h
-index 28f601c2f6c83bc5489c90b9282689dc1e19c03a..9c2c2d92472406dbd8c0c086c93b71f77b95cc53 100644
+index 28f601c2f6c83bc5489c90b9282689dc1e19c03a..f89240f8ea81a93c90a639fc933771847f41d9b4 100644
 --- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_drv.h
 +++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_drv.h
-@@ -174,6 +174,15 @@ struct i915_selftest_stash {
+@@ -174,6 +174,16 @@ struct i915_selftest_stash {
  struct i915n_lifetime {
  #if defined(__illumos__) && defined(IMMU_NPE_RETIRE)
  	struct i915n_check3 check3;
@@ -649,6 +686,7 @@ index 28f601c2f6c83bc5489c90b9282689dc1e19c03a..9c2c2d92472406dbd8c0c086c93b71f7
 +	/* Private, one-shot NPE instance. Never reuse MASTER rollback. */
 +	u64 *pte_shadow;
 +	unsigned int pte_count;
++	atomic_t private_objects;
 +	bool ptes_restored;
 +	u64 teardown_epoch;
 +	spinlock_t defer_lock;
@@ -656,7 +694,7 @@ index 28f601c2f6c83bc5489c90b9282689dc1e19c03a..9c2c2d92472406dbd8c0c086c93b71f7
  #endif
  	enum { I915N_NEW, I915N_EARLY, I915N_MASTER, I915N_ACTIVE, I915N_LIVE } phase;
  	enum { I915N_HW_NONE, I915N_PERF, I915N_GGTT, I915N_REGIONS, I915N_OPREGION } hw;
-@@ -393,6 +402,13 @@ bool i915n_submission_enter(struct drm_i915_private *i915);
+@@ -393,6 +403,13 @@ bool i915n_submission_enter(struct drm_i915_private *i915);
  void i915n_submission_exit(struct drm_i915_private *i915);
  #endif
  

@@ -1,0 +1,128 @@
+Source parent f24d25d with post-f24d25d.patch. No tree lock edited here.
+A0 5c99483665fc9bc2d3c3b73fd6a572edd180ade2
+A1 c83aa6e1a7129ee5a7c7df3d6b6691257d9e7528
+Additional objects compiled only for the follow-up. Linux host partial link, not an OpenIndiana module build.
+paired A0 4 ELF and depfile pairs
+headless 2 c1159c42b72e0ea4ba41065c8aa2081298fc2d03ea213d3fcd663a95807127eb
+display 2 b02524e2167f559171a97bc71ff62a894bf7f9424d46776d00eb0599402ddefc
+paired A1 4 ELF and depfile pairs
+headless 2 241342c7a59ee2b905915b02b0f7bcdc87182101e326631ca45e1edbfd0723f5
+display 2 79cdcc48b954dad0f17f8b7f3e12ef3e5f84faf36d9ff776475a3fbe184668bc
+stock A0 4 ELF and depfile pairs
+headless 2 00170012749639761ea8ecce7bd780ae08673676b9819af0643afc0720057572
+display 2 571fe7366b404e44aa1833820f84fb4171dbf22e80d37a0d853ae957d9c1b1aa
+stock A1 4 ELF and depfile pairs
+headless 2 636e322b53437bb6d1a851f7fac95b5054d7d8bec41a5526687150687e19750c
+display 2 c3e451c40ef1b130bee50e7a0b327ea4551db7fca5ff4f2d395f7515c18aee24
+pairedA0merged3
+5d188617f29f14062465cf5a62e74ababa5dea9f88f2ee77e73744ff3cf80210  headless/contrib/linux/drivers/gpu/drm/i915/i915_driver.o
+316b3198c99439e992f48d9d01ce19669de0a6f854cfa9773982207feff6e1dd  headless/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_object.o
+50d0b2cd9453f061f9a162e51cda8c24da4ed7a4e93a6e0edf8106f556a968d3  display/contrib/linux/drivers/gpu/drm/i915/i915_driver.o
+86f22fa6e7c808d57b81f1b5840421c096d026ff3e21421e8703a3d5039731f4  display/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_object.o
+pairedA1merged3
+498c1d48598e363d3ce3cc80aa8904adce5557d52d15b8df0cf6e11495104bc5  headless/contrib/linux/drivers/gpu/drm/i915/i915_driver.o
+308f3d02e887ae12d32ef54c2aad2d7cbf18e69497c10239df2c6a909a2d6226  headless/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_object.o
+c7cd114041124c3b3e3b50e688713b4bbe1e8206da7680e0e34fa8d7fad06841  display/contrib/linux/drivers/gpu/drm/i915/i915_driver.o
+96215a342c4a362006f3be04d3a2e6fc5541910193a9fb78e50cae69cd37f6fa  display/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_object.o
+stockA0merged3
+8d2252725ae02a3287cdb26088d67684e5fd1dbb21b9df1f64e1f67630a67e98  headless/contrib/linux/drivers/gpu/drm/i915/i915_driver.o
+d97bcdbb8124242df00ec104abc2ea39371f33b35d2de5e15ca075a1796570f1  headless/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_object.o
+be609316dc7a03a653f235dbda4aef9ebd77cff7fc3a5ab3e86f784a73bcd15b  display/contrib/linux/drivers/gpu/drm/i915/i915_driver.o
+d97bcdbb8124242df00ec104abc2ea39371f33b35d2de5e15ca075a1796570f1  display/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_object.o
+stockA1merged3
+404ea73ac715c19e90d52e5cf631c6d0546654240c53212b8289c3214826dc24  headless/contrib/linux/drivers/gpu/drm/i915/i915_driver.o
+67ab1721d3479b4471bc75c28877e456275e3797f81007968fa249c75aecddf0  headless/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_object.o
+e20c3c4180b11f4076bdf8b5cfcf5aa3e8a58f0d5f378f0a453af820db022f04  display/contrib/linux/drivers/gpu/drm/i915/i915_driver.o
+67ab1721d3479b4471bc75c28877e456275e3797f81007968fa249c75aecddf0  display/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_object.o
+Kernel input diffs and tests
+839829c680c93006d868092813745a687a747f111ce319f5898f3ee37d1630df  gpu-n150/run012/tl11/kernel/teardown.diff
+01fa087b11e0eb4e05137fde6bca99b5f5061be74c14827901f824872c4fa714  gpu-n150/run012/tl11/kernel/poststop-mutants.py
+cb6042639bd35e6fb9847fb51db3724487113c1abe456df00533e78b2ccbb596  gpu-n150/run012/tl11/kernel/poststop.c
+72d3e6ce7d98c6ac8932258a7bf16539ed9a9ca2a3a609fa6a80c81eeeba0a81  gpu-n150/run012/tl11/kernel/private.c
+b7ed9f375e792141ae5d23168f70ffa88bc3a4b991bdbd0d25e14bdbcf7c98bd  gpu-n150/run012/tl11/kernel/teardown.c
+72f925cd2b650c3ea5d590450ded0a56023140ce33502f1604342bd5f4b20ad7  gpu-n150/run012/tl11/kernel/teardown.sh
+ae8a250bdab5a95464cd77bd5c4ae1fb4a5026dfa92c18459615f01d560d2ebb  gpu-n150/run012/tl11/kernel/terminal.c
+A0
+first/followup/check
+16 CHECK-3 range and VMA changes refused before verification
+CHECK-3 visitor, DMA and VMA identity: 21 late changes and duplicate emission refused
+CHECK-3 host: 27 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+kernel/consumed
+Partial arm retained, ticket, revoke and owner busy, exactly one release
+late=1 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=2 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=3 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=4 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=5 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=6 retry=-5 stops=1 pins=1 refs=1 contexts=1
+kernel/words
+GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, DMA and read errors passed
+kernel/private
+Private role: public control, 8 prepare and 16 register refusals, one retained revoke callback. No device.
+kernel/halt
+Auxiliary GuC: late G2H before reset, after reset and on retry rejected, stale RUNNING rejected. RAM only.
+Headless GT: 3 streamers, two observations, retry without new STOP, 67 refusals, wake references balanced. RAM only.
+kernel/poststop
+Private remove: MSI, INTx, block MSI, 71 refusals, retry before STOP, no repeated DDI release, GT/GGTT/scratch/MMIO order, detach only after success. RAM only.
+kernel/cancel
+Watchdog: immediate admission cutoff, no BEGIN, contended lock, STOP retry, stale and incomplete release rejected
+Private remove: MSI, INTx, block MSI, 71 refusals, retry before STOP, no repeated DDI release, GT/GGTT/scratch/MMIO order, detach only after success. RAM only.
+rejected: ignore handler error
+rejected: missed late generation check
+rejected: extra vector allowed
+rejected: premature success
+rejected: scratch left behind
+rejected: other alias live
+rejected: RCU owner left behind
+rejected: PTEs still active
+rejected: premature detach
+rejected: open visitor gate
+rejected: missed fault between DDI calls
+A1
+first/followup/check
+16 CHECK-3 range and VMA changes refused before verification
+CHECK-3 visitor, DMA and VMA identity: 21 late changes and duplicate emission refused
+CHECK-3 host: 27 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+kernel/consumed
+Partial arm retained, ticket, revoke and owner busy, exactly one release
+late=1 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=2 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=3 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=4 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=5 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=6 retry=-5 stops=1 pins=1 refs=1 contexts=1
+kernel/words
+GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, DMA and read errors passed
+kernel/private
+Private role: public control, 8 prepare and 16 register refusals, one retained revoke callback. No device.
+kernel/halt
+Auxiliary GuC: late G2H before reset, after reset and on retry rejected, stale RUNNING rejected. RAM only.
+Headless GT: 3 streamers, two observations, retry without new STOP, 67 refusals, wake references balanced. RAM only.
+kernel/poststop
+Private remove: MSI, INTx, block MSI, 71 refusals, retry before STOP, no repeated DDI release, GT/GGTT/scratch/MMIO order, detach only after success. RAM only.
+kernel/cancel
+Watchdog: immediate admission cutoff, no BEGIN, contended lock, STOP retry, stale and incomplete release rejected
+Private remove: MSI, INTx, block MSI, 71 refusals, retry before STOP, no repeated DDI release, GT/GGTT/scratch/MMIO order, detach only after success. RAM only.
+rejected: ignore handler error
+rejected: missed late generation check
+rejected: extra vector allowed
+rejected: premature success
+rejected: scratch left behind
+rejected: other alias live
+rejected: RCU owner left behind
+rejected: PTEs still active
+rejected: premature detach
+rejected: open visitor gate
+rejected: missed fault between DDI calls
+test_dependency_regression (__main__.Offline.test_dependency_regression) ... ok
+test_direct_resolution (__main__.Offline.test_direct_resolution) ... ok
+test_link_evidence (__main__.Offline.test_link_evidence) ... ok
+test_malformed (__main__.Offline.test_malformed) ... ok
+test_one_profile_is_not_a_package (__main__.Offline.test_one_profile_is_not_a_package) ... ok
+test_refusals (__main__.Offline.test_refusals) ... ok
+test_roundtrip (__main__.Offline.test_roundtrip) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 4.512s
+
+OK
