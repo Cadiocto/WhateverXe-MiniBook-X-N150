@@ -1,0 +1,103 @@
+composition/frame.c: OK
+composition/composition.h: OK
+display/rotate/rotate.c: OK
+display/rotate/rotate.h: OK
+ed3d8ef0ad862a760005172d5fc758a4d130196409873c5f5c518b1aeac8315d  scene.o
+05b7934dbddf28ced0ce0bbbaf190572f94bf7ff00c5e98b70975c511edd751c  oracle.o
+ed73d796a05ab8f5ac3f02f76057d8d40ebeffa6efe3ddcf9f8501268261085b  frame.o
+5505764f0b77dd78083722f6a18c46fbfeacb5c6de62bc0bdf223b5243ffa581  rotate.o
+ 0x0000000000000001 (NEEDED)             Shared library: [libEGL.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libGLESv2.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+CPU-only EGL 1.5, llvmpipe (LLVM 19.1.7, 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1
+frame=0 top=1 fence_us=177429 near=3407 far=1492 hidden=1639 mixed=432 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=5 top=0 fence_us=162650 near=3372 far=1605 hidden=1345 mixed=450 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=10 top=1 fence_us=151950 near=3460 far=1100 hidden=1797 mixed=434 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=15 top=0 fence_us=176110 near=3445 far=1477 hidden=1582 mixed=408 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=20 top=1 fence_us=210510 near=3166 far=1812 hidden=1293 mixed=398 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=25 top=0 fence_us=256738 near=3090 far=1470 hidden=1526 mixed=422 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=30 top=1 fence_us=250239 near=3477 far=1205 hidden=1680 mixed=447 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=35 top=0 fence_us=254145 near=3244 far=1469 hidden=1460 mixed=438 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=40 top=1 fence_us=282461 near=3057 far=1503 hidden=1629 mixed=425 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=45 top=0 fence_us=252929 near=3445 far=1648 hidden=1483 mixed=389 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=50 top=1 fence_us=249439 near=3311 far=1786 hidden=1176 mixed=447 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=55 top=0 fence_us=212512 near=3158 far=1341 hidden=1621 mixed=439 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+CPU-only scene, 4x MSAA, depth, alpha and TL11 rotate 12 frames verified
+rejected=depth frame=0 top=1 fence_us=207102 near=3407 far=1492 hidden=1639 mixed=432 fractional=156 bad_light=1880 bad_msaa=0 bad_panel=0
+rejected=blend frame=0 top=1 fence_us=143649 near=3407 far=1492 hidden=1639 mixed=432 fractional=156 bad_light=446 bad_msaa=0 bad_panel=0
+rejected=mesh frame=0 top=1 fence_us=138312 near=3407 far=1492 hidden=1639 mixed=432 fractional=156 bad_light=4899 bad_msaa=0 bad_panel=0
+rejected=coverage frame=0 top=1 fence_us=178347 near=3407 far=1492 hidden=1639 mixed=432 fractional=156 bad_light=0 bad_msaa=6240 bad_panel=0
+rejected=turn frame=0 top=1 fence_us=184398 near=3407 far=1492 hidden=1639 mixed=432 fractional=156 bad_light=0 bad_msaa=0 bad_panel=763338
+rejected=stale frame=0 top=1 fence_us=98902 near=3407 far=1492 hidden=1639 mixed=432 fractional=156 bad_light=15682 bad_msaa=6240 bad_panel=0
+rejected=draw_sync HOLD verified
+rejected=submit_sync HOLD verified
+rejected=wait HOLD verified
+CPU reference only. Hardware execution unverified.
+64 poses in extended runner
+CPU-only EGL 1.5, llvmpipe (LLVM 19.1.7, 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1
+frame=0 top=1 fence_us=282932 near=3407 far=1492 hidden=1639 mixed=432 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=1 top=0 fence_us=269252 near=3385 far=1587 hidden=1532 mixed=440 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=2 top=1 fence_us=275252 near=3356 far=1673 hidden=1429 mixed=445 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=3 top=0 fence_us=262995 near=3310 far=1744 hidden=1326 mixed=448 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=4 top=1 fence_us=541589 near=3281 far=1744 hidden=1268 mixed=446 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=5 top=0 fence_us=310878 near=3372 far=1605 hidden=1345 mixed=450 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=6 top=1 fence_us=337678 near=3357 far=1480 hidden=1406 mixed=448 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=7 top=0 fence_us=389722 near=3304 far=1364 hidden=1554 mixed=442 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=8 top=1 fence_us=459644 near=3269 far=1278 hidden=1674 mixed=443 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=9 top=0 fence_us=769102 near=3381 far=1179 hidden=1756 mixed=446 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=10 top=1 fence_us=956176 near=3460 far=1100 hidden=1797 mixed=434 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=11 top=0 fence_us=1065380 near=3535 far=992 hidden=1812 mixed=412 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=12 top=1 fence_us=716440 near=3552 far=1112 hidden=1789 mixed=410 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=13 top=0 fence_us=531724 near=3551 far=1221 hidden=1740 mixed=409 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=14 top=1 fence_us=884845 near=3523 far=1341 hidden=1678 mixed=409 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=15 top=0 fence_us=459732 near=3445 far=1477 hidden=1582 mixed=408 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=16 top=1 fence_us=514566 near=3360 far=1614 hidden=1474 mixed=404 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=17 top=0 fence_us=392816 near=3237 far=1763 hidden=1358 mixed=403 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=18 top=1 fence_us=226086 near=3186 far=1816 hidden=1298 mixed=403 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=19 top=0 fence_us=233348 near=3143 far=1850 hidden=1261 mixed=399 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=20 top=1 fence_us=266072 near=3166 far=1812 hidden=1293 mixed=398 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=21 top=0 fence_us=303150 near=3216 far=1736 hidden=1374 mixed=388 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=22 top=1 fence_us=270678 near=3208 far=1661 hidden=1438 mixed=384 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=23 top=0 fence_us=308622 near=3147 far=1593 hidden=1483 mixed=380 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=24 top=1 fence_us=424257 near=3039 far=1533 hidden=1513 mixed=411 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=25 top=0 fence_us=243408 near=3090 far=1470 hidden=1526 mixed=422 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=26 top=1 fence_us=455918 near=3158 far=1412 hidden=1520 mixed=444 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=27 top=0 fence_us=508072 near=3278 far=1348 hidden=1503 mixed=447 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=28 top=1 fence_us=538379 near=3372 far=1291 hidden=1592 mixed=447 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=29 top=0 fence_us=554797 near=3444 far=1244 hidden=1654 mixed=449 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=30 top=1 fence_us=897851 near=3477 far=1205 hidden=1680 mixed=447 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=31 top=0 fence_us=579092 near=3493 far=1183 hidden=1678 mixed=448 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=32 top=1 fence_us=343107 near=3477 far=1151 hidden=1654 mixed=446 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=33 top=0 fence_us=342393 near=3435 far=1189 hidden=1612 mixed=432 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=34 top=1 fence_us=445836 near=3353 far=1330 hidden=1544 mixed=435 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=35 top=0 fence_us=369519 near=3244 far=1469 hidden=1460 mixed=438 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=36 top=1 fence_us=353247 near=3175 far=1533 hidden=1446 mixed=436 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=37 top=0 fence_us=527178 near=3194 far=1503 hidden=1509 mixed=434 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=38 top=1 fence_us=518316 near=3180 far=1464 hidden=1578 mixed=432 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=39 top=0 fence_us=352359 near=3098 far=1474 hidden=1610 mixed=430 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=40 top=1 fence_us=483776 near=3057 far=1503 hidden=1629 mixed=425 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=41 top=0 fence_us=690131 near=3133 far=1534 hidden=1627 mixed=423 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=42 top=1 fence_us=613866 near=3246 far=1559 hidden=1619 mixed=418 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=43 top=0 fence_us=563799 near=3331 far=1585 hidden=1592 mixed=408 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=44 top=1 fence_us=995181 near=3414 far=1616 hidden=1544 mixed=403 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=45 top=0 fence_us=545979 near=3445 far=1648 hidden=1483 mixed=389 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=46 top=1 fence_us=760793 near=3473 far=1679 hidden=1397 mixed=383 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=47 top=0 fence_us=647433 near=3468 far=1713 hidden=1309 mixed=373 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=48 top=1 fence_us=519494 near=3445 far=1737 hidden=1202 mixed=432 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=49 top=0 fence_us=323916 near=3386 far=1752 hidden=1152 mixed=438 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=50 top=1 fence_us=276986 near=3311 far=1786 hidden=1176 mixed=447 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=51 top=0 fence_us=283118 near=3208 far=1785 hidden=1183 mixed=448 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=52 top=1 fence_us=603538 near=3170 far=1719 hidden=1249 mixed=449 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=53 top=0 fence_us=335416 near=3219 far=1502 hidden=1405 mixed=449 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=54 top=1 fence_us=266547 near=3209 far=1355 hidden=1527 mixed=444 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=55 top=0 fence_us=302206 near=3158 far=1341 hidden=1621 mixed=439 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=56 top=1 fence_us=450732 near=3108 far=1341 hidden=1691 mixed=433 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=57 top=0 fence_us=604852 near=3225 far=1352 hidden=1738 mixed=444 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=58 top=1 fence_us=381577 near=3305 far=1376 hidden=1748 mixed=446 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=59 top=0 fence_us=391834 near=3362 far=1415 hidden=1743 mixed=448 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=60 top=1 fence_us=370834 near=3395 far=1456 hidden=1710 mixed=448 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=61 top=0 fence_us=728726 near=3395 far=1505 hidden=1654 mixed=447 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=62 top=1 fence_us=524578 near=3373 far=1555 hidden=1594 mixed=445 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=63 top=0 fence_us=432780 near=3402 far=1610 hidden=1515 mixed=442 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+CPU-only scene, 4x MSAA, depth, alpha and TL11 rotate 64 frames verified
