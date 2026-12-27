@@ -21,7 +21,20 @@ struct n150_screen {
     int64_t wall_us,cpu_us; /* from begin through the last Complete and Idle */
     int (*audio_clock)(void *,int64_t *media_us);
     void *audio;
+    /* Decoded but superseded by a frame already due on the audio clock.
+     * These frames never reached VPP or X. Separate from server skips. */
+    uint64_t dropped;
 };
+
+/* A single clock history for the decoder and the final pre-Present wait. */
+static inline int
+n150_audio_sample(struct n150_screen *s, int64_t *us)
+{
+    if (!s->audio_clock || s->audio_clock(s->audio,us) || *us<s->last_audio_us)
+        return -1;
+    s->last_audio_us=*us;
+    return 0;
+}
 
 int n150_video_begin(struct n150_screen *, struct n150_frame *, struct n150_rotate *,
     int (*audio_clock)(void *,int64_t *), void *audio);

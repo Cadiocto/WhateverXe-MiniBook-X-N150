@@ -34,3 +34,5 @@ LD_LIBRARY_PATH="$out${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" "$out/timing"
 "$out/probe" --test-metadata
 "$cc" "${flags[@]}" "$m/vpp-state.c" "$m/process.c" "$m/colors.c" -Wl,-z,now,-z,defs "${libs[@]}" -o "$out/vpp-state"
 "$out/vpp-state" 2>"$out/vpp-failures.log" || { cat "$out/vpp-failures.log" >&2; exit 1; }
+"$cc" "${flags[@]}" "$m/avsync.c" -Wl,-z,now,-z,defs "${libs[@]}" -o "$out/avsync"
+"$out/avsync"

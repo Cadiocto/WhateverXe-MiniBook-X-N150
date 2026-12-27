@@ -28,7 +28,7 @@ jobs:
           test "$(git rev-parse HEAD^)" = "$(cat "$V/request.txt")"
           test "$(git diff --name-only HEAD^ HEAD)" = "$V/request.txt"
           sudo apt-get -q update -o Acquire::Retries=3
-          sudo apt-get -y install --no-install-recommends xvfb libxpresent-dev libxrender-dev libgtk-3-dev libxcomposite-dev libxdamage-dev libxfixes-dev libxrandr-dev libcanberra-gtk3-dev libmate-desktop-dev
+          sudo apt-get -y install --no-install-recommends xvfb libxpresent-dev libxrender-dev libgtk-3-dev libxcomposite-dev libxdamage-dev libxfixes-dev libxrandr-dev libcanberra-gtk3-dev libmate-desktop-dev ffmpeg libavformat-dev libavcodec-dev libavutil-dev libva-dev libdrm-dev
       - name: Compile Marco v1.28.1 in both configurations
         id: compile
         run: |
@@ -40,6 +40,11 @@ jobs:
         run: |
           set -euo pipefail
           bash "$V/check.sh" display-test 2>&1 | tee results/present.log
+      - name: Check audio-clock frame selection through FFmpeg EOF
+        if: ${{ !cancelled() && steps.compile.outcome != 'skipped' }}
+        run: |
+          set -euo pipefail
+          bash "$V/../media/check-avsync.sh" audio-test 2>&1 | tee results/avsync.log
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

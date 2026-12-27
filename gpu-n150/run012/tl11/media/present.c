@@ -265,11 +265,11 @@ pace(struct n150_screen *s, int64_t pts)
         if (now<progress)
             return -1;
         if (s->audio_clock) {
-            if (s->audio_clock(s->audio,&clock) || clock<s->last_audio_us)
+            int64_t previous=s->last_audio_us;
+            if (n150_audio_sample(s,&clock))
                 return -1;
-            if (clock>s->last_audio_us)
+            if (clock>previous)
                 progress=now;
-            s->last_audio_us=clock;
             /* A sparse VFR stream may have a long gap. Only an external
              * clock that stopped advancing is subject to the watchdog. */
             if (clock<goal && now-progress>=2000000)

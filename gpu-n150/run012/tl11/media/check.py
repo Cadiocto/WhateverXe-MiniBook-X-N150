@@ -16,7 +16,7 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def playback(exe, path, hashes, tmp):
+def playback(exe, path, hashes, tmp, avsync):
     # Remux at a ten-hour PTS offset. Video is the second stream, with
     # reordered frames, three GOPs and a separate audio track to skip.
     movie = Path(tmp)/'movie.mkv'
@@ -29,10 +29,12 @@ def playback(exe, path, hashes, tmp):
     require(result.stdout.splitlines() ==
             [f'CPU {36000000000+40000*i} {h}' for i,h in enumerate(hashes*3)],
             'playback PTS or final frames')
+    if avsync:
+        sp.run([avsync, movie], timeout=30, check=True)
     print('H.264 CPU playback with audio track, 36 frames at ten-hour PTS offset verified')
 
 
-def validate(exe, clips, hardware):
+def validate(exe, clips, hardware, avsync=None):
     for codec, profile in PROFILES.items():
         path = clips / (codec + '.mkv')
         data = json.loads(path.with_suffix('.json').read_text())
@@ -59,7 +61,7 @@ def validate(exe, clips, hardware):
             wrong = 'h264' if codec != 'h264' else 'hevc'
             with tempfile.TemporaryDirectory() as tmp:
                 if codec == 'h264':
-                    playback(exe, path, hashes, tmp)
+                    playback(exe, path, hashes, tmp, avsync)
                 short = Path(tmp)/'short.mkv'
                 short.write_bytes(path.read_bytes()[:path.stat().st_size//2])
                 for args in (['--ihd-fd3',codec,path], [mode,wrong,path], [mode,codec,short]):
@@ -77,8 +79,9 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('probe', type=Path)
     parser.add_argument('clips', type=Path)
+    parser.add_argument('--avsync',type=Path,help='CPU-only lookahead test executable')
     parser.add_argument('--ihd-fd3', action='store_true', help='requires an authorized open render fd 3')
     args = parser.parse_args()
     if args.ihd_fd3:
         os.fstat(3)
-    validate(args.probe.resolve(),args.clips.resolve(),args.ihd_fd3)
+    validate(args.probe.resolve(),args.clips.resolve(),args.ihd_fd3,args.avsync)

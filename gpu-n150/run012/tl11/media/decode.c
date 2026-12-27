@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 /* Decode the TL11 short validation clips in presentation order. The hardware
  * entry point never asks FFmpeg to choose an alternate software format. */
-#include "media.h"
+#include "present.h"
 #include <xf86drm.h>
 #include <va/va_drm.h>
 #include <libavcodec/avcodec.h>
@@ -37,6 +37,9 @@ struct decoder {
     unsigned count;
     int playback,stream;
     int64_t last_pts;
+    AVFrame *queued;
+    struct n150_source source;
+    int64_t queued_pts;
 };
 
 int
@@ -177,6 +180,41 @@ frame_source(const AVFrame *f, struct n150_source *src)
     return 0;
 }
 
+/* Only the built-in screen with external audio can discard late pictures.
+ * Keep one validated VA frame until its successor is decoded. This gives
+ * the actual end of its display interval, including sparse VFR timestamps.
+ * A retained VASurfaceID alone would not keep the decoder pool slot live. */
+static int
+prepare_queue(struct decoder *s)
+{
+    if (s->playback && s->consume==n150_video_screen && s->opaque &&
+        ((struct n150_screen *)s->opaque)->audio_clock) {
+        s->queued=av_frame_alloc();
+        if (!s->queued)
+            return -1;
+        s->ctx->extra_hw_frames=1;
+    }
+    return 0;
+}
+
+static int
+output_queued(struct decoder *s, int64_t next_pts)
+{
+    if (!s->queued || !s->queued->hw_frames_ctx)
+        return 0;
+    struct n150_screen *screen=s->opaque;
+    int64_t clock;
+    if (next_pts!=AV_NOPTS_VALUE && n150_audio_sample(screen,&clock))
+        return -1;
+    /* Never drop the final frame. Its duration may be unknown. */
+    if (next_pts!=AV_NOPTS_VALUE && clock>=next_pts)
+        screen->dropped++;
+    else if (n150_video_process(s->va,&s->source,s->queued_pts,s->consume,s->opaque))
+        return -1;
+    av_frame_unref(s->queued);
+    return 0;
+}
+
 static int
 picture(struct decoder *s, AVFrame *f)
 {
@@ -209,6 +247,14 @@ picture(struct decoder *s, AVFrame *f)
     if (id==VA_INVALID_SURFACE || vaSyncSurface2(s->va,id,2000000000ULL)!=VA_STATUS_SUCCESS)
         return -1;
     src.surface=id;
+    if (s->queued) {
+        if (output_queued(s,pts))
+            return -1;
+        s->source=src;
+        s->queued_pts=pts;
+        av_frame_move_ref(s->queued,f);
+        return 0;
+    }
     if (s->playback)
         return n150_video_process(s->va,&src,pts,s->consume,s->opaque);
     AVFrame *copy=av_frame_alloc();
@@ -262,7 +308,8 @@ decode(struct decoder *s, int fd, const char *path, const char *name, int hardwa
     s->ctx->thread_count=1;
     s->ctx->err_recognition=AV_EF_EXPLODE;
     s->ctx->pkt_timebase=s->fmt->streams[s->stream]->time_base;
-    if ((hardware && start_va(s,fd)) || avcodec_open2(s->ctx,codec,NULL)<0 ||
+    if (prepare_queue(s) || (hardware && start_va(s,fd)) ||
+        avcodec_open2(s->ctx,codec,NULL)<0 ||
         !(pkt=av_packet_alloc()) || !(frame=av_frame_alloc()))
         goto done;
     for (;;) {
@@ -282,7 +329,8 @@ decode(struct decoder *s, int fd, const char *path, const char *name, int hardwa
             if (got==AVERROR(EAGAIN) && !eof)
                 break;
             if (got==AVERROR_EOF && eof) {
-                int complete=s->playback?s->count>0:(s->count==12 && !fflush(stdout));
+                int complete=s->playback ? s->count>0 && !output_queued(s,AV_NOPTS_VALUE) :
+                    (s->count==12 && !fflush(stdout));
                 rc=complete ? 0 : -1;
                 goto done;
             }
@@ -292,6 +340,7 @@ decode(struct decoder *s, int fd, const char *path, const char *name, int hardwa
         }
     }
 done:
+    av_frame_free(&s->queued);
     av_frame_free(&frame);
     av_packet_free(&pkt);
     avcodec_free_context(&s->ctx);
