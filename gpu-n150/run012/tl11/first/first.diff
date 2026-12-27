@@ -1,0 +1,238 @@
+--- a/first.c
++++ b/first.c
+@@ -16,9 +16,14 @@
+ #include "hostgl.h"
+
+ extern const unsigned char *glGetString(unsigned);
++extern void glGetIntegerv(unsigned,int *),glGetIntegeri_v(unsigned,unsigned,int *);
++extern void glGetInteger64i_v(unsigned,unsigned,int64_t *);
++extern void glGetBufferParameteri64v(unsigned,unsigned,int64_t *);
++extern void glGetBufferParameteriv(unsigned,unsigned,int *);
+ extern void glGenBuffers(int,unsigned *),glDeleteBuffers(int,const unsigned *);
+ extern void glBindBuffer(unsigned,unsigned),glBindBufferRange(unsigned,unsigned,unsigned,intptr_t,intptr_t);
+ extern void glBufferData(unsigned,intptr_t,const void *,unsigned);
++extern void glFlush(void);
+ extern void glDispatchCompute(unsigned,unsigned,unsigned),glMemoryBarrier(unsigned);
+ extern void *glFenceSync(unsigned,unsigned);
+ extern void glDeleteSync(void *);
+@@ -81,6 +86,28 @@
+ #endif
+ }
+
++/* Dispatch uses the indexed SSBO, readback uses the generic one. A
++ * matching copy must never qualify. This checks GL state only, not GEM. */
++static bool
++bound(void *d, void *ctx, unsigned prog, unsigned b)
++{
++    int current=0, generic=0, indexed=0, mapped=1;
++    int64_t start=-1, size=-1, total=-1;
++    if (eglGetCurrentDisplay()!=d || eglGetCurrentContext()!=ctx ||
++        eglGetError()!=0x3000)
++        return false;
++    glGetIntegerv(0x8b8d,&current);  /* CURRENT_PROGRAM */
++    glGetIntegerv(0x90d3,&generic);  /* SHADER_STORAGE_BUFFER_BINDING */
++    glGetIntegeri_v(0x90d3,0,&indexed);
++    glGetInteger64i_v(0x90d4,0,&start);
++    glGetInteger64i_v(0x90d5,0,&size);
++    glGetBufferParameteri64v(SSBO,0x8764,&total);
++    glGetBufferParameteriv(SSBO,0x88bc,&mapped);
++    return !glGetError() && (unsigned)current==prog &&
++        (unsigned)generic==b && (unsigned)indexed==b &&
++        start==4096 && size==4096 && total==12288 && !mapped;
++}
++
+ static bool
+ clock_ns(uint64_t *ns)
+ {
+@@ -104,6 +131,9 @@
+     if (!context_ok(t))
+         return FIRST_CONTEXT;
+
++    void *d = eglGetCurrentDisplay(), *ctx = eglGetCurrentContext();
++    if (!d || !ctx)
++        return FIRST_CONTEXT;
+     uint32_t input[FIRST_SIZE];
+     unsigned shader = glCreateShader(0x91b9), prog = glCreateProgram(), b = 0;
+     void *sync = NULL;
+@@ -132,9 +162,14 @@
+     glUseProgram(prog);
+     if (!b || glGetError())
+         goto done;
++    outcome = FIRST_ARM;
++    if (!bound(d,ctx,prog,b))
++        goto done;
+ #ifdef CHECK3_QUALIFICATION
+-    if (first_iris_bind(prog,b,&r->binding) ||
+-        !valid_binding(t,b,&r->binding) || !context_ok(t))
++    r->provider_error = first_iris_bind(prog,b,&r->binding);
++    if (r->provider_error ||
++        !valid_binding(t,b,&r->binding) || !context_ok(t) ||
++        !bound(d,ctx,prog,b))
+         return FIRST_ARM;
+ #endif
+     outcome = FIRST_CLOCK;
+@@ -147,6 +182,18 @@
+     outcome = FIRST_GL;
+     if (!sync || glGetError())
+         goto done;
++#ifdef CHECK3_QUALIFICATION
++    /* Flush a possibly deferred Iris batch. Capture its identity before
++     * waiting. Signalled jobs can disappear from a later fence snapshot.
++     * The arm must pin the individual job even if already complete. */
++    glFlush();
++    if (glGetError())
++        goto done;
++    r->provider_error = first_iris_submission(sync,&r->job);
++    if (r->provider_error || !valid_submission(&r->binding,&r->job) ||
++        !bound(d,ctx,prog,b))
++        return FIRST_PROVENANCE;
++#endif
+     outcome = FIRST_CLOCK;
+     if (!clock_ns(&now) || now < start)
+         goto done;
+@@ -168,12 +215,18 @@
+     if ((state != 0x911a && state != 0x911c) || glGetError())
+         goto done;
+     r->timely = true;
++    outcome = FIRST_PROVENANCE;
++    if (!bound(d,ctx,prog,b))
++        goto done;
+ #ifdef CHECK3_QUALIFICATION
+-    if (first_iris_submission(sync,&r->job) || first_rcs_retired(&r->witness) ||
+-        !valid_engine(&r->binding,&r->job,&r->witness) || !context_ok(t))
++    r->provider_error = first_rcs_retired(&r->witness);
++    if (r->provider_error ||
++        !valid_engine(&r->binding,&r->job,&r->witness) || !context_ok(t) ||
++        !bound(d,ctx,prog,b))
+         return FIRST_PROVENANCE;
+     r->executor = true;
+ #endif
++    outcome = FIRST_GL;
+     const uint32_t *p = glMapBufferRange(SSBO,0,sizeof input,1);
+     if (!p || glGetError())
+         goto done;
+@@ -209,13 +262,15 @@
+ {
+     if (!r)
+         return FIRST_DISABLED;
++#if defined(CHECK3_QUALIFICATION) || defined(CHECK3_SOFTWARE)
++    static atomic_flag spent = ATOMIC_FLAG_INIT;
++    if (atomic_flag_test_and_set(&spent))
++        return FIRST_SPENT;
++#endif
+     *r = (struct first_result){0};
+ #if !defined(CHECK3_QUALIFICATION) && !defined(CHECK3_SOFTWARE)
+     return r->primary = FIRST_DISABLED;
+ #else
+-    static atomic_flag spent = ATOMIC_FLAG_INIT;
+-    if (atomic_flag_test_and_set(&spent))
+-        return r->primary = FIRST_SPENT;
+     if (getentropy(r->id.word,sizeof r->id.word) || !valid_id(&r->id))
+         return r->primary = FIRST_ENTROPY;
+ #ifdef CHECK3_SOFTWARE
+@@ -223,7 +278,8 @@
+     r->primary = once(r,NULL);
+ #else
+     struct first_ticket t = {0};
+-    if (first_npe_begin(&r->id,&t))
++    r->provider_error = first_npe_begin(&r->id,&t);
++    if (r->provider_error)
+         return r->primary = FIRST_OWNER;
+     bool accepted = valid_ticket(&t,&r->id);
+     r->primary = accepted ? once(r,&t) : FIRST_OWNER;
+--- a/first.h
++++ b/first.h
+@@ -51,9 +51,10 @@
+     uint64_t ns;
+     unsigned mismatch;
+     bool control, sent, timely, exact, executor, stopped;
+-    int primary, cleanup;
++    int primary, cleanup, provider_error;
+ };
+
++/* FIRST_SPENT leaves output untouched. Never consume a prior result on error. */
+ enum first_status first_check(struct first_result *);
+
+ #ifdef CHECK3_QUALIFICATION
+--- a/policy.h
++++ b/policy.h
+@@ -64,16 +64,23 @@
+ }
+
+ static inline bool
+-valid_engine(const struct first_binding *a, const struct first_submission *j,
+-    const struct first_engine *e)
++valid_submission(const struct first_binding *a, const struct first_submission *j)
+ {
+     return valid_binding(&a->ticket,a->name,a) &&
+         valid_binding(&a->ticket,a->name,&j->binding) &&
+         j->binding.arm == a->arm && j->binding.gem == a->gem &&
++        j->timeline && j->fence && j->seqno;
++}
++
++static inline bool
++valid_engine(const struct first_binding *a, const struct first_submission *j,
++    const struct first_engine *e)
++{
++    return valid_submission(a,j) &&
+         valid_binding(&a->ticket,a->name,&e->binding) &&
+         e->binding.arm == a->arm && e->binding.gem == a->gem &&
+-        j->timeline && e->timeline == j->timeline &&
+-        j->fence && e->fence == j->fence && j->seqno && e->retired == j->seqno &&
++        e->timeline == j->timeline &&
++        e->fence == j->fence && e->retired == j->seqno &&
+         e->engine_class == 0 && e->instance == 0 && e->dispatches == 1 &&
+         e->iris && e->hw_completion && e->shader_verified &&
+         e->target_written && !e->reset && !e->fault;
+--- a/software.c
++++ b/software.c
+@@ -82,7 +82,7 @@
+ #else
+     struct first_result r;
+     int rc = first_check(&r);
+-    printf("TL10 id=%08" PRIx32 "%08" PRIx32 "%08" PRIx32 "%08" PRIx32
++    printf("TL11 id=%08" PRIx32 "%08" PRIx32 "%08" PRIx32 "%08" PRIx32
+         " rc=%d elapsed_ns=%" PRIu64 " mismatch=%u exact=%d executor=%d stop=%d cleanup=%d\n",
+         r.id.word[0],r.id.word[1],r.id.word[2],r.id.word[3],
+         rc, r.ns, r.mismatch, r.exact, r.executor, r.stopped, r.cleanup);
+@@ -96,7 +96,7 @@
+ #else
+     assert(r.timely && rc == FIRST_CONTROL && r.exact && !r.mismatch);
+ #endif
+-    struct first_result repeat;
++    struct first_result repeat = {0};
+     assert(first_check(&repeat) == FIRST_SPENT && !repeat.sent);
+ #endif
+     assert(eglMakeCurrent(d,NULL,NULL,NULL));
+--- a/checks.c
++++ b/checks.c
+@@ -51,13 +51,16 @@
+     assert(first_check(&r) == FIRST_OWNER && r.primary == FIRST_OWNER);
+     assert(!r.sent && !r.stopped && !r.executor);
+ #ifdef DENY
+-    assert(!r.cleanup && !ended);
++    assert(!r.cleanup && !ended && r.provider_error==EPERM);
+     puts("No transfer on NPE refusal.");
+ #else
+-    assert(r.cleanup == EIO && ended == 1);
++    assert(!r.provider_error && r.cleanup == EIO && ended == 1);
+     puts("Malformed grant terminated once. Both errors retained.");
+ #endif
+-    assert(first_check(&r) == FIRST_SPENT && !r.sent && !r.cleanup);
++    unsigned char prior[sizeof r];
++    memcpy(prior,&r,sizeof r);
++    assert(first_check(&r) == FIRST_SPENT && !memcmp(prior,&r,sizeof r));
++    puts("A spent attempt preserved the original id and both errors.");
+ }
+ #else
+ int main(void)
+@@ -121,6 +124,9 @@
+ #define STALE(x) do { struct first_submission j=job; j.x; assert(!valid_engine(&a,&j,&e)); ++bad; } while (0)
+     STALE(timeline++); STALE(seqno++); STALE(fence++);
+     STALE(binding.arm++); STALE(binding.gem++); STALE(binding.ticket.generation++);
++#define EARLY(x) do { struct first_submission j=job; j.x; assert(!valid_submission(&a,&j)); ++bad; } while (0)
++    EARLY(timeline=0); EARLY(fence=0); EARLY(seqno=0);
++    EARLY(binding.gem++); EARLY(binding.arm++); EARLY(binding.ticket.generation++);
+     CHANGE(engine_class=1); CHANGE(instance++); CHANGE(dispatches++);
+     CHANGE(hw_completion=false); CHANGE(iris=false); CHANGE(shader_verified=false);
+     CHANGE(target_written=false); CHANGE(reset=true); CHANGE(fault=true);

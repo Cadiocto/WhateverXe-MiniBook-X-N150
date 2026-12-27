@@ -154,3 +154,101 @@ index 5195ec8524d4ce3471e48875559a82a48a163d43..3ccd15f49957500bb67c3ed72a2631b9
  }
  
  void i915_request_retire_upto(struct i915_request *rq)
+diff --git a/usr/src/uts/common/io/linuxkpi/include/linux/pci.h b/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
+index 734469aa09a27ba02ef9b22c32ae1a51a9639701..cebe36236eec8599058620b8e8f4faaa90583d58 100644
+--- a/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
++++ b/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
+@@ -264,6 +264,7 @@ extern int pci_rebar_get_possible_sizes(struct pci_dev *pdev, int bar);
+ #ifdef LKPI_NPE_RETIRE
+ struct lkpi_npe_stage;
+ extern int lkpi_npe_prepare(dev_info_t *, struct lkpi_npe_stage **);
++extern int lkpi_npe_dormant(struct lkpi_npe_stage *, uint32_t *, size_t);
+ extern int lkpi_npe_accept(dev_info_t *, void *);
+ extern int lkpi_npe_cancel(struct lkpi_npe_stage **);
+ #endif
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+index 6cc9282cc87039c66fbd7ebea1fbd4273eb7f897..fb9fe2b8e1acb568399a2d18901abbd132acc1ba 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+@@ -311,6 +311,8 @@ lkpi_io_final(struct lkpi_pdev *lp)
+ #ifdef LKPI_NPE_RETIRE
+ /* Deliberately unresolved on unmodified kernels. No weak fallback,
+  * function-pointer provider, or receipt furnished by the caller. */
++extern int i_ddi_npe_buffer_v1(dev_info_t *, const void *, uint64_t,
++    uint32_t *, size_t, boolean_t);
+ extern int i_ddi_npe_bar_v1(dev_info_t *, void *, size_t, const void **,
+     uint64_t *, boolean_t);
+ extern int i_ddi_npe_retire_v2(dev_info_t *, const void *, uint64_t,
+@@ -2429,7 +2431,8 @@ struct lkpi_npe_stage {
+ 	struct lkpi_pdev *lp;
+ 	unsigned int state;
+ };
+-enum { LKPI_STAGED, LKPI_TAKING, LKPI_RETAINED };
++enum { LKPI_STAGED, LKPI_TAKING, LKPI_RETAINED,
++    LKPI_RETIRING, LKPI_SPENT, LKPI_HELD };
+ 
+ int
+ lkpi_npe_prepare(dev_info_t *dip, struct lkpi_npe_stage **out)
+@@ -2472,6 +2475,62 @@ lkpi_npe_accept(dev_info_t *dip, void *arg)
+ 	return (err);
+ }
+ 
++/*
++ * Terminal round trip for a dormant, already handed-off wrapper only.
++ * No driver registration, PCI writes, BAR access, or command submission.
++ * A real grant and the SAME independent IDLE and DRAIN observers as an
++ * active stop are required. No fabricated MASTER_RELEASE_PENDING state.
++ * This consumes the offer even on failure. The parent must retain it.
++ */
++int
++lkpi_npe_dormant(struct lkpi_npe_stage *s, uint32_t *words, size_t count)
++{
++	struct lkpi_pdev *lp;
++	const struct lkpi_pci_grant *g;
++	uint64_t gen, receipt = 0;
++	uint_t step;
++	int err = EIO;
++
++	if (!s || !words || count != 3072 ||
++	    atomic_cas_uint(&s->state, LKPI_RETAINED, LKPI_RETIRING) !=
++	    LKPI_RETAINED)
++		return (EINVAL);
++	lp = s->lp;
++	if (!lp || !(g = lp->lp_grant) || !s->pending.dip ||
++	    g->dip != s->pending.dip || g->command != PCI_COMMAND_MEMORY ||
++	    !(gen = g->generation) || lp->lp_bar_generation != gen ||
++	    lp->lp_translation != &lp->lp_frozen || lp->lp_probe_started ||
++	    lp->lp_mutated || lp->lp_map_users || lkpi_io_read(lp) ||
++	    lp->lp_master_preexisting || !lp->lp_fm_initialized ||
++	    !lp->lp_cfg_fma || lkpi_pci_revoke_capability(lp))
++		goto end;
++	err = i_ddi_npe_buffer_v1(g->dip, g, gen, words, count, B_FALSE);
++	if (err)
++		goto end;
++	for (step = LKPI_STOP_SEAL; step <= LKPI_STOP_DRAIN; step++) {
++		if (lp->lp_cfg_fault || lkpi_io_read(lp) || lp->lp_closed) {
++			err = EIO;
++			goto end;
++		}
++		err = -lkpi_pci_owner_step(g, step, gen, &receipt);
++		if (err)
++			goto end;
++	}
++	receipt = 0;
++	err = i_ddi_npe_retire_v2(g->dip, g, gen, 5, &receipt);
++	if (!err) {
++		if (receipt != gen || lp->lp_cfg_fault || lkpi_io_read(lp) ||
++		    lp->lp_closed || lp->lp_grant != g)
++			err = EIO;
++		else
++			err = i_ddi_npe_buffer_v1(g->dip, g, gen, words,
++			    count, B_TRUE);
++	}
++end:
++	(void) atomic_swap_uint(&s->state, err ? LKPI_HELD : LKPI_SPENT);
++	return (err);
++}
++
+ /* Sole owner, after excluding all calls into the stage. Never cancel
+  * after a transfer with an ambiguous result or an accepted grant. */
+ int

@@ -1,0 +1,92 @@
+"""Generate verified profile inputs. No build, activation, runner or installation."""
+from pathlib import Path
+import argparse, sys, tempfile, subprocess as sp, hashlib, json
+v=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(v))
+from stage import stage, require, measure_export, git, check_ddi
+gate='c893fd03ad8b8be59f62b9f3a1573835ff5b1b67'
+defines='-DNPE_PCI_LIFETIME_AUDIT -DIMMU_PCI_CONTEXT_AUDIT -DIMMU_NPE_RETIRE'
+pci='-DLKPI_NPE_RETIRE -DLKPI_NPE_CHECKED_FREE'
+lkpi=['i_ddi_npe_buffer_v1','i_ddi_npe_bar_v1','i_ddi_npe_retire_v2','i_ddi_npe_dma_free_checked']
+drm=['i_ddi_npe_map_as_v1','i_ddi_npe_unload_v1']
+kernel=['i_ddi_npe_offer_v1','i_ddi_npe_retire_pin_locked','immu_retire_batch','immu_retire_confirm']
+private=['lkpi_npe_dormant','lkpi_npe_prepare','lkpi_npe_accept','lkpi_npe_cancel']
+def digest(p):
+    return hashlib.sha256(p.read_bytes()).hexdigest()
+
+def prepare(base,out,profile,source=None):
+    require(not out.exists() and not out.is_symlink() and not out.is_relative_to(base),'new output directory')
+    rows=[line.split() for line in (v/'trees.txt').read_text().splitlines()]
+    result={'pin':gate,'profile':profile,'inputs':{k:c for k,b,c in rows},
+            'native_executed':False,'overlay':{},'units':{'A0':[158,292],'A1':[165,299]}}
+    special=profile=='paired'
+    result['gate_cppflags']=defines if special else ''
+    result['symbols']={'linuxkpi':private if special else [],
+        'drm_core':['drm_illumos_gem_revoke_mappings'],
+        'kernel':lkpi+drm+kernel if special else [],
+        'npe':['npe_display_transfer'] if special else []}
+    with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
+        dst=Path(tmp)/'payload'
+        stage(base,dst)
+        stock=v.parent/'tl06/source/gate-blobs.sha1'
+        for line in stock.read_text().splitlines():
+            sha,name=line.split()
+            p=dst/'gate'/name
+            if source:
+                require(git(source,'rev-parse','HEAD')==gate,'wrong Gate revision')
+                q=source/name
+                require(q.is_file() and not q.is_symlink() and q.resolve().is_relative_to(source),'path')
+                require(git(source,'hash-object','--no-filters',q)==sha,'pinned Gate '+name)
+            if git(dst,'hash-object','--no-filters',p)!=sha:
+                result['overlay'][name]=[sha,digest(p)]
+        result['gate_files_checked']=bool(source)
+        result['units_checked']={}
+        for a in ('A0','A1'):
+            root=dst/a
+            priv=root/'usr/src/uts/common/io/linuxkpi'
+            if special:
+                # The build copy alone gains profile-specific flags and mapfile
+                # declarations. No absolute host SDK path enters the sources.
+                flags=root/'usr/src/tools/build/gen-flags.sh'
+                s=flags.read_text()
+                marker='. "$HERE/flags.sh"'
+                require(s.count(marker)==1,'native flag generator')
+                flags.write_text(s.replace(marker,marker+'\nCPPFLAGS="${CPPFLAGS:-} '+defines+
+                    '"\ncase $module in linuxkpi*) CPPFLAGS="$CPPFLAGS '+pci+'";; esac'))
+                (priv/'private.d/npe.txt').write_text(''.join(n+'\t# TL11 paired Gate only\n' for n in lkpi))
+                sp.run(['sh','-n',flags],check=True)
+            outdir=Path(tmp)/a
+            outdir.mkdir()
+            sp.run(['sh',priv/'gates.sh','private',outdir],check=True)
+            mp=(outdir/'private.mapfile').read_text().splitlines()
+            for sym in lkpi:
+                require(sum(line.strip().startswith(sym+'\t') for line in mp)==int(special),'private scope '+sym)
+            for f in (priv.parent/'drm/drm_core/drm_core.mapfile',
+                      priv.parent.parent/'drm/drm_facade.mapfile'):
+                require(f.read_text().count('drm_illumos_gem_revoke_mappings')==1,'revoke scope')
+            counts=[]
+            for display in ('0','1'):
+                data=sp.check_output(['sh',root/'usr/src/tools/build/tus.sh','i915'],
+                    env={'CODEMGR_WS':str(root),'I915_DISPLAY':display,'PATH':'/usr/bin:/bin','LC_ALL':'C'},text=True).splitlines()
+                require(len(set(data))==len(data),'duplicate TU')
+                counts.append(len(data))
+            require(counts==result['units'][a], 'TU '+a+repr(counts))
+            result['units_checked'][a]=counts
+        check_ddi(dst)
+        result['module_trees']={a:measure_export(dst/a)[0] for a in ('A0','A1','ddi')}
+        for a in ('A0','A1','ddi'):
+            require((result['module_trees'][a]==result['inputs'][a]) == (not special or a=='ddi'), 'profile '+a)
+        (dst/'profile.json').write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
+        (dst/'inputs.sha256').write_text(''.join(digest(p)+'  '+str(p.relative_to(dst))+'\n'
+            for p in sorted(dst.rglob('*')) if p.is_file()))
+        dst.rename(out)
+    print(json.dumps(result,sort_keys=True))
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('tl10',type=Path)
+    p.add_argument('new',type=Path)
+    p.add_argument('profile',choices=('stock','paired'))
+    p.add_argument('--c893',type=Path)
+    a=p.parse_args()
+    prepare(a.tl10.resolve(),a.new.absolute(),a.profile,a.c893.resolve() if a.c893 else None)

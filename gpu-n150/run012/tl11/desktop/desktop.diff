@@ -1,0 +1,130 @@
+diff --git tl09/gpu-n150/run008/fences06.py tl11/gpu-n150/run008/fences06.py
+index 0b98b16..139efee 100644
+--- tl09/gpu-n150/run008/fences06.py
++++ tl11/gpu-n150/run008/fences06.py
+@@ -62,5 +62,17 @@ def iris(root, log, edit):
+    }
+
+-   if (intel_ioctl(screen->fd, DRM_IOCTL_SYNCOBJ_FD_TO_HANDLE, &args)) {''')]
++   /* An opaque import returns an id. A sync-file import must retain
++    * the id we created. On failure release only our original handle. */
++   const uint32_t owned = args.handle;
++   int result = intel_ioctl(screen->fd, DRM_IOCTL_SYNCOBJ_FD_TO_HANDLE, &args);
++   if (!result && (!args.handle || (owned && args.handle != owned))) {
++      errno = EIO;
++      result = -1;
++   }
++   if (result) {'''),
++        ('''      if (type == PIPE_FD_TYPE_NATIVE_SYNC)
++         gem_syncobj_destroy(screen->fd, args.handle);''',
++         '''      if (owned)
++         gem_syncobj_destroy(screen->fd, owned);''')]
+     for name, first in [('syncobj','*out = NULL;'), ('fine','free(syncobj);'), ('fence','free(fine);')]:
+         start = '   if (!'+name+') {\n'
+diff --git tl09/gpu-n150/run008/va06.py tl11/gpu-n150/run008/va06.py
+index bbca317..40a0f1a 100644
+--- tl09/gpu-n150/run008/va06.py
++++ tl11/gpu-n150/run008/va06.py
+@@ -185,11 +185,22 @@ def prime_import(old):
+     alloc = section(old, '    bo_gem = (struct mos_bo_gem *)calloc', '    /* Determine size')
+     edits = [
++        ('    int prime_fd = alloc_prime->prime_fd;',
++         '''    if (!bufmgr || !alloc_prime || alloc_prime->prime_fd < 0)
++        return nullptr;
++    int prime_fd = alloc_prime->prime_fd;'''),
++        ('    uint32_t handle;', '    uint32_t handle = 0;'),
+         ('    int size = alloc_prime->size;', '''    struct mos_bo_gem *reserved = (struct mos_bo_gem *)calloc(1, sizeof(*reserved));
+     if (!reserved)
+         return nullptr;'''),
+-        ('    if (ret) {', '''    if (ret) {
++        ('    if (ret) {', '''    if (ret || !handle) {
+         free(reserved);'''),
+         ('            mos_gem_bo_reference(&bo_gem->bo);',
+          '''            free(reserved);
++            // The same fd may be imported for a different image layout.
++            // Never take a reference or close the shared handle on rejection.
++            if ((uint64_t)alloc_prime->size > bo_gem->bo.size) {
++                pthread_mutex_unlock(&bufmgr_gem->lock);
++                return nullptr;
++            }
+             mos_gem_bo_reference(&bo_gem->bo);'''),
+         (alloc, '    bo_gem = reserved;\n'),
+@@ -198,5 +209,5 @@ def prime_import(old):
+     const uint64_t bytes = actual > 0 ? (uint64_t)actual : (uint64_t)alloc_prime->size;
+     // reloc_tree_size is a signed int. Refuse an unrepresentable aperture.
+-    if (!actual || !bytes || bytes > INT32_MAX)
++    if (!actual || !bytes || bytes > INT32_MAX || bytes < (uint64_t)alloc_prime->size)
+         goto reject_import;
+     bo_gem->bo.size = bytes;
+diff --git tl09/gpu-n150/run012/tl06/composition/frame.c tl11/gpu-n150/run012/tl06/composition/frame.c
+index d3b010d..9400bbf 100644
+--- tl09/gpu-n150/run012/tl06/composition/frame.c
++++ tl11/gpu-n150/run012/tl06/composition/frame.c
+@@ -82,4 +82,14 @@ static int finish_later(struct n150_frame *f, enum n150_phase next)
+ }
+
++/* Attachment replacement and glBindFramebuffer do not reset buffer
++ * selection. A fence can signal successfully after a discarded colour blit. */
++static void select_color(unsigned dst)
++{
++	const unsigned color = GL_COLOR_ATTACHMENT0;
++	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, dst);
++	glReadBuffer(color);
++	glDrawBuffers(1, &color);
++}
++
+ static int draw_texture(struct n150_frame *f, struct n150_rotate *pass,
+     unsigned source, bool source_top, bool target_top)
+@@ -88,5 +98,5 @@ static int draw_texture(struct n150_frame *f, struct n150_rotate *pass,
+ 		return -1;
+ 	glBindFramebuffer(GL_READ_FRAMEBUFFER, f->read_fb);
+-	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, f->write_fb);
++	select_color(f->write_fb);
+ 	if (glGetError() != GL_NO_ERROR)
+ 		return -1;
+@@ -164,5 +174,5 @@ int n150_draw_image(struct n150_frame *f, struct n150_rotate *pass,
+ 	 * clip the import even when the subsequent draw covers the full BO. */
+ 	glDisable(GL_SCISSOR_TEST);
+-	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, f->desktop_fb);
++	select_color(f->desktop_fb);
+ 	if (glGetError() != GL_NO_ERROR)
+ 		return -1;
+diff --git tl09/gpu-n150/run012/tl06/display/rotate/hostgl.h tl11/gpu-n150/run012/tl06/display/rotate/hostgl.h
+index 73de5d6..f9c9616 100644
+--- tl09/gpu-n150/run012/tl06/display/rotate/hostgl.h
++++ tl11/gpu-n150/run012/tl06/display/rotate/hostgl.h
+@@ -37,4 +37,6 @@ extern void glActiveTexture(unsigned),glBindFramebuffer(unsigned,unsigned);
+ extern void glFramebufferTexture2D(unsigned,unsigned,unsigned,unsigned,int);
+ extern unsigned glCheckFramebufferStatus(unsigned);
++extern void glDrawBuffers(int, const unsigned *);
++extern void glReadBuffer(unsigned);
+ extern void glDisable(unsigned),glUseProgram(unsigned),glUniform2i(int,int,int);
+ extern void glViewport(int,int,int,int),glDrawArrays(unsigned,int,int);
+diff --git tl09/gpu-n150/run012/tl06/display/rotate/rotate.c tl11/gpu-n150/run012/tl06/display/rotate/rotate.c
+index 2439ceb..9d4b81e 100644
+--- tl09/gpu-n150/run012/tl06/display/rotate/rotate.c
++++ tl11/gpu-n150/run012/tl06/display/rotate/rotate.c
+@@ -133,4 +133,7 @@ int n150_rotate_draw(struct n150_rotate *ctx, unsigned desktop, unsigned output,
+ 	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+ 	    GL_TEXTURE_2D, output, 0);
++	/* A reused FBO can still be complete with its draw buffer disabled. */
++	const unsigned color = GL_COLOR_ATTACHMENT0;
++	glDrawBuffers(1, &color);
+ 	if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+ 		goto done;
+diff --git tl09/gpu-n150/run012/tl06/ihd/check.py tl11/gpu-n150/run012/tl06/ihd/check.py
+index db7eac5..e57cb98 100644
+--- tl09/gpu-n150/run012/tl06/ihd/check.py
++++ tl11/gpu-n150/run012/tl06/ihd/check.py
+@@ -116,9 +116,9 @@ with tempfile.TemporaryDirectory() as t:
+         if not unified:
+             assert 'capabilities' not in record
+-            assert sha == 'c75c35d121c45eda150d15e30a0a906a57b8128bb2f6fcff0f389b786a761f07'
++            assert sha == 'fccf7598774728428d503f7f4657d595734e746a2fdc999d3b98c0b18b5e0bf5'
+             plain = path.read_text()
+         else:
+             assert record['capabilities'] == caps
+-            assert sha == 'b2b9d7974f5ced03d031afe784a0af0c3148681feaf6cd905d7bd0d536aa966a'
++            assert sha == '0c26153e0058973af58eb840232b2b96d8e40c52cd324c5ee81421de24059602'
+             assert path.read_text() == cap9.adapt(plain)
+             assert cap9.exercise(cap9.section(path.read_text())) == caps['after']

@@ -33,4 +33,14 @@ else
     sed -n "/^i_ddi_npe_buffer_v1(/,/^}/p" "$g/immu_dvma.i" >> "$out/test.c"
     cat "$here/after.c" >> "$out/test.c"
 fi
-bash "$v/link.sh" "$r/view" "$out" "$v/recipient.c"
+if [[ ${4:-} == before ]]; then
+    bash "$v/link.sh" "$r/view" "$out" "$v/recipient.c"
+else
+    cp "$v/recipient.c" "$out/peer.c"
+    cat >> "$out/peer.c" <<'END'
+int dormant(uint32_t *p, size_t count) {
+    return lkpi_npe_dormant(&stage,p,count);
+}
+END
+    bash "$v/link.sh" "$r/view" "$out" "$out/peer.c"
+fi

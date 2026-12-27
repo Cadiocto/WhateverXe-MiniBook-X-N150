@@ -1,0 +1,376 @@
+diff --git a/usr/src/uts/common/sys/ddi_impldefs.h b/usr/src/uts/common/sys/ddi_impldefs.h
+index e37a73d3fd5f500cf01641f2f89af9b18886d776..1a2c73005668e48f0798d19c452e627495fee900 100644
+--- a/usr/src/uts/common/sys/ddi_impldefs.h
++++ b/usr/src/uts/common/sys/ddi_impldefs.h
+@@ -235,7 +235,11 @@ typedef struct npe_retire {
+ 	npe_source_t	nr_idle, nr_drain;
+ 	uint64_t	nr_screen;
+ 	uint64_t	nr_idle_serial, nr_drain_serial;
++	struct immu_payload *nr_buffer;
++	uint64_t	nr_buffer_gen;
+ } npe_retire_t;
++extern int i_ddi_npe_buffer_v1(dev_info_t *, const void *, uint64_t,
++    uint32_t *, size_t, boolean_t);
+ extern boolean_t i_ddi_npe_retire_pin_locked(dev_info_t *, dev_info_t *);
+ extern void *i_ddi_npe_map_as_v1(void *);
+ extern int i_ddi_npe_unload_v1(void *, void *, void *, offset_t, size_t);
+diff --git a/usr/src/uts/i86pc/io/immu_dvma.c b/usr/src/uts/i86pc/io/immu_dvma.c
+index eafa59de635014c7a5224542d03620681ae8af05..6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc 100644
+--- a/usr/src/uts/i86pc/io/immu_dvma.c
++++ b/usr/src/uts/i86pc/io/immu_dvma.c
+@@ -1778,6 +1778,8 @@ immu_audit_domain(immu_t *unit, const domain_t *dom)
+ 
+ #ifdef IMMU_NPE_RETIRE
+ static boolean_t immu_offer_empty(pgtable_t *);
++static boolean_t immu_payload_tree(pgtable_t *, const npe_retire_t *,
++    struct immu_payload *, boolean_t);
+ #endif
+ 
+ static uint_t
+@@ -1842,7 +1844,9 @@ immu_audit_unit(immu_t *unit, iommulib_handle_t handle, domain_t *dom,
+ 		    !rw_tryenter(&it->immu_ctx_rwlock, RW_WRITER))
+ 			goto unit_out;
+ 		if (r->nr_gen != 0 &&
+-		    (!r->nr_screen || immu_offer_empty(dom->dom_pgtable_root)) &&
++		    ((!r->nr_screen && !r->nr_buffer && !r->nr_buffer_gen) ||
++		    immu_payload_tree(dom->dom_pgtable_root,
++		    r, NULL, B_FALSE)) &&
+ 		    immu_audit_context_locked(it, dom, rdip, 0, 0x10,
+ 		    op != 4) && r->nr_root == it->immu_ctx_root->hwpg_paddr) {
+ 			ct = *(pgtable_t **)it->immu_ctx_root->swpg_next_array;
+@@ -2051,9 +2055,113 @@ immu_offer_empty(pgtable_t *root)
+ 	return (i == IMMU_PAGESIZE / sizeof (*page));
+ }
+ 
++/*
++ * One private, non-recyclable arena allocation. No pinned user memory,
++ * imported addresses or shared tables. The allocator is Gate's own cache
++ * of DMA-consistent pages. Descriptor pages are never data pages.
++ * Legacy 4-level, coherent walkers only. No bus mastering or GPU command.
++ */
++typedef struct immu_payload {
++	const npe_retire_t *owner;
++	const void *grant;
++	domain_t *domain;
++	immu_t *unit;
++	vmem_t *arena;
++	pgtable_t *root, *page[6];
++	paddr_t pa[6];
++	caddr_t va[6];
++	pgtable_t **link[6];
++	uint64_t gen, base, screen;
++	uint_t did;
++	hw_pdte_t edge[6];
++} immu_payload_t;
++
++/* The domain and unit are pinned by the terminal reservation. Check every
++ * hardware word and software edge, without following a discovered pointer.
++ * All pages other than the ASR are private and unreachable to map/unmap.
++ * Caller holds context lock and has revalidated the complete requester set. */
+ static boolean_t
+-immu_offer_check(dev_info_t *dip, const npe_retire_t *r,
+-    boolean_t terminal, boolean_t sealed, int reserve)
++immu_payload_tree(pgtable_t *root, const npe_retire_t *r,
++    immu_payload_t *fresh, boolean_t detach)
++{
++	immu_payload_t *b = fresh ? fresh : r->nr_buffer;
++	const immu_t *u = r->nr_unit;
++	volatile hw_pdte_t *top;
++	uint_t i, j;
++	boolean_t ok = B_FALSE;
++
++	if (!b)
++		return (!detach && !r->nr_buffer_gen && immu_offer_empty(root));
++	if (!r->nr_screen || !r->nr_gen || r->nr_grant != &r->nr_token ||
++	    r->nr_token.generation != r->nr_gen || r->nr_token.command != 2 ||
++	    !b->domain || b->domain != r->nr_domain ||
++	    r->nr_token.dip != b->domain->dom_dip ||
++	    (fresh ? (r->nr_buffer || r->nr_buffer_gen || detach) :
++	    r->nr_buffer_gen != r->nr_gen) ||
++	    b->owner != r || b->grant != r->nr_grant || b->gen != r->nr_gen ||
++	    b->screen != r->nr_screen ||
++	    b->did != r->nr_did || b->unit != u || b->root != root ||
++	    b->arena != b->domain->dom_dvma_arena || !b->arena ||
++	    u->immu_dvma_nlevels != 4 || u->immu_ptemask != 0 ||
++	    !IMMU_ECAP_GET_C(u->immu_regs_excap) ||
++	    !b->base || b->base > 0xffe00000ULL || (b->base & 0x1fffff) ||
++	    !root->hwpg_vaddr || !root->swpg_next_array ||
++	    !rw_tryenter(&root->swpg_rwlock, RW_WRITER))
++		return (B_FALSE);
++	top = (volatile hw_pdte_t *)root->hwpg_vaddr;
++	for (i = 0; i < 6; i++) {
++		pgtable_t *p = b->page[i];
++		if (!p || !b->va[i] || !b->link[i] || !b->pa[i] ||
++		    p->hwpg_paddr != b->pa[i] || p->hwpg_vaddr != b->va[i] ||
++		    p->swpg_next_array != b->link[i] ||
++		    PDTE_PADDR(b->edge[i]) != b->pa[i] ||
++		    (b->edge[i] & (PDTE_MASK_R | PDTE_MASK_W)) !=
++		    (PDTE_MASK_R | PDTE_MASK_W))
++			goto out;
++		for (j = 0; j < i; j++)
++			if (b->pa[i] == b->pa[j] || b->va[i] == b->va[j] ||
++			    b->link[i] == b->link[j])
++				goto out;
++	}
++	for (i = 0; i < 4; i++) {
++		pgtable_t *p = i ? b->page[i - 1] : root;
++		volatile const hw_pdte_t *hw =
++		    (volatile const hw_pdte_t *)p->hwpg_vaddr;
++		uint_t idx = (b->base >> (39 - 9 * i)) & 511;
++		for (j = 0; j < 512; j++) {
++			hw_pdte_t word = 0;
++			pgtable_t *child = NULL;
++
++			if (i == 3 && j < 3)
++				word = b->edge[3 + j];
++			if (i < 3 && j == idx && (i || !fresh)) {
++				word = b->edge[i];
++				child = b->page[i];
++			}
++			if (hw[j] != word || p->swpg_next_array[j] != child)
++				goto out;
++		}
++	}
++	/* Below 4 GiB, the PML4 index is always zero. Publish last, remove
++	 * first. Detach is legal only with a blocked context AFTER CONSUMED. */
++	if (fresh) {
++		root->swpg_next_array[0] = b->page[0];
++		membar_producer();
++		top[0] = b->edge[0];
++	} else if (detach) {
++		top[0] = 0;
++		membar_producer();
++		root->swpg_next_array[0] = NULL;
++	}
++	ok = B_TRUE;
++out:
++	rw_exit(&root->swpg_rwlock);
++	return (ok);
++}
++
++static boolean_t
++immu_offer_update(dev_info_t *dip, const npe_retire_t *r,
++    boolean_t terminal, boolean_t sealed, int reserve, immu_payload_t *fresh)
+ {
+ 	const domain_t *dom = r->nr_domain;
+ 	immu_t *it;
+@@ -2096,8 +2204,10 @@ immu_offer_check(dev_info_t *dip, const npe_retire_t *r,
+ 		    immu_audit_context_locked(it, dom, dip, 0, 0x10, !terminal) &&
+ 		    immu_audit_regs(it) == NPE_DMA_CPU_ONLY &&
+ 		    (!terminal || immu_retire_confirm(it, B_FALSE));
+-		if (ok && r->nr_screen)
+-			ok = immu_offer_empty(dom->dom_pgtable_root);
++		if (ok && (r->nr_screen || r->nr_buffer || r->nr_buffer_gen) &&
++		    reserve != 2 && reserve != -2)
++			ok = immu_payload_tree(dom->dom_pgtable_root, r,
++			    NULL, B_FALSE);
+ 		if (ok && reserve == 1) {
+ 			ok = it->immu_offer == NULL;
+ 			if (ok) {
+@@ -2109,6 +2219,13 @@ immu_offer_check(dev_info_t *dip, const npe_retire_t *r,
+ 			ok = it->immu_offer == r &&
+ 			    it->immu_offer_did == r->nr_did &&
+ 			    it->immu_offer_asr == r->nr_asr;
++			if (ok && (reserve == 2 || reserve == -2)) {
++				ok = r->nr_screen && (reserve == 2 ?
++				    (!sealed && !terminal && fresh) :
++				    (sealed && terminal && !fresh)) &&
++				    immu_payload_tree(dom->dom_pgtable_root,
++				    r, fresh, reserve == -2);
++			}
+ 			if (ok && reserve == -1) {
+ 				it->immu_offer = NULL;
+ 				it->immu_offer_did = 0;
+@@ -2123,6 +2240,13 @@ out:
+ 	return (ok);
+ }
+ 
++static boolean_t
++immu_offer_check(dev_info_t *dip, const npe_retire_t *r,
++    boolean_t terminal, boolean_t sealed, int reserve)
++{
++	return (immu_offer_update(dip, r, terminal, sealed, reserve, NULL));
++}
++
+ static boolean_t
+ immu_retire_current(dev_info_t *dip, const npe_retire_t *r,
+     boolean_t terminal)
+@@ -2215,6 +2339,7 @@ i_ddi_npe_offer_v1(dev_info_t *pdip, dev_info_t *dip,
+ 	if (!immu_retire_enter(dip, pdip))
+ 		return (EBUSY);
+ 	if (r->nr_offer || r->nr_grant || r->nr_gen || r->nr_stage ||
++	    r->nr_buffer || r->nr_buffer_gen ||
+ 	    r->nr_child_ops || r->nr_parent_ops || r->nr_bar_image ||
+ 	    r->nr_idle_gen || r->nr_drain_gen || r->nr_qi_gen ||
+ 	    DEVI(dip)->devi_node_state != DS_READY ||
+@@ -2408,7 +2533,8 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
+ 	r = &a->na_retire;
+ 	if (!immu_retire_enter(dip, pdip))
+ 		return (EBUSY);
+-	if (r->nr_thread || !immu_retire_owner(dip, pdip, grant, gen)) {
++	if (r->nr_thread || ((r->nr_buffer || r->nr_buffer_gen) &&
++	    !r->nr_screen) || !immu_retire_owner(dip, pdip, grant, gen)) {
+ 		immu_retire_exit(dip, pdip);
+ 		return (ENOTSUP);
+ 	}
+@@ -3652,6 +3778,160 @@ dvma_free(domain_t *domain, uint64_t dvma, uint64_t npages)
+ 	vmem_free(domain->dom_dvma_arena, (void *)(uintptr_t)dvma, size);
+ }
+ 
++#if defined(NPE_PCI_LIFETIME_AUDIT) && defined(IMMU_PCI_CONTEXT_AUDIT) && \
++    defined(IMMU_NPE_RETIRE)
++static void
++immu_payload_destroy(immu_payload_t *b)
++{
++	int i;
++
++	for (i = 5; i >= 0; --i) {
++		if (b->page[i]) {
++			pgtable_zero(b->page[i]);
++			pgtable_free(b->unit, b->page[i]);
++		}
++	}
++	if (b->base)
++		dvma_free(b->domain, b->base, 3);
++	kmem_free(b, sizeof (*b));
++}
++
++/*
++ * Kernel-only transfer of exactly one payload, no address export. The
++ * caller owns a resident kernel buffer. No PTE, devmap or userspace entry
++ * is created for the data. This prepares a mapping, NOT permission to run
++ * a GPU: an execution backend would additionally have to serialize any
++ * required map-side invalidation, engine mappings and submission.
++ */
++int
++i_ddi_npe_buffer_v1(dev_info_t *dip, const void *grant, uint64_t gen,
++    uint32_t *words, size_t count, boolean_t collect)
++{
++	dev_info_t *pdip;
++	npe_retire_t *r;
++	immu_payload_t *b = NULL;
++	ddi_dma_attr_t attr = { 0 };
++	immu_flags_t flags = IMMU_FLAGS_READ | IMMU_FLAGS_WRITE;
++	uint_t i;
++	int err = EBUSY;
++
++	if (!dip || !grant || !gen || !words || count != 3072 ||
++	    servicing_interrupt() || (pdip = ddi_get_parent(dip)) == NULL ||
++	    dip == pdip || (collect != B_TRUE && collect != B_FALSE))
++		return (EINVAL);
++	if (!immu_retire_enter(dip, pdip))
++		return (EBUSY);
++	r = &DEVI(dip)->devi_npe_audit.na_retire;
++	if (r->nr_thread || !r->nr_screen || r->nr_grant != &r->nr_token ||
++	    r->nr_token.generation != gen || r->nr_token.command != 2 ||
++	    !immu_retire_owner(dip, pdip, grant, gen) ||
++	    !immu_retire_pinned(dip, pdip))
++		goto done;
++	if (collect) {
++		if (r->nr_stage != 5 || !r->nr_buffer ||
++		    r->nr_idle_gen != gen || r->nr_qi_gen != gen ||
++		    r->nr_drain_gen != gen || !r->nr_idle_serial ||
++		    !r->nr_drain_serial ||
++		    !immu_offer_update(dip, r, B_TRUE, B_TRUE, -2, NULL))
++			goto done;
++		b = r->nr_buffer;
++		r->nr_buffer = NULL;
++		/* Preserve the generation as a tombstone. No second collect. */
++		immu_retire_exit(dip, pdip);
++		membar_consumer();
++		for (i = 0; i < 3; i++)
++			bcopy(b->va[3 + i], words + 1024 * i, IMMU_PAGESIZE);
++		immu_payload_destroy(b);
++		return (0);
++	}
++	if (r->nr_stage || r->nr_idle_gen || r->nr_qi_gen ||
++	    r->nr_drain_gen || r->nr_buffer || r->nr_buffer_gen ||
++	    !immu_retire_current(dip, r, B_FALSE))
++		goto done;
++	/* Reservation holds both devices and the domain across allocation.
++	 * The marker rejects concurrent STOP, including reentrant allocators. */
++	r->nr_thread = curthread;
++	immu_retire_exit(dip, pdip);
++	err = ENOMEM;
++	b = kmem_zalloc(sizeof (*b), KM_NOSLEEP);
++	if (!b)
++		goto finish;
++	b->owner = r;
++	b->grant = grant;
++	b->gen = gen;
++	b->domain = (domain_t *)r->nr_domain;
++	b->unit = (immu_t *)r->nr_unit;
++	b->did = r->nr_did;
++	b->screen = r->nr_screen;
++	b->root = b->domain->dom_pgtable_root;
++	b->arena = b->domain->dom_dvma_arena;
++	if (!b->arena || !b->unit->immu_pgtable_cache ||
++	    b->unit->immu_dvma_nlevels != 4 || b->unit->immu_ptemask ||
++	    !IMMU_ECAP_GET_C(b->unit->immu_regs_excap)) {
++		err = ENOTSUP;
++		goto finish;
++	}
++	attr.dma_attr_addr_lo = 0x200000;
++	attr.dma_attr_addr_hi = 0xffffffffULL;
++	attr.dma_attr_align = 0x200000;
++	b->base = dvma_alloc(b->domain, &attr, 3, VM_NOSLEEP);
++	if (!b->base)
++		goto finish;
++	for (i = 0; i < 6; i++) {
++		pgtable_t *p = pgtable_alloc(b->unit, IMMU_FLAGS_NOSLEEP);
++		if (!p)
++			goto finish;
++		b->page[i] = p;
++		pgtable_zero(p);
++		b->pa[i] = p->hwpg_paddr;
++		b->va[i] = p->hwpg_vaddr;
++		b->link[i] = p->swpg_next_array;
++		if (i < 3) {
++			PDE_set_one(b->unit, &b->edge[i], p, dip, flags);
++			if (i) {
++				uint_t slot = (b->base >> (39 - 9 * i)) & 511;
++				b->link[i - 1][slot] = p;
++				((hw_pdte_t *)b->va[i - 1])[slot] = b->edge[i];
++			}
++		} else {
++			bcopy(words + 1024 * (i - 3), b->va[i], IMMU_PAGESIZE);
++			PTE_set_one(b->unit, &b->edge[i], b->pa[i], dip, flags);
++			((hw_pdte_t *)b->va[2])[i - 3] = b->edge[i];
++		}
++	}
++	err = 0;
++finish:
++	if (!immu_retire_enter(dip, pdip)) {
++		(void) atomic_swap_uint(&DEVI(dip)->devi_npe_audit.na_quarantine, 1);
++		if (b)
++			immu_payload_destroy(b);
++		return (EIO);
++	}
++	if (r->nr_thread != curthread || r->nr_stage ||
++	    !immu_retire_owner(dip, pdip, grant, gen) ||
++	    !immu_retire_pinned(dip, pdip)) {
++		(void) atomic_swap_uint(&DEVI(dip)->devi_npe_audit.na_quarantine, 1);
++		err = EIO;
++	} else {
++		if (!err) {
++			if (!immu_offer_update(dip, r, B_FALSE, B_FALSE, 2, b)) {
++				err = EBUSY;
++			} else {
++				r->nr_buffer = b;
++				r->nr_buffer_gen = gen;
++				b = NULL;
++			}
++		}
++		r->nr_thread = NULL;
++	}
++done:
++	immu_retire_exit(dip, pdip);
++	if (b)
++		immu_payload_destroy(b);
++	return (err);
++}
++#endif
++
+ static int
+ immu_map_dvmaseg(dev_info_t *rdip, ddi_dma_handle_t handle,
+     immu_hdl_priv_t *ihp, struct ddi_dma_req *dmareq,
