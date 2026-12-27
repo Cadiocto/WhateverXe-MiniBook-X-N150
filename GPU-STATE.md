@@ -1,3 +1,9 @@
+## GPU-RUN012 · TL11 · 2026-12-27T23:24:43+05:00 · Статическая приёмка OpenIndiana №3
+
+[OpenIndiana №3](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52129015514) завершилась успешно на 185465e3. Для stock и paired проверены A0 и A1, все четыре ZIP, повторная сборка и проверка аналитического архива. [Linux №14](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52147626942) на 58debd76 прошёл сверку отчётов по 2212 объектам и 28 парам map/nm. [OpenIndiana №4](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52140510089) на ef12d9f0 ещё выполняется. Обе нативные ревизии предшествуют i_ddi_npe_view_v1.
+
+Состояние драйвера 58debd76 и незавершённая работа на 06809bf0 сохранены. [Протокол и SHA-256](gpu-n150/run012/tl11/evidence/tl-review-oi3-linux14.md). Последняя задача от 22:59 остаётся открытой. Из корня репозитория проверить `git log -3 --oneline` и статус №4. Сохранить результат повторной проверки GEM на A0/A1 и пройти нативную квалификацию исправленного кандидата. Не дублировать активный запуск. Физический запуск HOLD.
+
 ## GPU-RUN012 · TL11 · 2026-12-27T22:59:27+05:00 · Локальная интеграция Gate и Linux №14
 
 Драйвер 58debd76bf90ba6b1d7fa26c31ac6f4512a44b17, ветка agent/oi-intel-n150-gpu. [Linux №14](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52147626942) attempt 1, запрос 29e089d08ea66601e3e63ee032836d88007fb8ab, job 161250883191 SUCCESS. Артефакт 17991631092 ожидает сверки. Stock №3 на шаге 6, №4 ожидает. [Marco №6](gpu-n150/run012/tl11/evidence/desktop-6.txt) SHA подтверждён, Xvfb 120/120 и два раза 72/72. Перепроверены 2D, 3D и четыре кодека после исправления EGLImage. Исправлена проверка параметров ld, владельцев SDK и соответствия view_v1 исходному коммиту. Пакетные тесты 10 групп PASS.
