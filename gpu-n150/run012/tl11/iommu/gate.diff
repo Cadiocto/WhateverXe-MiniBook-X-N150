@@ -1,0 +1,840 @@
+diff --git a/usr/src/uts/common/sys/ddi_impldefs.h b/usr/src/uts/common/sys/ddi_impldefs.h
+index 1a2c73005668e48f0798d19c452e627495fee900..cac3457556d42db63540318cccc23beabb62e58d 100644
+--- a/usr/src/uts/common/sys/ddi_impldefs.h
++++ b/usr/src/uts/common/sys/ddi_impldefs.h
+@@ -205,6 +205,33 @@ typedef struct npe_display {
+ 	npe_source_t engine, fabric;
+ } npe_display_t;
+ typedef int (*npe_recipient_t)(dev_info_t *, void *);
++/*
++ * Optional kernel-private cold transition. The existing display driver
++ * must pin this immutable record, its source providers and all GGTT
++ * shadows until reboot once the unit is reserved. observe() is invoked
++ * without IMMU or devi locks. It must sample the current BARs, FMA,
++ * PCI command, ATS, all panel and service entries, a fresh frame, and
++ * the platform guarantee of a scanout independent of SID 00:02.0.
++ * A caller unable to prove any of these must refuse the transition.
++ */
++typedef struct npe_aux {
++	uint64_t	offset, pa;
++	const uint64_t	*ggtt;
++	uint_t		pages;
++} npe_aux_t;
++typedef struct npe_panel {
++	npe_display_t	display;
++	struct dev_ops	*driver;
++	uint_t		naux;
++	npe_aux_t	aux[8];
++	int (*observe)(dev_info_t *, const struct npe_panel *, uint64_t *);
++} npe_panel_t;
++extern int npe_display_isolate(dev_info_t *, dev_info_t *,
++    const npe_panel_t *, npe_recipient_t, void *);
++extern int i_ddi_npe_isolate_v1(dev_info_t *, dev_info_t *,
++    const npe_panel_t *, npe_recipient_t, void *);
++extern boolean_t iommulib_npe_pin(iommulib_handle_t, dev_info_t *, void *);
++extern void iommulib_npe_unpin(iommulib_handle_t);
+ extern int i_ddi_npe_offer_v1(dev_info_t *, dev_info_t *,
+     const npe_display_t *, npe_recipient_t, void *);
+ extern int npe_display_transfer(dev_info_t *, dev_info_t *,
+@@ -265,6 +292,7 @@ typedef struct npe_audit {
+ 	struct dev_ops		*na_retained_ops;
+ #ifdef IMMU_NPE_RETIRE
+ 	npe_retire_t		na_retire;
++	struct immu_isolation	*na_isolation;
+ #endif
+ #endif
+ } npe_audit_t;
+@@ -465,7 +493,8 @@ i_ddi_npe_revoke(dev_info_t *dip)
+ #ifdef IMMU_PCI_CONTEXT_AUDIT
+ #ifdef IMMU_NPE_RETIRE
+ 	/* No detach/unconfigure while late DMA could still reference a lease. */
+-	if (a->na_retire.nr_grant != NULL || a->na_retire.nr_offer != NULL) {
++	if (a->na_isolation != NULL || a->na_retire.nr_grant != NULL ||
++	    a->na_retire.nr_offer != NULL) {
+ 		(void) atomic_swap_uint(&a->na_quarantine, 1);
+ 		busy = B_TRUE;
+ 	}
+@@ -555,6 +584,10 @@ i_ddi_npe_dma_retain(dev_info_t *rdip)
+ static inline boolean_t
+ i_ddi_npe_detach_veto(dev_info_t *dip)
+ {
++#ifdef IMMU_NPE_RETIRE
++	if (DEVI(dip)->devi_npe_audit.na_isolation != NULL)
++		return (B_TRUE);
++#endif
+ 	if (i_ddi_npe_quarantined(dip))
+ 		return (B_TRUE);
+ #if defined(__amd64) && !defined(__xpv)
+diff --git a/usr/src/uts/i86pc/io/immu_dvma.c b/usr/src/uts/i86pc/io/immu_dvma.c
+index 6aa4fccb09cafd9fb9dfb29380725b0ae0c664bc..a33b2d456c8582c58f55392813946823797cb091 100644
+--- a/usr/src/uts/i86pc/io/immu_dvma.c
++++ b/usr/src/uts/i86pc/io/immu_dvma.c
+@@ -1705,14 +1705,95 @@ immu_audit_reader(dev_info_t *dip, boolean_t acquire)
+ 	return (ok);
+ }
+ 
++#ifdef IMMU_NPE_RETIRE
++typedef struct immu_isolation {
++	const npe_panel_t *live;
++	npe_panel_t frozen;
++	dev_info_t *dip, *parent;
++	immu_devi_t *id;
++	immu_t *unit;
++	iommulib_handle_t handle;
++	domain_t domain;
++	uint64_t frame;
++	boolean_t ready;
++} immu_isolation_t;
++
++static boolean_t immu_console_valid(const npe_display_t *);
++
++/* Published shadows are regular resident RAM. Never inspect a discovered
++ * GGTT pointer or issue MMIO under tree/IMMU locks. Scanout and metadata
++ * remain in the dedicated stolen carve-out, outside the private IOVA tree.
++ * An empty auxiliary inventory is allowed for a plain linear boot plane. */
++static boolean_t
++immu_panel_ok(const immu_isolation_t *x)
++{
++	const npe_panel_t *p = &x->frozen;
++	const npe_display_t *s = &p->display;
++	uint_t i, j;
++	uint64_t span = 2250ULL * 4096;
++
++	if (!x->live || !p->driver || !p->observe || p->naux > 8 ||
++	    bcmp(p, x->live, sizeof (*p)) || s->command != PCI_COMM_MAE ||
++	    !immu_console_valid(s))
++		return (B_FALSE);
++	for (i = 0; i < p->naux; i++) {
++		const npe_aux_t *a = &p->aux[i];
++		uint64_t len = (uint64_t)a->pages * 4096;
++
++		if (!a->ggtt || !a->pages || a->pages > 128 ||
++		    ((a->pa | a->offset) & 4095) ||
++		    a->pa < s->stolen || a->pa - s->stolen >
++		    s->stolen_bytes - len || a->offset > s->size[1] - len ||
++		    (a->pa < s->fb + span && s->fb < a->pa + len) ||
++		    (a->offset < s->aperture_offset + span &&
++		    s->aperture_offset < a->offset + len))
++			return (B_FALSE);
++		for (j = 0; j < i; j++) {
++			const npe_aux_t *b = &p->aux[j];
++			uint64_t prev = (uint64_t)b->pages * 4096;
++			if ((a->pa < b->pa + prev && b->pa < a->pa + len) ||
++			    (a->offset < b->offset + prev &&
++			    b->offset < a->offset + len))
++				return (B_FALSE);
++		}
++		for (j = 0; j < a->pages; j++)
++			if (a->ggtt[j] != ((a->pa + j * 4096) | 1))
++				return (B_FALSE);
++	}
++	return (B_TRUE);
++}
++
++static iommulib_handle_t
++immu_npe_handle(dev_info_t *dip)
++{
++	const immu_isolation_t *x = DEVI(dip)->devi_npe_audit.na_isolation;
++	return (x && x->ready ? x->handle : DEVI(dip)->devi_iommulib_handle);
++}
++#else
++#define	immu_npe_handle(dip)	(DEVI(dip)->devi_iommulib_handle)
++#endif
++
+ /* Verify the cached endpoint under its own devi_lock, twice per scan. */
+ static boolean_t
+ immu_endpoint_locked(dev_info_t *dip, const immu_devi_t *id, const immu_t *unit,
+     const domain_t *dom, iommulib_handle_t handle)
+ {
+ 	ASSERT(MUTEX_HELD(&DEVI(dip)->devi_lock));
+-	return (id != NULL && IOMMU_USED(dip) &&
+-	    DEVI(dip)->devi_iommulib_handle == handle &&
++#ifdef IMMU_NPE_RETIRE
++	const immu_isolation_t *x = DEVI(dip)->devi_npe_audit.na_isolation;
++	if (x) {
++		if (!x->ready || !handle || x->handle != handle ||
++		    DEVI(dip)->devi_iommulib_handle != NULL ||
++		    x->dip != dip || x->parent != ddi_get_parent(dip) ||
++		    x->frozen.driver != DEVI(dip)->devi_ops ||
++		    x->id != id || &x->domain != dom || x->unit != unit ||
++		    !immu_panel_ok(x))
++			return (B_FALSE);
++	} else
++#endif
++	if (!IOMMU_USED(dip) || DEVI(dip)->devi_iommulib_handle != handle)
++		return (B_FALSE);
++	return (id != NULL &&
+ 	    immu_devi_get(dip) == id && id->imd_dip == dip &&
+ 	    id->imd_display && !id->imd_lpc && !id->imd_use_premap &&
+ 	    id->imd_pcib_type == IMMU_PCIB_ENDPOINT &&
+@@ -1910,7 +1991,7 @@ immu_retire_inventory(dev_info_t *rdip, const void *reservation,
+ 	    a->na_history.nch_id == 0x46d48086 &&
+ 	    a->na_history.nch_revision == 0 && a->na_history.nch_bdf == 0x10)
+ 		result = NPE_DMA_ROUTE;
+-	handle = DEVI(rdip)->devi_iommulib_handle;
++	handle = immu_npe_handle(rdip);
+ 	id = immu_devi_get(rdip);
+ 	unit = id != NULL ? id->imd_immu : NULL;
+ 	mutex_exit(&DEVI(rdip)->devi_lock);
+@@ -2209,7 +2290,11 @@ immu_offer_update(dev_info_t *dip, const npe_retire_t *r,
+ 			ok = immu_payload_tree(dom->dom_pgtable_root, r,
+ 			    NULL, B_FALSE);
+ 		if (ok && reserve == 1) {
+-			ok = it->immu_offer == NULL;
++			ok = DEVI(dip)->devi_npe_audit.na_isolation ?
++			    (it->immu_offer == r &&
++			    it->immu_offer_did == r->nr_did &&
++			    it->immu_offer_asr == r->nr_asr) :
++			    it->immu_offer == NULL;
+ 			if (ok) {
+ 				it->immu_offer = r;
+ 				it->immu_offer_did = r->nr_did;
+@@ -2226,7 +2311,19 @@ immu_offer_update(dev_info_t *dip, const npe_retire_t *r,
+ 				    immu_payload_tree(dom->dom_pgtable_root,
+ 				    r, fresh, reserve == -2);
+ 			}
+-			if (ok && reserve == -1) {
++			if (ok && reserve == 3) {
++				pgtable_t *ct = *(pgtable_t **)
++				    it->immu_ctx_root->swpg_next_array;
++				hw_rce_t *entry = (hw_rce_t *)ct->hwpg_vaddr;
++				ok = DEVI(dip)->devi_npe_audit.na_isolation &&
++				    !sealed && !terminal && r->nr_buffer &&
++				    immu_isolate_batch(it, entry + 0x10,
++				    r->nr_did, 3) &&
++				    immu_payload_tree(dom->dom_pgtable_root,
++				    r, NULL, B_FALSE);
++			}
++			if (ok && reserve == -1 &&
++			    !DEVI(dip)->devi_npe_audit.na_isolation) {
+ 				it->immu_offer = NULL;
+ 				it->immu_offer_did = 0;
+ 				it->immu_offer_asr = 0;
+@@ -2338,7 +2435,9 @@ i_ddi_npe_offer_v1(dev_info_t *pdip, dev_info_t *dip,
+ 	r = &a->na_retire;
+ 	if (!immu_retire_enter(dip, pdip))
+ 		return (EBUSY);
+-	if (r->nr_offer || r->nr_grant || r->nr_gen || r->nr_stage ||
++	if ((a->na_isolation && (!a->na_isolation->ready ||
++	    s != &a->na_isolation->live->display)) ||
++	    r->nr_offer || r->nr_grant || r->nr_gen || r->nr_stage ||
+ 	    r->nr_buffer || r->nr_buffer_gen ||
+ 	    r->nr_child_ops || r->nr_parent_ops || r->nr_bar_image ||
+ 	    r->nr_idle_gen || r->nr_drain_gen || r->nr_qi_gen ||
+@@ -2359,7 +2458,7 @@ i_ddi_npe_offer_v1(dev_info_t *pdip, dev_info_t *dip,
+ 	mutex_exit(&immu_lock);
+ 	r->nr_gen = gen;
+ 	r->nr_endpoint = id;
+-	r->nr_handle = DEVI(dip)->devi_iommulib_handle;
++	r->nr_handle = immu_npe_handle(dip);
+ 	r->nr_unit = u;
+ 	r->nr_domain = d;
+ 	r->nr_asr = d->dom_pgtable_root->hwpg_paddr;
+@@ -3920,6 +4019,27 @@ finish:
+ 				r->nr_buffer = b;
+ 				r->nr_buffer_gen = gen;
+ 				b = NULL;
++				if (DEVI(dip)->devi_npe_audit.na_isolation) {
++					boolean_t flushed;
++
++					immu_retire_exit(dip, pdip);
++					flushed = immu_offer_update(dip, r,
++					    B_FALSE, B_FALSE, 3, NULL);
++					if (!immu_retire_enter(dip, pdip)) {
++						(void) atomic_swap_uint(&DEVI(dip)->
++						    devi_npe_audit.na_quarantine, 1);
++						return (EIO);
++					}
++					if (!flushed || r->nr_thread != curthread ||
++					    r->nr_stage || !immu_retire_owner(dip,
++					    pdip, grant, gen) ||
++					    !immu_retire_pinned(dip, pdip) ||
++					    !immu_retire_current(dip, r, B_FALSE)) {
++						(void) atomic_swap_uint(&DEVI(dip)->
++						    devi_npe_audit.na_quarantine, 1);
++						err = EIO;
++					}
++				}
+ 			}
+ 		}
+ 		r->nr_thread = NULL;
+@@ -3930,6 +4050,357 @@ done:
+ 		immu_payload_destroy(b);
+ 	return (err);
+ }
++/*
++ * Cold takeover only. check_gfx has selected UNITY but there must be
++ * neither an opened DMA path nor a context programmed for the child.
++ * Never adopt RMRR, passthrough aliases or a previous owner's domain.
++ */
++static boolean_t
++immu_cold_endpoint(immu_isolation_t *x)
++{
++	dev_info_t *dip = x->dip, *parent = x->parent;
++	npe_audit_t *a = &DEVI(dip)->devi_npe_audit;
++	const immu_devi_t *id = immu_devi_get(dip);
++	const npe_retire_t *r = &a->na_retire;
++
++	return (id && x->id == id && id->imd_dip == dip &&
++	    id->imd_display && !id->imd_lpc && !id->imd_use_premap &&
++	    id->imd_pcib_type == IMMU_PCIB_ENDPOINT &&
++	    !id->imd_seg && !id->imd_bus && id->imd_devfunc == 0x10 &&
++	    id->imd_dvma_flags == IMMU_FLAGS_UNITY &&
++	    id->imd_immu == x->unit && !id->imd_ddip && !id->imd_domain &&
++	    !DEVI(dip)->devi_iommulib_handle &&
++	    a->na_parent == parent && ddi_get_parent(dip) == parent &&
++	    a->na_sampled && a->na_observed && a->na_dma_blocked &&
++	    a->na_history.nch_id == 0x46d48086 &&
++	    !a->na_history.nch_revision && a->na_history.nch_bdf == 0x10 &&
++	    !r->nr_offer && !r->nr_grant && !r->nr_gen && !r->nr_thread &&
++	    !r->nr_stage && !r->nr_child_ops && !r->nr_parent_ops &&
++	    !r->nr_buffer && !r->nr_buffer_gen &&
++	    !a->na_config && !a->na_reader &&
++	    !DEVI(parent)->devi_npe_audit.na_config &&
++	    !DEVI(parent)->devi_npe_audit.na_reader &&
++	    DEVI(dip)->devi_node_state == DS_READY &&
++	    DEVI(parent)->devi_node_state == DS_READY &&
++	    DEVI(dip)->devi_ref > 0 && DEVI(dip)->devi_ref < 0x7fffffff &&
++	    DEVI(parent)->devi_ref > 0 && DEVI(parent)->devi_ref < 0x7fffffff &&
++	    immu_npe_live_locked(dip) && immu_npe_live_locked(parent) &&
++	    DEVI(dip)->devi_ops == x->frozen.driver && immu_panel_ok(x));
++}
++
++/* Return with the global and unit locks held on success only. */
++static boolean_t
++immu_cold_lock(immu_isolation_t *x)
++{
++	immu_t *u;
++	uint_t n = 0;
++
++	if (!immu_enable || !immu_setup || !mutex_tryenter(&immu_lock))
++		return (B_FALSE);
++	if (!immu_running)
++		goto out;
++	for (u = list_head(&immu_list); u; u = list_next(&immu_list, u)) {
++		if (++n > 65535)
++			goto out;
++		if (u == x->unit)
++			break;
++	}
++	if (!u || !mutex_tryenter(&u->immu_lock))
++		goto out;
++	if (u->immu_dip && u->immu_iommulib_handle && u->immu_dvma_setup &&
++	    u->immu_dvma_running && u->immu_dvma_coherent &&
++	    u->immu_dvma_nlevels == 4 && u->immu_dvma_agaw == 48 &&
++	    u->immu_ptemask == 0 && u->immu_pgtable_cache && u->immu_did_arena &&
++	    !u->immu_retired_gen && !u->immu_retiring_gen &&
++	    IMMU_ECAP_GET_C(u->immu_regs_excap) &&
++	    !IMMU_CAP_GET_RWBF(u->immu_regs_cap) &&
++	    !IMMU_CAP_GET_CM(u->immu_regs_cap) &&
++	    (IMMU_CAP_SAGAW(u->immu_regs_cap) & 4) &&
++	    IMMU_CAP_MGAW(u->immu_regs_cap) >= 32 &&
++	    immu_audit_dmar(u) == NPE_DMA_EXPLICIT &&
++	    immu_audit_regs(u) == NPE_DMA_CPU_ONLY)
++		return (B_TRUE);
++	mutex_exit(&u->immu_lock);
++out:
++	mutex_exit(&immu_lock);
++	return (B_FALSE);
++}
++
++static void
++immu_cold_unlock(immu_t *u)
++{
++	mutex_exit(&u->immu_lock);
++	mutex_exit(&immu_lock);
++}
++
++/* Check exactly the uninitialized entry built by c893 context_create.
++ * The legacy unity DID can be shared. The new DID and ASR cannot. */
++static hw_rce_t *
++immu_cold_slot(immu_isolation_t *x)
++{
++	immu_t *u = x->unit;
++	domain_t *d = &x->domain, *unity = u->immu_unity_domain;
++	pgtable_t *root = u->immu_ctx_root, *table, *asr = d->dom_pgtable_root;
++	hw_rce_t *entry, expected = { 0 };
++	uint64_t old;
++
++	if (!root || !root->hwpg_vaddr || !root->swpg_next_array ||
++	    !unity || unity->dom_did != IMMU_UNITY_DID ||
++	    unity->dom_immu != u || unity->dom_maptype != IMMU_MAPTYPE_UNITY ||
++	    !unity->dom_pgtable_root || !asr || !asr->hwpg_paddr ||
++	    d->dom_did <= IMMU_UNITY_DID || d->dom_did > u->immu_max_domains ||
++	    d->dom_did > 0xffff || !root->hwpg_paddr ||
++	    !(old = unity->dom_pgtable_root->hwpg_paddr) ||
++	    old == root->hwpg_paddr || old == asr->hwpg_paddr ||
++	    asr->hwpg_paddr == root->hwpg_paddr ||
++	    ((old | asr->hwpg_paddr | root->hwpg_paddr) & IMMU_PAGEOFFSET) ||
++	    !immu_offer_empty(asr) || !immu_audit_single_sid(root, d, 0, 0x10))
++		return (NULL);
++	table = *(pgtable_t **)root->swpg_next_array;
++	entry = (hw_rce_t *)table->hwpg_vaddr + 0x10;
++	CONT_SET_AVAIL(&expected, IMMU_CONT_UNINITED);
++	CONT_SET_DID(&expected, IMMU_UNITY_DID);
++	CONT_SET_AW(&expected, u->immu_dvma_agaw);
++	CONT_SET_ASR(&expected, old);
++	if (IMMU_ECAP_GET_PT(u->immu_regs_excap))
++		CONT_SET_TTYPE(&expected, TTYPE_PASSTHRU);
++	CONT_SET_P(&expected);
++	return (entry->lo == expected.lo && entry->hi == expected.hi ?
++	    entry : NULL);
++}
++
++static boolean_t
++immu_cold_frame(immu_isolation_t *x)
++{
++	uint64_t frame = 0;
++
++	if (!immu_panel_ok(x) ||
++	    x->frozen.observe(x->dip, x->live, &frame) != 0 ||
++	    frame <= x->frame || !immu_panel_ok(x))
++		return (B_FALSE);
++	x->frame = frame;
++	return (B_TRUE);
++}
++
++/* A boot observation belongs to the pinned console, not to the
++ * as-yet nonexistent LinuxKPI grant. Never carry it over into STOP. */
++static boolean_t
++immu_cold_witness(immu_isolation_t *x, uint_t kind)
++{
++	const npe_display_t *s = &x->frozen.display;
++	const npe_source_t *src = kind == NPE_ENGINE ? &s->engine : &s->fabric;
++	uint_t bits = kind == NPE_ENGINE ?
++	    NPE_GT | NPE_UC | NPE_IRQ_WORK | NPE_CLIENTS :
++	    NPE_WRITES | NPE_READS | NPE_ORDERED;
++	uint64_t last = src->baseline;
++	uint_t i;
++
++	for (i = 0; i < 2; i++) {
++		npe_sample_t a = { 0 };
++		if (src->read(src->cookie, &a) || a.owner != x->live ||
++		    a.dip != x->dip || a.origin != src->cookie ||
++		    a.kind != kind || a.completed != bits || a.serial <= last ||
++		    a.gen != s->screen || a.screen != s->screen ||
++		    a.did != IMMU_UNITY_DID || a.sid != 0x10)
++			return (B_FALSE);
++		last = a.serial;
++	}
++	return (B_TRUE);
++}
++
++/* This step is the publication boundary. All resources are permanent
++ * afterwards, even when the recipient declines or a WAIT times out. */
++static boolean_t
++immu_cold_reserve(immu_isolation_t *x)
++{
++	immu_t *u = x->unit;
++	domain_t *d = &x->domain, *p;
++	npe_audit_t *a = &DEVI(x->dip)->devi_npe_audit;
++	boolean_t ok = B_FALSE;
++
++	if (!immu_retire_enter(x->dip, x->parent))
++		return (B_FALSE);
++	if (a->na_isolation || !immu_cold_endpoint(x) || !immu_cold_lock(x))
++		goto leave;
++	if (u->immu_offer || u->immu_iommulib_handle != x->handle ||
++	    !rw_tryenter(&u->immu_ctx_rwlock, RW_WRITER))
++		goto out;
++	if (!immu_cold_slot(x))
++		goto context;
++	for (p = list_head(&u->immu_domain_list); p;
++	    p = list_next(&u->immu_domain_list, p)) {
++		if (p->dom_dip == x->dip || p->dom_did == d->dom_did ||
++		    !p->dom_pgtable_root || p->dom_immu != u ||
++		    p->dom_pgtable_root->hwpg_paddr == d->dom_pgtable_root->hwpg_paddr)
++			goto context;
++	}
++	u->immu_offer = &a->na_retire;
++	u->immu_offer_asr = d->dom_pgtable_root->hwpg_paddr;
++	u->immu_offer_did = d->dom_did;
++	list_insert_head(&u->immu_domain_list, d);
++	DEVI(x->dip)->devi_ref++;
++	DEVI(x->parent)->devi_ref++;
++	membar_producer();
++	a->na_isolation = x;
++	ok = B_TRUE;
++context:
++	rw_exit(&u->immu_ctx_rwlock);
++out:
++	immu_cold_unlock(u);
++leave:
++	immu_retire_exit(x->dip, x->parent);
++	return (ok);
++}
++
++static boolean_t
++immu_cold_switch(immu_isolation_t *x)
++{
++	immu_t *u = x->unit;
++	domain_t *d = &x->domain;
++	hw_rce_t *entry, target = { 0 };
++	uint64_t old;
++	boolean_t ok = B_FALSE;
++
++	if (!immu_cold_lock(x))
++		return (B_FALSE);
++	if (u->immu_offer != &DEVI(x->dip)->devi_npe_audit.na_retire ||
++	    u->immu_offer_did != d->dom_did ||
++	    u->immu_offer_asr != d->dom_pgtable_root->hwpg_paddr ||
++	    u->immu_iommulib_handle != x->handle ||
++	    !immu_audit_domain(u, d) || !immu_panel_ok(x) ||
++	    !rw_tryenter(&u->immu_ctx_rwlock, RW_WRITER))
++		goto out;
++	entry = immu_cold_slot(x);
++	if (!entry || !immu_isolate_batch(u, entry, IMMU_UNITY_DID, 1))
++		goto context;
++	old = entry->lo;
++	if (CONT_GET_P(entry) || !immu_panel_ok(x) || !immu_offer_empty(d->dom_pgtable_root))
++		goto context;
++	CONT_SET_AVAIL(&target, IMMU_CONT_INITED);
++	CONT_SET_DID(&target, d->dom_did);
++	CONT_SET_AW(&target, u->immu_dvma_agaw);
++	CONT_SET_ASR(&target, d->dom_pgtable_root->hwpg_paddr);
++	CONT_SET_P(&target);
++	entry->hi = target.hi;
++	membar_producer();
++	if (atomic_cas_64(&entry->lo, old, target.lo) != old)
++		goto context;
++	membar_producer();
++	ok = immu_isolate_batch(u, entry, d->dom_did, 2) &&
++	    immu_audit_context_locked(u, d, x->dip, 0, 0x10, B_TRUE) &&
++	    immu_offer_empty(d->dom_pgtable_root) && immu_panel_ok(x);
++context:
++	rw_exit(&u->immu_ctx_rwlock);
++out:
++	immu_cold_unlock(u);
++	return (ok);
++}
++
++/* Private paired profile only. No attach hook, PCI command write, user
++ * entry, general-purpose DMA allocation path or Gen12 admission change. */
++int
++i_ddi_npe_isolate_v1(dev_info_t *pdip, dev_info_t *dip,
++    const npe_panel_t *panel, npe_recipient_t take, void *arg)
++{
++	immu_isolation_t *x;
++	immu_t *u;
++	dev_info_t *root, *unit_dip;
++	npe_audit_t *a;
++	domain_t *d;
++	int error = ENOTSUP;
++	boolean_t ok = B_FALSE;
++
++	if (!take || !dip || !pdip || !panel || dip == pdip ||
++	    servicing_interrupt() || !ndi_dev_is_persistent_node(dip) ||
++	    ddi_get_parent(dip) != pdip || !(root = ddi_get_parent(pdip)) ||
++	    !DEVI_BUSY_OWNED(root) || !DEVI_BUSY_OWNED(pdip))
++		return (EINVAL);
++	a = &DEVI(dip)->devi_npe_audit;
++	x = kmem_zalloc(sizeof (*x), KM_NOSLEEP);
++	if (!x)
++		return (ENOMEM);
++	x->live = panel;
++	bcopy(panel, &x->frozen, sizeof (*panel));
++	x->dip = dip;
++	x->parent = pdip;
++	if (!immu_retire_enter(dip, pdip))
++		goto free;
++	x->id = immu_devi_get(dip);
++	x->unit = x->id ? x->id->imd_immu : NULL;
++	ok = !a->na_isolation && immu_cold_endpoint(x);
++	immu_retire_exit(dip, pdip);
++	if (!ok || bdf_domain_lookup(x->id) || !immu_cold_lock(x))
++		goto free;
++	u = x->unit;
++	x->handle = u->immu_iommulib_handle;
++	unit_dip = u->immu_dip;
++	ok = !u->immu_offer;
++	immu_cold_unlock(u);
++	if (!ok || !iommulib_npe_pin(x->handle, unit_dip, u))
++		goto free;
++	d = &x->domain;
++	rw_init(&d->dom_pgtable_rwlock, NULL, RW_DEFAULT, NULL);
++	d->dom_immu = u;
++	d->dom_dip = dip;
++	d->dom_maptype = IMMU_MAPTYPE_XLATE;
++	error = ENOMEM;
++	d->dom_did = (uintptr_t)vmem_alloc(u->immu_did_arena, 1, VM_NOSLEEP);
++	if (!d->dom_did)
++		goto rollback;
++	/* This deliberately small arena has space for exactly one payload.
++	 * The panel cannot depend on a SID that must eventually be revoked. */
++	d->dom_dvma_arena = vmem_create("npe-private",
++	    (void *)(uintptr_t)0x200000, 3 * IMMU_PAGESIZE, IMMU_PAGESIZE,
++	    NULL, NULL, NULL, 0, VM_NOSLEEP);
++	if (!d->dom_dvma_arena)
++		goto rollback;
++	d->dom_pgtable_root = pgtable_alloc(u, IMMU_FLAGS_NOSLEEP);
++	if (!d->dom_pgtable_root)
++		goto rollback;
++	pgtable_zero(d->dom_pgtable_root);
++	error = EBUSY;
++	if (!immu_cold_frame(x) || !immu_cold_witness(x, NPE_ENGINE) ||
++	    !immu_cold_witness(x, NPE_FABRIC) || !immu_cold_frame(x) ||
++	    bdf_domain_lookup(x->id) || !immu_cold_reserve(x))
++		goto rollback;
++	mutex_enter(&immu_domain_lock);
++	list_insert_head(&immu_xlate_domain_list, d);
++	mutex_exit(&immu_domain_lock);
++	bdf_domain_insert(x->id, d);
++	if (bdf_domain_lookup(x->id) != d || !immu_cold_switch(x) ||
++	    !immu_cold_frame(x) || !immu_retire_enter(dip, pdip))
++		goto retain;
++	ok = immu_cold_endpoint(x) && a->na_isolation == x;
++	if (ok) {
++		x->id->imd_ddip = dip;
++		x->id->imd_domain = d;
++		x->id->imd_dvma_flags &= ~IMMU_FLAGS_UNITY;
++		membar_producer();
++		x->ready = B_TRUE;
++	}
++	immu_retire_exit(dip, pdip);
++	if (!ok)
++		goto retain;
++	error = i_ddi_npe_offer_v1(pdip, dip, &panel->display, take, arg);
++	if (!error && immu_cold_frame(x))
++		return (0);
++retain:
++	(void) atomic_swap_uint(&a->na_quarantine, 1);
++	return (error && error != EBUSY ? error : EIO);
++rollback:
++	if (d->dom_pgtable_root)
++		pgtable_free(u, d->dom_pgtable_root);
++	if (d->dom_dvma_arena)
++		vmem_destroy(d->dom_dvma_arena);
++	if (d->dom_did)
++		vmem_free(u->immu_did_arena, (void *)(uintptr_t)d->dom_did, 1);
++	rw_destroy(&d->dom_pgtable_rwlock);
++	iommulib_npe_unpin(x->handle);
++free:
++	kmem_free(x, sizeof (*x));
++	return (error);
++}
++
+ #endif
+ 
+ static int
+diff --git a/usr/src/uts/i86pc/io/immu_qinv.c b/usr/src/uts/i86pc/io/immu_qinv.c
+index dfa8a70f7df4cf933a85b6ebc2749019c5cf13e5..093d7428b5d1bbee4c819805fc1a70462623848c 100644
+--- a/usr/src/uts/i86pc/io/immu_qinv.c
++++ b/usr/src/uts/i86pc/io/immu_qinv.c
+@@ -885,8 +885,9 @@ regs:
+ }
+ 
+ /* No status from this function is sufficient to free backing pages. */
+-boolean_t
+-immu_retire_batch(immu_t *u, hw_rce_t *entry, uint_t did, uint64_t gen)
++static boolean_t
++immu_private_batch(immu_t *u, hw_rce_t *entry, uint_t did, uint64_t gen,
++    uint_t phase)
+ {
+ 	qinv_dsc_t d[3];
+ 	qinv_mem_t *t;
+@@ -899,10 +900,24 @@ immu_retire_batch(immu_t *u, hw_rce_t *entry, uint_t did, uint64_t gen)
+ 
+ 	ASSERT(MUTEX_HELD(&u->immu_lock));
+ 	ASSERT(RW_WRITE_HELD(&u->immu_ctx_rwlock));
+-	if (gen == 0 || u->immu_retiring_gen != gen ||
+-	    u->immu_retired_gen || did <= IMMU_UNITY_DID ||
+-	    did > 0xffff || !CONT_GET_P(entry) || CONT_GET_DID(entry) != did ||
+-	    CONT_GET_TTYPE(entry) != TTYPE_XLATE_ONLY ||
++	/* Word zero belongs only to terminal revoke. Each publication
++	 * step gets a distinct permanently pinned status word. */
++	if (!phase) {
++		if (!gen || u->immu_retiring_gen != gen ||
++		    did <= IMMU_UNITY_DID ||
++		    CONT_GET_TTYPE(entry) != TTYPE_XLATE_ONLY)
++			return (B_FALSE);
++	} else if (phase > 3 || u->immu_retiring_gen || !u->immu_offer ||
++	    u->immu_offer_did <= IMMU_UNITY_DID || !u->immu_offer_asr ||
++	    IMMU_CAP_GET_CM(u->immu_regs_cap) ||
++	    (phase == 1 ? did != IMMU_UNITY_DID :
++	    (did != u->immu_offer_did ||
++	    CONT_GET_ASR(entry) != u->immu_offer_asr ||
++	    CONT_GET_TTYPE(entry) != TTYPE_XLATE_ONLY))) {
++		return (B_FALSE);
++	}
++	if (u->immu_retired_gen || did > 0xffff ||
++	    !CONT_GET_P(entry) || CONT_GET_DID(entry) != did ||
+ 	    !IMMU_ECAP_GET_C(u->immu_regs_excap) ||
+ 	    IMMU_CAP_GET_RWBF(u->immu_regs_cap) ||
+ 	    !IMMU_CAP_GET_DRD(u->immu_regs_cap) ||
+@@ -921,8 +936,8 @@ immu_retire_batch(immu_t *u, hw_rce_t *entry, uint_t did, uint64_t gen)
+ 	    !immu_retire_live(u, t->qinv_mem_tail) ||
+ 	    ((uintptr_t)q->qinv_sync.qinv_mem_vaddr & IMMU_PAGEOFFSET))
+ 		goto table;
+-	word = (volatile uint32_t *)q->qinv_sync.qinv_mem_vaddr;
+-	if (*word != 0)
++	word = (volatile uint32_t *)q->qinv_sync.qinv_mem_vaddr + phase;
++	if (*word != 0 || (phase > 1 && word[-1] != IMMU_INV_DATA_DONE))
+ 		goto table;
+ 
+ 	d[0].lo = CC_INV_DSC_LOW(0, 0x10, did, CTT_INV_G_DEVICE);
+@@ -930,19 +945,25 @@ immu_retire_batch(immu_t *u, hw_rce_t *entry, uint_t did, uint64_t gen)
+ 	d[1].lo = IOTLB_INV_DSC_LOW(did, 1, 1, TLB_INV_G_DOMAIN);
+ 	d[1].hi = 0;
+ 	d[2].lo = INV_WAIT_DSC_LOW(IMMU_INV_DATA_DONE, 1, 1, 0);
+-	d[2].hi = INV_WAIT_DSC_HIGH(q->qinv_sync.qinv_mem_paddr);
+-
+-	/* After this point never re-enable or recycle the context or word. */
+-	u->immu_retired_gen = gen;
+-	u->immu_retired_did = did;
+-	u->immu_retired_asr = CONT_GET_ASR(entry);
+-	u->immu_retired_wait = q->qinv_sync.qinv_mem_paddr;
+-	u->immu_retired_wait_va = q->qinv_sync.qinv_mem_vaddr;
++	d[2].hi = INV_WAIT_DSC_HIGH(q->qinv_sync.qinv_mem_paddr +
++	    phase * QINV_SYNC_DATA_SIZE);
++
++	/* A failed or delayed WAIT never authorizes reuse of a word. */
++	if (!phase) {
++		u->immu_retired_gen = gen;
++		u->immu_retired_did = did;
++		u->immu_retired_asr = CONT_GET_ASR(entry);
++		u->immu_retired_wait = q->qinv_sync.qinv_mem_paddr;
++		u->immu_retired_wait_va = q->qinv_sync.qinv_mem_vaddr;
++	}
+ 	old = entry->lo;
+ 	high = entry->hi;
+ 	*word = IMMU_INV_DATA_PENDING;
+-	if (atomic_cas_64(&entry->lo, old, old & ~1ULL) != old)
+-		goto table;
++	if (phase <= 1) {
++		if (atomic_cas_64(&entry->lo, old, old & ~1ULL) != old)
++			goto table;
++		old &= ~1ULL;
++	}
+ 	membar_producer();
+ 	tail = t->qinv_mem_tail;
+ 	for (i = 0; i < 3; i++) {
+@@ -965,7 +986,7 @@ immu_retire_batch(immu_t *u, hw_rce_t *entry, uint_t did, uint64_t gen)
+ 		if (v != IMMU_INV_DATA_DONE)
+ 			break;
+ 		membar_consumer();
+-		if (immu_retire_live(u, tail) && entry->lo == (old & ~1ULL) &&
++		if (immu_retire_live(u, tail) && entry->lo == old &&
+ 		    entry->hi == high && CONT_GET_DID(entry) == did &&
+ 		    u->immu_retired_gen == gen) {
+ 			t->qinv_mem_head = tail;
+@@ -981,5 +1002,19 @@ regs:
+ 	mutex_exit(&u->immu_regs_lock);
+ 	return (ok);
+ }
++boolean_t
++immu_retire_batch(immu_t *u, hw_rce_t *entry, uint_t did, uint64_t gen)
++{
++	return (immu_private_batch(u, entry, did, gen, 0));
++}
++
++/* 1 blocks the boot context, 2 flushes the dedicated context, and
++ * 3 publishes the private payload. Never attest GT idle or fabric drain. */
++boolean_t
++immu_isolate_batch(immu_t *u, hw_rce_t *entry, uint_t did, uint_t phase)
++{
++	return (phase && immu_private_batch(u, entry, did, 0, phase));
++}
++
+ #endif
+ #endif
+diff --git a/usr/src/uts/i86pc/io/pciex/npe.c b/usr/src/uts/i86pc/io/pciex/npe.c
+index eaacdae3a0461f4b2978712a20e951441f03ff77..141038321abf0fca4a1e21beb051c95af9471c58 100644
+--- a/usr/src/uts/i86pc/io/pciex/npe.c
++++ b/usr/src/uts/i86pc/io/pciex/npe.c
+@@ -339,6 +339,29 @@ npe_display_transfer(dev_info_t *pdip, dev_info_t *dip,
+ 	ndi_devi_exit(root);
+ 	return (error);
+ }
++
++int
++npe_display_isolate(dev_info_t *pdip, dev_info_t *dip,
++    const npe_panel_t *s, npe_recipient_t take, void *arg)
++{
++	dev_info_t *root;
++	int error;
++
++	if (!pdip || !dip || dip == pdip || servicing_interrupt() ||
++	    ddi_get_parent(dip) != pdip || ddi_get_driver(pdip) != &npe_ops ||
++	    !(root = ddi_get_parent(pdip)) || !ndi_dev_is_persistent_node(dip) ||
++	    DEVI_BUSY_OWNED(pdip) || DEVI_BUSY_OWNED(root) ||
++	    !ndi_devi_tryenter(root))
++		return (EBUSY);
++	if (!ndi_devi_tryenter(pdip)) {
++		ndi_devi_exit(root);
++		return (EBUSY);
++	}
++	error = i_ddi_npe_isolate_v1(pdip, dip, s, take, arg);
++	ndi_devi_exit(pdip);
++	ndi_devi_exit(root);
++	return (error);
++}
+ #endif
+ 
+ /*
+diff --git a/usr/src/uts/i86pc/sys/immu.h b/usr/src/uts/i86pc/sys/immu.h
+index 8a22f49395586c9093a5ed2a247b372821366ffb..b6a5f7d1518aecb403d310b11d28882522f44981 100644
+--- a/usr/src/uts/i86pc/sys/immu.h
++++ b/usr/src/uts/i86pc/sys/immu.h
+@@ -910,6 +910,7 @@ enum { IMMU_RETIRE_MATCHED = 0x200, IMMU_RETIRE_QI_DONE,
+     IMMU_RETIRE_STILL_BLOCKED };
+ boolean_t immu_retire_confirm(immu_t *, boolean_t);
+ boolean_t immu_retire_batch(immu_t *, hw_rce_t *, uint_t, uint64_t);
++boolean_t immu_isolate_batch(immu_t *, hw_rce_t *, uint_t, uint_t);
+ #endif
+ #endif
+ 
+diff --git a/usr/src/uts/intel/io/iommulib.c b/usr/src/uts/intel/io/iommulib.c
+index 447366477035b4add0012d5dfaecf077d78500c3..cac182e9e34a44eec9334ac7f206f82d698b4cab 100644
+--- a/usr/src/uts/intel/io/iommulib.c
++++ b/usr/src/uts/intel/io/iommulib.c
+@@ -541,6 +541,50 @@ iommulib_iommu_unregister(iommulib_handle_t handle)
+ 	return (DDI_SUCCESS);
+ }
+ 
++#if defined(NPE_PCI_LIFETIME_AUDIT) && defined(IMMU_PCI_CONTEXT_AUDIT) && \
++    defined(IMMU_NPE_RETIRE)
++/* A private domain is not a request for generic DMA. In particular do
++ * not populate devi_iommulib_handle or overwrite an existing ilu_nex. */
++boolean_t
++iommulib_npe_pin(iommulib_handle_t handle, dev_info_t *dip, void *owner)
++{
++	iommulib_unit_t *p;
++	boolean_t ok = B_FALSE;
++
++	if (!handle || !dip || !owner || !mutex_tryenter(&iommulib_lock))
++		return (B_FALSE);
++	for (p = iommulib_list; p; p = p->ilu_next) {
++		if (p != handle)
++			continue;
++		if (!mutex_tryenter(&p->ilu_lock))
++			break;
++		if (p->ilu_unitid && p->ilu_dip == dip &&
++		    p->ilu_data == owner && p->ilu_ref != ~(uint64_t)0) {
++			p->ilu_ref++;
++			ok = B_TRUE;
++		}
++		mutex_exit(&p->ilu_lock);
++		break;
++	}
++	mutex_exit(&iommulib_lock);
++	return (ok);
++}
++
++/* Only before publication. A successful pin precludes unregister. */
++void
++iommulib_npe_unpin(iommulib_handle_t handle)
++{
++	iommulib_unit_t *p = handle;
++
++	mutex_enter(&iommulib_lock);
++	mutex_enter(&p->ilu_lock);
++	ASSERT(p->ilu_ref != 0);
++	p->ilu_ref--;
++	mutex_exit(&p->ilu_lock);
++	mutex_exit(&iommulib_lock);
++}
++#endif
++
+ int
+ iommulib_nex_open(dev_info_t *dip, dev_info_t *rdip)
+ {

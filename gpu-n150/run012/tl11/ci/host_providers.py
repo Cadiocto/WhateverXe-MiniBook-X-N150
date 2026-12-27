@@ -22,7 +22,8 @@ def test(d):
         tables={
             'genunix':l.symbols(partial(tmp/'genunix',*(root/(n+'.o') for n in ('devcfg','driver','sunddi')))),
             'rootnex':l.symbols(partial(tmp/'rootnex',root/'rootnex.o',*sorted(root.glob('immu*.o')))),
-            'npe':l.symbols(root/'npe.o')
+            'npe':l.symbols(root/'npe.o'),
+            'iommulib':l.symbols(root/'iommulib.o')
         }
         for owner,names in l.OWNERS.items():
             for n in sorted(names):
@@ -31,6 +32,9 @@ def test(d):
                 print(n,owner)
         l.require(l.imported(tables['npe'],'i_ddi_npe_offer_v1'),'npe offer')
         l.require(l.imported(tables['rootnex'],'i_ddi_npe_retire_pin_locked'),'retire pin')
+        l.require(l.imported(tables['npe'],'i_ddi_npe_isolate_v1'),'npe isolate')
+        for n in l.OWNERS['iommulib']:
+            l.require(l.imported(tables['rootnex'],n),'rootnex -> '+n)
         for label in ('A0','A1'):
             src=d/'gate'/label/'linuxkpi/uts/common/io/linuxkpi/src'
             obj=partial(tmp/label,src/'lkpi_pci.o',src/'lkpi_dma.o')

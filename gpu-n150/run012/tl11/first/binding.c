@@ -60,6 +60,7 @@ void check_drift(int rc,const struct first_result *r)
 {
     int wide=getenv("WIDE")!=NULL;
     assert(changed==1 && r->control && !r->executor && !r->stopped && !r->cleanup);
+    printf("CPU correctness elapsed_ns=%llu budget_ns=30000000000\n", (unsigned long long)r->ns);
     printf("%s rc=%d dispatch=%u readbacks=%u exact=%d\n",
         wide ? "oversized range" : "copied buffer", rc,dispatch,maps,r->exact);
 #ifdef BEFORE

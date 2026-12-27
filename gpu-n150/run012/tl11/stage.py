@@ -9,6 +9,8 @@ def stage(src, out):
     require(not out.exists() and not out.is_symlink() and not out.is_relative_to(src), 'new directory required')
     rows = [line.split() for line in (here/'trees.txt').read_text().splitlines()]
     require([r[0] for r in rows] == ['A0','A1','gate','ddi'], 'manifest')
+    interim = {n:z for n,_,z in (line.split() for line in
+               (here/'kernel/base.txt').read_text().splitlines())}
     require(not any(p.is_symlink() for p in src.rglob('*')), 'unexpected link')
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         dst = Path(tmp)/'candidate'
@@ -29,7 +31,24 @@ def stage(src, out):
                 git(d,'add','-f','.')
                 require(git(d,'write-tree')==old,'modes')
                 git(d,'apply','--index','--whitespace=error-all',patch)
-                require(git(d,'write-tree')==new,'index')
+                require(git(d,'write-tree')==interim[name],name+' intermediate')
+                extra = here/('iommu/gate.diff' if name=='gate' else 'kernel/exec.diff')
+                git(d,'apply','--index','--whitespace=error-all',extra)
+                files=[]
+                if name!='gate':
+                    target=Path('usr/src/contrib/linux/drivers/gpu/drm/i915')
+                    for f in ('kernel/i915n_check3.h','kernel/i915n_check3.inc',
+                              'kernel/i915n_exec.inc','first/check3_abi.h','first/check3_session.h'):
+                        rel=target/Path(f).name
+                        require(not (d/rel).exists(), 'unexpected file '+str(rel))
+                        shutil.copyfile(here/f,d/rel)
+                        files.append(str(rel))
+                    git(d,'add','-f','--',*files)
+                require(git(d,'write-tree')==new,name+' index')
+                if files:
+                    git(d,'rm','-q','--cached','--',*files)
+                git(d,'apply','--cached','-R',extra)
+                require(git(d,'write-tree')==interim[name],name+' intermediate reverse')
                 git(d,'apply','--cached','-R',patch)
                 require(git(d,'write-tree')==old,'reverse')
                 shutil.rmtree(d/'.git')

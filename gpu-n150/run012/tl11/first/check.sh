@@ -15,15 +15,19 @@ src="$out/tl11/first"
 cp -R "$old" "$src"
 cd "$src"
 patch --batch --fuzz=0 -p1 < "$here/first.diff"
-bash "$here/drift.sh" "$old" "$out/before" -DBEFORE
-bash "$here/drift.sh" "$src" "$out/after"
-bash check.sh "$out/control"
+python3 -IB "$here/controls.py" "$old" "$src" "$out/cpu"
+bash "$here/drift.sh" "$out/cpu/tl10/first" "$out/before" -DBEFORE
+bash "$here/drift.sh" "$out/cpu/tl11/first" "$out/after"
+bash "$out/cpu/tl11/first/check.sh" "$out/control"
 # A malformed grant followed by a duplicate call used to lose both errors.
 sed '/^    assert(first_check(.*FIRST_SPENT/a\
     assert(!valid_id(\&r.id) \&\& r.primary==FIRST_SPENT \&\& !r.cleanup); puts("TL10 lost original id, primary and cleanup.");' \
     "$old/checks.c" > "$out/retry.c"
 cc=(gcc -std=gnu11 -Wall -Wextra -Werror -O2 -DCHECK3_QUALIFICATION -I../../tl06/display/rotate)
 gl=(-l:libEGL.so.1 -l:libGLESv2.so.2)
+# Prove the CPU harness did not change a single byte of the real client.
+"${cc[@]}" -c first.c -o "$out/strict.o"
+cmp "$out/strict.o" "$out/control/client.o"
 "${cc[@]}" -I"$old" -DMALFORMED "$out/retry.c" "$old/first.c" "${gl[@]}" -o "$out/retry"
 "$out/retry"
 # Inspect the actual client, never link tests into the artifact.
@@ -61,4 +65,5 @@ if [[ $# == 3 ]]; then
     cmp "$out/control/client.o" "$out/sdk/sdk.o"
 fi
 sha256sum "$here/first.diff" "$out/control/client.o"
-echo "Client CPU regression complete. Five missing providers confirmed. Hardware HOLD."
+bash "$here/transport.sh" "$src" "$out/transport"
+echo "Client CPU regressions and five-provider link complete. Hardware HOLD."

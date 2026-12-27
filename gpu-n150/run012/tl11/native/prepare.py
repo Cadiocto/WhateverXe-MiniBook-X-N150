@@ -9,7 +9,9 @@ defines='-DNPE_PCI_LIFETIME_AUDIT -DIMMU_PCI_CONTEXT_AUDIT -DIMMU_NPE_RETIRE'
 pci='-DLKPI_NPE_RETIRE -DLKPI_NPE_CHECKED_FREE'
 lkpi=['i_ddi_npe_buffer_v1','i_ddi_npe_bar_v1','i_ddi_npe_retire_v2','i_ddi_npe_dma_free_checked']
 drm=['i_ddi_npe_map_as_v1','i_ddi_npe_unload_v1']
-kernel=['i_ddi_npe_offer_v1','i_ddi_npe_retire_pin_locked','immu_retire_batch','immu_retire_confirm']
+rootnex=lkpi[:3]+['i_ddi_npe_offer_v1','i_ddi_npe_isolate_v1',
+    'immu_retire_batch','immu_retire_confirm','immu_isolate_batch']
+genunix=drm+[lkpi[3],'i_ddi_npe_retire_pin_locked','i_ddi_npe_detach_held']
 private=['lkpi_npe_dormant','lkpi_npe_prepare','lkpi_npe_accept','lkpi_npe_cancel']
 def digest(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
@@ -23,8 +25,11 @@ def prepare(base,out,profile,source=None):
     result['gate_cppflags']=defines if special else ''
     result['symbols']={'linuxkpi':private if special else [],
         'drm_core':['drm_illumos_gem_revoke_mappings'],
-        'kernel':lkpi+drm+kernel if special else [],
-        'npe':['npe_display_transfer'] if special else []}
+        'genunix':genunix if special else [],
+        'rootnex':rootnex if special else [],
+        'iommulib':['iommulib_npe_pin','iommulib_npe_unpin'] if special else [],
+        'i915n':['i915n_check3_reserve','i915n_check3_cancel'] if special else [],
+        'npe':['npe_display_transfer','npe_display_isolate'] if special else []}
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         dst=Path(tmp)/'payload'
         stage(base,dst)

@@ -1,0 +1,10 @@
+A0 fb9fe2b8e1acb568399a2d18901abbd132acc1ba
+UNITY: 39 allocation, owner, panel, alias and topology refusals before publication
+XLATE: 11 post-publication faults including all four WAIT timeouts retained backing
+Four late panel/handle changes refused before STOP
+RAM only: UNITY -> owned XLATE -> NPE -> LKPI -> private 12 KiB -> STOP, 4 distinct WAIT addresses
+A1 fb9fe2b8e1acb568399a2d18901abbd132acc1ba
+UNITY: 39 allocation, owner, panel, alias and topology refusals before publication
+XLATE: 11 post-publication faults including all four WAIT timeouts retained backing
+Four late panel/handle changes refused before STOP
+RAM only: UNITY -> owned XLATE -> NPE -> LKPI -> private 12 KiB -> STOP, 4 distinct WAIT addresses

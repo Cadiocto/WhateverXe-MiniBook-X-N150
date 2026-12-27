@@ -1,0 +1,31 @@
+llvmpipe correctness allowance 30 s. Deadline test and qualification retain 100 ms.
+oversized range rc=13 dispatch=1 readbacks=1 exact=1
+copied buffer rc=13 dispatch=1 readbacks=1 exact=1
+TL11 id=redacted rc=7 elapsed_ns=0 mismatch=0 exact=0 executor=0 stop=0 cleanup=0
+oversized range rc=7 dispatch=0 readbacks=0 exact=0
+TL11 id=redacted rc=10 elapsed_ns=91594045 mismatch=0 exact=0 executor=0 stop=0 cleanup=0
+copied buffer rc=10 dispatch=1 readbacks=0 exact=0
+TL11 id=redacted rc=11 elapsed_ns=89742573 mismatch=3072 exact=0 executor=0 stop=0 cleanup=0
+TL11 id=redacted rc=9 elapsed_ns=100000000 mismatch=0 exact=0 executor=0 stop=0 cleanup=0
+TL11 id=redacted rc=13 elapsed_ns=188510156 mismatch=0 exact=1 executor=0 stop=0 cleanup=0
+5991dfb75663551a06efa6b78641f1356f831d11b544f36efd9462387cd8eaa8  project/gpu-n150/run012/tl11/first/first.diff
+6a15c6eadcc099f3b119345aee2849809436aaab383b576346ac6aff445a0443  check3/complete1/control/client.o
+CPU CHECK-3 transport nominal PASS
+CPU CHECK-3 transport refusal PASS
+CPU CHECK-3 transport revision PASS
+CPU CHECK-3 transport close PASS
+CPU CHECK-3 transport copyout PASS
+CPU CHECK-3 transport slab PASS
+CPU CHECK-3 transport context PASS
+CPU CHECK-3 transport othergem PASS
+CPU CHECK-3 transport nofence PASS
+CPU CHECK-3 transport swap PASS
+CPU CHECK-3 transport early PASS
+CPU CHECK-3 transport stale PASS
+CPU CHECK-3 transport rcs1 PASS
+CPU CHECK-3 transport reset PASS
+CPU CHECK-3 transport repeat PASS
+CPU CHECK-3 transport drain PASS
+CPU CHECK-3 transport busy PASS
+047f413d22715e21202c80129c0b02511d1cb6dc00f1f2771e8d8f7d95dfac28  check3/complete1/transport/qualification.so
+Client CPU regressions and five-provider link complete. Hardware HOLD.

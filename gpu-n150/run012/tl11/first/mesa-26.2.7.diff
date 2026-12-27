@@ -1,0 +1,219 @@
+diff --git a/src/gallium/drivers/iris/iris_bufmgr.c b/src/gallium/drivers/iris/iris_bufmgr.c
+index 29df0c7..3d9b967 100644
+--- a/src/gallium/drivers/iris/iris_bufmgr.c
++++ b/src/gallium/drivers/iris/iris_bufmgr.c
+@@ -1250,6 +1250,13 @@ iris_bo_alloc(struct iris_bufmgr *bufmgr,
+    struct bo_cache_bucket *bucket =
+       bucket_for_size(bufmgr, size, heap, flags);
+
++   /* A slab entry would share its GEM. Caching rounds 12 KiB to 16. */
++   if (bufmgr->devinfo.pci_device_id == 0x46d4 &&
++       memzone == IRIS_MEMZONE_OTHER && size == 12288) {
++      bucket = NULL;
++      flags |= BO_ALLOC_NO_SUBALLOC;
++   }
++
+    if (memzone != IRIS_MEMZONE_OTHER || (flags & BO_ALLOC_CACHED_COHERENT))
+       flags |= BO_ALLOC_NO_SUBALLOC;
+
+diff --git a/src/gallium/drivers/iris/iris_context.c b/src/gallium/drivers/iris/iris_context.c
+index 2cb4f4c..80c4c72 100644
+--- a/src/gallium/drivers/iris/iris_context.c
++++ b/src/gallium/drivers/iris/iris_context.c
+@@ -346,6 +346,10 @@ iris_create_context(struct pipe_screen *pscreen, void *priv, unsigned flags)
+    screen->vtbl.init_compute_context(&ice->batches[IRIS_BATCH_COMPUTE]);
+    screen->vtbl.init_copy_context(&ice->batches[IRIS_BATCH_BLITTER]);
+
++   /* The observer reads the owning context on its GL thread. */
++   if (devinfo->pci_device_id == 0x46d4)
++      return ctx;
++
+    if (!(flags & PIPE_CONTEXT_PREFER_THREADED))
+       return ctx;
+
+diff --git a/src/gallium/drivers/iris/iris_context.h b/src/gallium/drivers/iris/iris_context.h
+index f7022ca..94377f0 100644
+--- a/src/gallium/drivers/iris/iris_context.h
++++ b/src/gallium/drivers/iris/iris_context.h
+@@ -852,6 +852,12 @@ struct iris_context {
+    struct pipe_context ctx;
+    struct threaded_context *thrctx;
+
++   /* Dedicated CHECK-3 build. All access on the unshared GL thread. */
++   struct {
++      bool active, failed;
++      uint32_t program, object, gem, signal;
++   } check3;
++
+    /** A debug callback for KHR_debug output. */
+    struct util_debug_callback dbg;
+
+diff --git a/src/gallium/drivers/iris/iris_draw.c b/src/gallium/drivers/iris/iris_draw.c
+index d1e971a..2851739 100644
+--- a/src/gallium/drivers/iris/iris_draw.c
++++ b/src/gallium/drivers/iris/iris_draw.c
+@@ -442,6 +442,28 @@ iris_launch_grid(struct pipe_context *ctx, const struct pipe_grid_info *grid)
+
+    iris_handle_always_flush_cache(batch);
+
++   if (ice->check3.active) {
++      struct iris_shader_state *cs = &ice->state.shaders[MESA_SHADER_COMPUTE];
++      struct pipe_shader_buffer *b = &cs->ssbo[0];
++      if (ice->check3.failed || !ice->check3.gem || ice->check3.signal ||
++          grid->indirect || grid->grid[0] != 1 || grid->grid[1] != 1 ||
++          grid->grid[2] != 1 || grid->block[0] != 1 || grid->block[1] != 1 ||
++          grid->block[2] != 1 || batch->noop_enabled ||
++          cs->bound_ssbos != 1 || !(cs->writable_ssbos & 1) ||
++          !b->buffer || b->buffer_offset != 4096 || b->buffer_size != 4096 ||
++          iris_resource_bo(b->buffer)->gem_handle != ice->check3.gem) {
++         ice->check3.failed = true;
++         return;
++      }
++      /* Capture the actual submission's signal before any flush or reuse. */
++      struct iris_syncobj *s = iris_batch_get_signal_syncobj(batch);
++      if (!s || !s->handle) {
++         ice->check3.failed = true;
++         return;
++      }
++      ice->check3.signal = s->handle;
++   }
++
+    batch->screen->vtbl.upload_compute_state(ice, batch, grid);
+
+    iris_handle_always_flush_cache(batch);
+diff --git a/src/gallium/drivers/iris/iris_fence.c b/src/gallium/drivers/iris/iris_fence.c
+index aa32e22..9a655e0 100644
+--- a/src/gallium/drivers/iris/iris_fence.c
++++ b/src/gallium/drivers/iris/iris_fence.c
+@@ -277,7 +277,11 @@ iris_fence_flush(struct pipe_context *ctx,
+           * or all the commands are on the other batch).  Wait for the last
+           * syncobj on this engine - unless it's already finished by now.
+           */
+-         if (iris_fine_fence_signaled(batch->last_fence))
++         /* Keep the *same* signal even after an early completion. */
++         if (iris_fine_fence_signaled(batch->last_fence) &&
++             !(ice->check3.active && b == IRIS_BATCH_COMPUTE &&
++               batch->last_fence && batch->last_fence->syncobj &&
++               batch->last_fence->syncobj->handle == ice->check3.signal))
+             continue;
+
+          iris_fine_fence_reference(screen, &fence->fine[b], batch->last_fence);
+@@ -633,3 +637,96 @@ iris_init_context_fence_functions(struct pipe_context *ctx)
+    ctx->fence_server_sync = iris_fence_await;
+    ctx->fence_server_signal = iris_fence_signal;
+ }
++
++/* Private CHECK-3 observer. Return file-local names for a kernel lookup,
++ * never an execution or retirement assertion. No generic GL exports. */
++#include "main/context.h"
++#include "main/shader_types.h"
++#include "main/syncobj.h"
++
++__attribute__((visibility("default"))) int
++n150_iris_check3_v1(unsigned program, unsigned name, void *sync,
++                   int *fd, uint32_t *context, uint32_t *handle, uint32_t *signal);
++
++int
++n150_iris_check3_v1(unsigned program, unsigned name, void *sync,
++                   int *fd, uint32_t *context, uint32_t *handle, uint32_t *signal)
++{
++   struct gl_context *ctx = _mesa_get_current_context();
++   if (!ctx || !fd || !context || !handle || !signal || !ctx->pipe ||
++       ctx->pipe->flush != iris_fence_flush || ctx->GLThread.enabled ||
++       ctx->Shared->RefCount != 1)
++      return EINVAL;
++
++   struct iris_context *ice = (void *)ctx->pipe;
++   struct iris_screen *screen = (void *)ctx->pipe->screen;
++   struct iris_batch *batch = &ice->batches[IRIS_BATCH_COMPUTE];
++   const struct intel_device_info *dev = screen->devinfo;
++   if (dev->kmd_type != INTEL_KMD_TYPE_I915 || dev->pci_device_id != 0x46d4 ||
++       dev->pci_domain || dev->pci_bus || dev->pci_dev != 2 || dev->pci_func ||
++       dev->pci_revision_id || ice->thrctx || ice->protected ||
++       ice->check3.failed || batch->noop_enabled || !batch->i915.ctx_id ||
++       screen->fd != iris_bufmgr_get_fd(screen->bufmgr))
++      return EPERM;
++
++   *fd = screen->fd;
++   *context = batch->i915.ctx_id;
++   *handle = *signal = 0;
++   if (!program && !name && !sync) {
++      if (ice->check3.active)
++         return EBUSY;
++      ice->check3.active = true;
++      return 0;
++   }
++
++   const struct gl_buffer_binding *slot = &ctx->ShaderStorageBufferBindings[0];
++   struct gl_buffer_object *obj = slot->BufferObject;
++   struct gl_program *cs = ctx->_Shader->CurrentProgram[MESA_SHADER_COMPUTE];
++   if (!ice->check3.active || !program || !name || !cs || cs->Id != program ||
++       !ctx->Shader.ActiveProgram || ctx->Shader.ActiveProgram->Name != program ||
++       !obj || obj != ctx->ShaderStorageBuffer || obj->Ctx != ctx ||
++       obj->DeletePending || obj->Name != name || obj->Size != 12288 ||
++       slot->AutomaticSize || slot->Offset != 4096 || slot->Size != 4096 ||
++       !obj->buffer || obj->buffer->screen != ctx->pipe->screen ||
++       obj->buffer->target != PIPE_BUFFER || obj->buffer->width0 != 12288)
++      return EINVAL;
++
++   struct iris_bo *bo = iris_resource_bo(obj->buffer);
++   if (!bo || !iris_bo_is_real(bo) || bo->bufmgr != screen->bufmgr ||
++       !bo->gem_handle || bo->size != 12288 || bo->real.userptr ||
++       bo->real.reusable || iris_bo_is_external(bo))
++      return EPERM;
++   *handle = bo->gem_handle;
++   if (!sync) {
++      if (ice->check3.gem)
++         return EBUSY;
++      ice->check3.program = program;
++      ice->check3.object = name;
++      ice->check3.gem = bo->gem_handle;
++      return 0;
++   }
++
++   if (program != ice->check3.program || name != ice->check3.object ||
++       bo->gem_handle != ice->check3.gem || !ice->check3.signal)
++      return EINVAL;
++   struct gl_sync_object *so = _mesa_get_and_ref_sync(ctx, (GLsync)sync, true);
++   if (!so)
++      return EINVAL;
++   simple_mtx_lock(&so->mutex);
++   struct pipe_fence_handle *f = so->fence;
++   struct iris_fine_fence *fine = f ? f->fine[IRIS_BATCH_COMPUTE] : NULL;
++   if (fine && fine->syncobj && fine->syncobj->handle == ice->check3.signal &&
++       batch->last_fence && batch->last_fence->syncobj == fine->syncobj &&
++       (!f->unflushed_ctx || f->unflushed_ctx == ctx->pipe) &&
++       !so->Flags && so->SyncCondition == GL_SYNC_GPU_COMMANDS_COMPLETE) {
++      simple_mtx_t *lock = iris_bufmgr_get_bo_deps_lock(screen->bufmgr);
++      simple_mtx_lock(lock);
++      if (screen->id < bo->deps_size &&
++          bo->deps[screen->id].write_syncobjs[IRIS_BATCH_COMPUTE] == fine->syncobj)
++         *signal = fine->syncobj->handle;
++      simple_mtx_unlock(lock);
++   }
++   simple_mtx_unlock(&so->mutex);
++   _mesa_unref_sync_object(ctx, so, 1);
++   return *signal ? 0 : EIO;
++}
+diff --git a/src/gallium/targets/dri.dyn b/src/gallium/targets/dri.dyn
+index 91988b4..716e37e 100644
+--- a/src/gallium/targets/dri.dyn
++++ b/src/gallium/targets/dri.dyn
+@@ -1,4 +1,5 @@
+ {
++	n150_iris_check3_v1;
+ 	nouveau_drm_screen_create;
+ 	radeon_drm_winsys_create;
+ 	amdgpu_winsys_create;
+diff --git a/src/gallium/targets/dri/dri.sym.in b/src/gallium/targets/dri/dri.sym.in
+index d987668..9da7e2a 100644
+--- a/src/gallium/targets/dri/dri.sym.in
++++ b/src/gallium/targets/dri/dri.sym.in
+@@ -68,6 +68,7 @@
+ 		dri_server_wait_sync;
+ 		dri_set_blob_cache_funcs;
+ 		dri_get_pipe_screen;
++		n150_iris_check3_v1;
+ 		dri_get_drm_device_info;
+ 		dri3*;
+ 		loader_dri3*;

@@ -1,6 +1,14 @@
 --- a/first.c
 +++ b/first.c
-@@ -16,9 +16,14 @@
+@@ -7,6 +7,7 @@
+ #endif
+ #if defined(CHECK3_SOFTWARE) || defined(CHECK3_QUALIFICATION)
+ #include <stdatomic.h>
++#include <errno.h>
+ #include <time.h>
+ #include <unistd.h>
+ #if defined(CHECK3_QUALIFICATION) && (defined(__sun) || defined(CHECK3_SDK))
+@@ -16,9 +17,14 @@
  #include "hostgl.h"
 
  extern const unsigned char *glGetString(unsigned);
@@ -15,7 +23,7 @@
  extern void glDispatchCompute(unsigned,unsigned,unsigned),glMemoryBarrier(unsigned);
  extern void *glFenceSync(unsigned,unsigned);
  extern void glDeleteSync(void *);
-@@ -81,6 +86,28 @@
+@@ -81,6 +87,28 @@
  #endif
  }
 
@@ -44,7 +52,7 @@
  static bool
  clock_ns(uint64_t *ns)
  {
-@@ -104,6 +131,9 @@
+@@ -104,6 +132,9 @@
      if (!context_ok(t))
          return FIRST_CONTEXT;
 
@@ -54,7 +62,7 @@
      uint32_t input[FIRST_SIZE];
      unsigned shader = glCreateShader(0x91b9), prog = glCreateProgram(), b = 0;
      void *sync = NULL;
-@@ -132,9 +162,14 @@
+@@ -132,9 +163,14 @@
      glUseProgram(prog);
      if (!b || glGetError())
          goto done;
@@ -71,7 +79,7 @@
          return FIRST_ARM;
  #endif
      outcome = FIRST_CLOCK;
-@@ -147,6 +182,18 @@
+@@ -147,6 +183,18 @@
      outcome = FIRST_GL;
      if (!sync || glGetError())
          goto done;
@@ -90,7 +98,7 @@
      outcome = FIRST_CLOCK;
      if (!clock_ns(&now) || now < start)
          goto done;
-@@ -168,12 +215,18 @@
+@@ -168,12 +216,37 @@
      if ((state != 0x911a && state != 0x911c) || glGetError())
          goto done;
      r->timely = true;
@@ -100,7 +108,26 @@
  #ifdef CHECK3_QUALIFICATION
 -    if (first_iris_submission(sync,&r->job) || first_rcs_retired(&r->witness) ||
 -        !valid_engine(&r->binding,&r->job,&r->witness) || !context_ok(t))
-+    r->provider_error = first_rcs_retired(&r->witness);
++    /* Iris fine fences may become visible before i915 retirement. Retry
++     * only a read-only EAGAIN. Keep the original dispatch budget. */
++    for (;;) {
++        r->provider_error = first_rcs_retired(&r->witness);
++        if (r->provider_error && r->provider_error != EAGAIN)
++            return FIRST_PROVENANCE;
++        uint64_t previous = now;
++        if (!clock_ns(&now) || now < previous)
++            return FIRST_CLOCK;
++        r->ns = now - start;
++        if (!on_time(start,now)) {
++            r->timely = false;
++            return FIRST_DEADLINE;
++        }
++        if (!r->provider_error)
++            break;
++        struct timespec pause = { .tv_nsec = 100000 };
++        if (nanosleep(&pause,NULL))
++            return FIRST_CLOCK;
++    }
 +    if (r->provider_error ||
 +        !valid_engine(&r->binding,&r->job,&r->witness) || !context_ok(t) ||
 +        !bound(d,ctx,prog,b))
@@ -111,7 +138,7 @@
      const uint32_t *p = glMapBufferRange(SSBO,0,sizeof input,1);
      if (!p || glGetError())
          goto done;
-@@ -209,13 +262,15 @@
+@@ -209,13 +282,15 @@
  {
      if (!r)
          return FIRST_DISABLED;
@@ -130,18 +157,30 @@
      if (getentropy(r->id.word,sizeof r->id.word) || !valid_id(&r->id))
          return r->primary = FIRST_ENTROPY;
  #ifdef CHECK3_SOFTWARE
-@@ -223,7 +278,8 @@
+@@ -223,9 +298,10 @@
      r->primary = once(r,NULL);
  #else
      struct first_ticket t = {0};
 -    if (first_npe_begin(&r->id,&t))
 +    r->provider_error = first_npe_begin(&r->id,&t);
-+    if (r->provider_error)
++    if (r->provider_error && !t.abort_required)
          return r->primary = FIRST_OWNER;
-     bool accepted = valid_ticket(&t,&r->id);
+-    bool accepted = valid_ticket(&t,&r->id);
++    bool accepted = !r->provider_error && valid_ticket(&t,&r->id);
      r->primary = accepted ? once(r,&t) : FIRST_OWNER;
+     /* Always end a transferred grant, including a malformed reply, with the
+      * original id. No replay, no additional GL work while stopping. */
 --- a/first.h
 +++ b/first.h
+@@ -11,7 +11,7 @@
+     struct first_id id;
+     uint64_t owner, generation, context, domain, console, device;
+     uint32_t bdf, segment, vendor, product, subvendor, subproduct, revision;
+-    bool exclusive, pinned, authorized, image_ok;
++    bool exclusive, pinned, authorized, image_ok, abort_required;
+ };
+
+ struct first_binding {
 @@ -51,9 +51,10 @@
      uint64_t ns;
      unsigned mismatch;

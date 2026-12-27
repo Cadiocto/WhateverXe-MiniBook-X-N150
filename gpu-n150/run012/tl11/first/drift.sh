@@ -14,5 +14,5 @@ gcc -std=gnu11 -O2 -Wall -Wextra -Werror -DCHECK3_SOFTWARE "${@:3}" -I. \
     -l:libEGL.so.1 -l:libGLESv2.so.2 -o "$out/check"
 for test in WIDE COPY; do
     env -i PATH="$PATH" EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe \
-        MESA_SHADER_CACHE_DISABLE=true LP_NUM_THREADS=2 "$test=1" timeout 10s "$out/check"
+        MESA_SHADER_CACHE_DISABLE=true LP_NUM_THREADS=2 "$test=1" timeout 90s stdbuf -oL "$out/check"
 done

@@ -1,6 +1,7 @@
 """Check the real TL11 providers in both the VM and host artifact inspection."""
 from pathlib import Path
-import hashlib, json, subprocess as sp
+import hashlib, json, subprocess as sp, sys
+sys.path.insert(0,str(Path(__file__).resolve().parent))
 import tl01_linkage as old
 
 PROFILE=Path(__file__).with_name('profile.txt').read_text().strip()
@@ -10,9 +11,11 @@ LKPI=ROOT|{'i_ddi_npe_dma_free_checked'}
 DRM={'i_ddi_npe_map_as_v1','i_ddi_npe_unload_v1'}
 ENTRY={'lkpi_npe_'+s for s in ('prepare','accept','cancel','dormant')}
 OWNERS={
-    'rootnex': ROOT|{'i_ddi_npe_offer_v1','immu_retire_batch','immu_retire_confirm'},
+    'rootnex': ROOT|{'i_ddi_npe_offer_v1','i_ddi_npe_isolate_v1','immu_retire_batch',
+                    'immu_retire_confirm','immu_isolate_batch'},
     'genunix': DRM|{'i_ddi_npe_dma_free_checked','i_ddi_npe_retire_pin_locked','i_ddi_npe_detach_held'},
-    'npe': {'npe_display_transfer'},
+    'npe': {'npe_display_transfer','npe_display_isolate'},
+    'iommulib': {'iommulib_npe_pin','iommulib_npe_unpin'},
 }
 if PROFILE not in ('stock','paired'):
     raise ValueError('invalid native profile')
@@ -50,7 +53,7 @@ def private_refs(table, allowed):
 def check(lkpi,pci,providers,report,label,manifest):
     require(label in ('A0','A1') and manifest.is_file(), 'source manifest')
     tables={k:symbols(p) for k,p in providers.items()}
-    require(set(tables)=={'unix','genunix','rootnex','npe'},'provider set')
+    require(set(tables)=={'unix'}|set(OWNERS),'provider set')
     result={'profile':PROFILE,'manifest':hashlib.sha256(manifest.read_bytes()).hexdigest(),
             'providers':{},'consumers':{}}
     for owner,names in OWNERS.items():
@@ -63,6 +66,9 @@ def check(lkpi,pci,providers,report,label,manifest):
     if PAIRED:
         require(imported(tables['npe'],'i_ddi_npe_offer_v1'),'npe offer')
         require(imported(tables['rootnex'],'i_ddi_npe_retire_pin_locked'),'rootnex pin')
+        require(imported(tables['npe'],'i_ddi_npe_isolate_v1'),'npe isolate')
+        for s in OWNERS['iommulib']:
+            require(imported(tables['rootnex'],s),'rootnex -> '+s)
     for path,names in ((pci,ROOT),(lkpi,LKPI)):
         t=symbols(path)
         private_refs(t,names)
@@ -89,3 +95,20 @@ def modules(directory):
             require(old.strong_func(table.get(revoke,set())), 'missing DRM revoke export')
         if name in ('headless','display'):
             require(imported(table,revoke), name+' missing DRM revoke import')
+            for sym in ('i915n_check3_reserve','i915n_check3_cancel'):
+                require(old.strong_func(table.get(sym,set())) if PAIRED else sym not in table,
+                        name+' profile mismatch '+sym)
+
+
+def verify_flags(path):
+    rows=[line.split()[2:] for line in path.read_text().splitlines() if line.startswith('CPPFLAGS = ')]
+    require(len(rows)==1,'i915n CPPFLAGS')
+    for flag in ('NPE_PCI_LIFETIME_AUDIT','IMMU_PCI_CONTEXT_AUDIT','IMMU_NPE_RETIRE'):
+        flags=[f for f in rows[0] if f.startswith(('-D'+flag,'-U'+flag))]
+        require(flags==(['-D'+flag] if PAIRED else []),str(path)+' flag '+flag)
+    print(PROFILE,'verified i915n flags',path)
+
+
+if __name__=='__main__':
+    import sys
+    verify_flags(Path(sys.argv[1]))

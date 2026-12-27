@@ -62,7 +62,17 @@
      mkdir -p "$work/bin" "$E/link-maps/$label"
      export RUN012_REAL_LD=/usr/bin/ld
      export RUN012_LINK_MAP_DIR=$E/link-maps/$label
-@@ -367,4 +372,7 @@
+@@ -276,6 +281,9 @@
+         display=0
+         [[ $variant == display ]] && display=1
+         step "$label-i915n-$variant-setup" /usr/bin/dmake setup VARIANT="$variant" DISPLAY="$display"
++        flags="$i915/${variant}64/i915n.flags.mk"
++        cp "$flags" "$E/$label-$variant.flags.mk"
++        python3 -IB "$C/linkage.py" "$flags"
+         # Run the final target directly for the same reason as the shared modules:
+         # dependency emission must reach the actual compiler recipe after setup.
+         step "$label-i915n-$variant-all" /usr/bin/dmake build-all BUILD_STATE=.build 'COMPILE=$(COMPILE.tu)' 'DEPFLAGS=-MD -MF' VARIANT="$variant" DISPLAY="$display"
+@@ -367,4 +375,7 @@
  cmp "$E/a0-sdk-files.sha256" "$E/a1-sdk-files.sha256"
  pkg list -Hv > "$E/packages-after-a01.txt"
  cmp "$E/packages-before-a01.txt" "$E/packages-after-a01.txt"
@@ -91,6 +101,28 @@
  # Record generated Gate headers that do not exist in the pinned source tree.
  python3 - "$gate" "$E/gate-generated.sha256" <<'GATEGENERATED'
  import hashlib, pathlib, subprocess, sys
+@@ -124,6 +127,21 @@
+ out.write_text('\n'.join(rows)+'\n')
+ print('Gate generated header inventory',len(rows))
+ GATEGENERATED
++python3 -IB - "$provider" "$E" <<'PROVIDERS'
++from pathlib import Path
++import subprocess as sp,sys,json
++proto,e=map(Path,sys.argv[1:])
++paired=json.loads((e/'profile.json').read_text())['profile']=='paired'
++for name,path,required in (
++    ('npe','platform/i86pc/kernel/drv/amd64/npe','drv/rootnex'),
++    ('rootnex','platform/i86pc/kernel/drv/amd64/rootnex','misc/iommulib'),
++    ('iommulib','kernel/misc/amd64/iommulib',None)):
++    text=sp.check_output(['elfdump','-d',str(proto/path)],text=True)
++    (e/(name+'-dynamic.txt')).write_text(text)
++    needs=[p[3] for p in (l.split() for l in text.splitlines()) if len(p)>=4 and p[1]=='NEEDED']
++    if required and needs.count(required)!=int(name=='rootnex' or paired):
++        raise ValueError(name+' '+repr(needs))
++PROVIDERS
+ for f in usr/include/sys/ddi.h usr/include/sys/sunddi.h usr/include/sys/conf.h \
+     platform/i86pc/kernel/amd64/unix kernel/amd64/genunix kernel/fs/amd64/specfs \
+     platform/i86pc/kernel/misc/amd64/gfx_private; do
 --- a/ci/collect_a01.py
 +++ b/ci/collect_a01.py
 @@ -75,7 +75,8 @@
@@ -112,10 +144,11 @@
              manifests[label] = [len(manifest.read_bytes().splitlines()), digest(manifest)]
          if not (strict_pins_ready() and isinstance(receipt, dict)
                  and receipt.get("stage") == "INPUTS_ONLY" and receipt.get("native") == "NOT RUN"
-@@ -278,6 +279,8 @@
+@@ -278,6 +279,9 @@
      providers = O / "shared/sdk/providers"
      providers.mkdir(parents=True, exist_ok=True)
      candidates = {
++        "iommulib": ["kernel/misc/amd64/iommulib"],
 +        "rootnex": ["platform/i86pc/kernel/drv/amd64/rootnex"],
 +        "npe": ["platform/i86pc/kernel/drv/amd64/npe"],
          "unix": ["platform/i86pc/kernel/amd64/unix"],
@@ -140,7 +173,7 @@
  ELFS = {
      "drm_core": "drm_core/obj64/drm_core",
      "linuxkpi": "linuxkpi/obj64/linuxkpi",
-@@ -258,11 +261,13 @@
+@@ -258,11 +261,14 @@
      attempt("linker_argv_and_maps", lambda: verify_linkers(intel, evidence))
      attempt("module_elf_ctf", lambda: verify_elfs(intel, evidence))
      proto = work / "input/gate/proto/root_i386"
@@ -148,6 +181,7 @@
 +    attempt("tl11_pci_linkage", lambda: linkage.check(
          intel / ELFS["linuxkpi"], intel / "linuxkpi/obj64/obj/lkpi_pci.o",
          {"unix": proto / "platform/i86pc/kernel/amd64/unix",
++         "iommulib": proto / "kernel/misc/amd64/iommulib",
 +         "rootnex": proto / "platform/i86pc/kernel/drv/amd64/rootnex",
 +         "npe": proto / "platform/i86pc/kernel/drv/amd64/npe",
           "genunix": proto / "kernel/amd64/genunix"},
@@ -198,7 +232,7 @@
              O / label / "objects/linuxkpi/obj64/obj/lkpi_pci.o",
 -            {n: O / "shared/sdk/providers" / n for n in ("unix", "genunix")},
 -            evidence / f"{label}-pci-linkage.tsv", label, O / label / f"{label}.sha256")
-+            {n: O / "shared/sdk/providers" / n for n in ("unix", "genunix", "rootnex", "npe")},
++            {n: O / "shared/sdk/providers" / n for n in ("unix", "genunix", "rootnex", "npe", "iommulib")},
 +            evidence / f"{label}-pci-linkage.json", label, O / label / f"{label}.sha256")
          require(modules.get("drm_module.a", {}).get("status") == "PRESENT",
                  f"{label}: Rust drm_module.a is missing")

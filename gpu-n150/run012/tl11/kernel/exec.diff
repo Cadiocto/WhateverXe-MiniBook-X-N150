@@ -1,0 +1,147 @@
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_execbuffer.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_execbuffer.c
+index aaf6b154678510886a74e9d456f96c3fc8578383..74ebb6103d5d711087195d2f9f606ab73739f76a 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_execbuffer.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_execbuffer.c
+@@ -2419,6 +2419,9 @@ static int eb_request_submit(struct i915_execbuffer *eb,
+ 	return 0;
+ }
+ 
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE)
++#include "i915n_exec.inc"
++#endif
+ static int eb_submit(struct i915_execbuffer *eb)
+ {
+ 	unsigned int i;
+@@ -3521,6 +3524,17 @@ i915_gem_do_execbuffer(struct drm_device *dev,
+ 			goto err_vma;
+ 	}
+ 
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE)
++	err = i915n_check3_capture(&eb);
++	if (err)
++		goto err_request;
++#endif
++#ifdef __illumos__
++	if (i915n_memory_closed(i915)) {
++		err = -EIO;
++		goto err_request;
++	}
++#endif
+ 	err = eb_submit(&eb);
+ 
+ err_request:
+@@ -3658,7 +3672,16 @@ i915_gem_execbuffer2_ioctl(struct drm_device *dev, void *data,
+ 		return -EFAULT;
+ 	}
+ 
++#ifdef __illumos__
++	if (!i915n_submission_enter(i915)) {
++		kvfree(exec2_list);
++		return -EIO;
++	}
++#endif
+ 	err = i915_gem_do_execbuffer(dev, file, args, exec2_list);
++#ifdef __illumos__
++	i915n_submission_exit(i915);
++#endif
+ 
+ 	/*
+ 	 * Now that we have begun execution of the batchbuffer, we ignore
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
+index 259e83b780bf9c67a2ce40a33fb778c4c3a8dd55..ecbb8e439e6f11a90311864fd98345af2ae45201 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
+@@ -1202,6 +1202,9 @@ i915_driver_create(struct pci_dev *pdev, const struct pci_device_id *ent)
+ 	if (IS_ERR(i915))
+ 		return i915;
+ 
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE)
++	mutex_init(&i915->i915n.check3.lock);
++#endif
+ 	pci_set_drvdata(pdev, &i915->drm);
+ 
+ 	/* Device parameters start as a copy of module parameters. */
+@@ -1564,10 +1567,16 @@ static int i915_driver_open(struct drm_device *dev, struct drm_file *file)
+ 	return 0;
+ }
+ 
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE)
++#include "i915n_check3.inc"
++#endif
+ static void i915_driver_postclose(struct drm_device *dev, struct drm_file *file)
+ {
+ 	struct drm_i915_file_private *file_priv = file->driver_priv;
+ 
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE)
++	(void)check3_close_file(to_i915(dev), file);
++#endif
+ 	i915_gem_context_close(file);
+ 	i915_drm_client_put(file_priv->client);
+ 
+@@ -2464,6 +2473,9 @@ i915_gem_reject_pin_ioctl(struct drm_device *dev, void *data,
+ }
+ 
+ static const struct drm_ioctl_desc i915_ioctls[] = {
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE)
++	DRM_IOCTL_DEF_DRV(I915_N150_CHECK3, n150_check3_ioctl, DRM_RENDER_ALLOW),
++#endif
+ 	DRM_IOCTL_DEF_DRV(I915_INIT, drm_noop, DRM_AUTH|DRM_MASTER|DRM_ROOT_ONLY),
+ 	DRM_IOCTL_DEF_DRV(I915_FLUSH, drm_noop, DRM_AUTH),
+ 	DRM_IOCTL_DEF_DRV(I915_FLIP, drm_noop, DRM_AUTH),
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_drv.h b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_drv.h
+index 6f5e56e062dcedfa886e5db2a0d1d82b7d4701ae..28f601c2f6c83bc5489c90b9282689dc1e19c03a 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_drv.h
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_drv.h
+@@ -168,7 +168,13 @@ struct i915_selftest_stash {
+ 
+ #ifdef __illumos__
+ /* Written by the reserved PCI probe/remove path. Closed is terminal. */
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE)
++#include "i915n_check3.h"
++#endif
+ struct i915n_lifetime {
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE)
++	struct i915n_check3 check3;
++#endif
+ 	enum { I915N_NEW, I915N_EARLY, I915N_MASTER, I915N_ACTIVE, I915N_LIVE } phase;
+ 	enum { I915N_HW_NONE, I915N_PERF, I915N_GGTT, I915N_REGIONS, I915N_OPREGION } hw;
+ 	enum { I915N_GT_NONE, I915N_GT_STARTING, I915N_GT_RESUMED, I915N_GT_READY } gt[I915_MAX_GT];
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_request.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_request.c
+index 3ccd15f49957500bb67c3ed72a2631b9f8a8c3a7..60e6045678cc56d5cc704443ad79b3e3c60a4ef9 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_request.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_request.c
+@@ -466,6 +466,10 @@ bool i915_request_retire(struct i915_request *rq)
+ 	intel_context_unpin(rq->context);
+ 
+ 	i915_sched_node_fini(&rq->sched);
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE)
++	if (!READ_ONCE(rq->fence.error) && !i915n_memory_closed(i915))
++		atomic_set_release(&rq->i915n_hw_retired, 1);
++#endif
+ 	i915_request_put(rq);
+ #ifdef __illumos__
+ 	/* The request may already have been freed. */
+@@ -1017,6 +1021,9 @@ __i915_request_create(struct intel_context *ce, gfp_t gfp)
+ 	}
+ 
+ 	rq->context = ce;
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE)
++	atomic_set(&rq->i915n_hw_retired, 0);
++#endif
+ 	rq->engine = ce->engine;
+ 	rq->ring = ce->ring;
+ 	rq->execution_mask = ce->engine->mask;
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_request.h b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_request.h
+index b09135301f395a02fa833c32df2c30e52e99b02b..1adc4b804311e7fed44d3b184ff007f02d0f1dcf 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_request.h
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_request.h
+@@ -195,6 +195,9 @@ enum {
+  */
+ struct i915_request {
+ 	struct dma_fence fence;
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE)
++	atomic_t i915n_hw_retired;
++#endif
+ 	spinlock_t lock;
+ 
+ 	struct drm_i915_private *i915;
