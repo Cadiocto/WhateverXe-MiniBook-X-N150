@@ -1,0 +1,81 @@
+phase=0 mode=2 rc=-16 reads=0 posts=0
+phase=0 mode=3 rc=-16 reads=0 posts=0
+phase=1 mode=0 rc=0 reads=0 posts=0
+phase=1 mode=1 rc=-5 reads=0 posts=0
+phase=1 mode=2 rc=-5 reads=0 posts=0
+phase=1 mode=3 rc=-5 reads=0 posts=0
+RAM only: 2 clean controls and 6 nonempty-root rechecks completed.
+A0 466e193d584c1a17df5524832de46ca5606a205c
+LKPI dormant: immutable copy, terminal consume and refusal of repeated input. IDLE/QI/DRAIN faults retained.
+8 unpublished allocation rollbacks, no retained DMA or stale link
+7 phase boundaries x 12 stale/extra mappings and owner changes retained all pages
+IDLE, QI timeout, DRAIN failure/stale, owner loss: no early release
+CPU RAM only: NPE -> LKPI -> 3 private tables + 12 KiB -> SEAL -> IDLE -> QI -> DRAIN -> CONSUMED -> 3072 words -> 6 returns exactly once
+A1 466e193d584c1a17df5524832de46ca5606a205c
+LKPI dormant: immutable copy, terminal consume and refusal of repeated input. IDLE/QI/DRAIN faults retained.
+8 unpublished allocation rollbacks, no retained DMA or stale link
+7 phase boundaries x 12 stale/extra mappings and owner changes retained all pages
+IDLE, QI timeout, DRAIN failure/stale, owner loss: no early release
+CPU RAM only: NPE -> LKPI -> 3 private tables + 12 KiB -> SEAL -> IDLE -> QI -> DRAIN -> CONSUMED -> 3072 words -> 6 returns exactly once
+A0 466e193d584c1a17df5524832de46ca5606a205c
+UNITY: 59 PCI history, allocation, owner, panel, alias and topology refusals before publication
+XLATE: 14 post-publication faults including all four WAIT timeouts retained backing
+Eight payload PA collisions refused before publication
+Six late panel/handle/descriptor changes refused before STOP
+DRAIN loss of independent scanout retains all pages after revoke
+39-bit XLATE: 2 descriptors + 3 data pages, wrong SAGAW/AGAW, stale width or unexpected top edge rejected
+RAM only: UNITY -> owned XLATE -> NPE -> LKPI -> private 12 KiB -> STOP, 4 distinct WAIT addresses
+A1 466e193d584c1a17df5524832de46ca5606a205c
+UNITY: 59 PCI history, allocation, owner, panel, alias and topology refusals before publication
+XLATE: 14 post-publication faults including all four WAIT timeouts retained backing
+Eight payload PA collisions refused before publication
+Six late panel/handle/descriptor changes refused before STOP
+DRAIN loss of independent scanout retains all pages after revoke
+39-bit XLATE: 2 descriptors + 3 data pages, wrong SAGAW/AGAW, stale width or unexpected top edge rejected
+RAM only: UNITY -> owned XLATE -> NPE -> LKPI -> private 12 KiB -> STOP, 4 distinct WAIT addresses
+Gate devmap_unload usr/src/uts/common/vm/seg_dev.c 371625000ef7226afdfa6bc3e1a3b3d6ca4c2b49
+PASS c893 devmap_unload normal/large to HAT fixture, AS writer and exact piece, 16 refusals including contention, softlock and unload error
+0eadde631c6d2d26dd9ab24da219dc3a8627fb4b5721a22bc888ed60668c037d  <WORK>/r6/integration/gem/sunddi.i
+d26c0e45e0e853f573bcfedec2894cbba3c73b28471a2895edccd317240bb2a8  <WORK>/r6/integration/view/work/ddi/crates/ddi-sys/src/devmap.rs
+candidate DDI pub const DEVMAP_ACCESS:u32=0; pub const DEVMAP_PROT:u32=1; pub const DEVMAP_LOCK:u32=2; pub const DEVMAP_UNLOCK:u32=3;
+historical fixture
+A0 stock callbacks 0c52a49c73374396285352ffdb18e69a7595b7bd3e6954f2e5d4d39a1da6fe12
+lost child owner + mixed EBUSY/EIO + c893 head trim: 7 attempts 5 completions, refs 3 -> 1 -> 0 PASS
+CHECK-3 host: 25 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+Guarded irq_work. STOP before, during detach and in notification, pending HWSP, late replay passed.
+Watchdog: immediate admission cutoff, no BEGIN, contended lock, STOP retry, stale and incomplete release rejected
+GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, DMA and read errors passed
+CHECK-3 host: 25 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+Guarded irq_work. STOP before, during detach and in notification, pending HWSP, late replay passed.
+Watchdog: immediate admission cutoff, no BEGIN, contended lock, STOP retry, stale and incomplete release rejected
+GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, DMA and read errors passed
+patching file first.c
+8b02eafa941500fc5447ab3d4f7bbf8cea50802121997350b91fc88d06684b8b  retire/immu_dvma.o
+7292e540694b747a65bc306584bc8b881dfd9f650095fbec7cdf1365ddcc10a5  A0/linuxkpi/uts/common/io/linuxkpi/src/lkpi_pci.o
+A0 kernel does not export client providers
+first_iris_bind
+first_iris_submission
+first_npe_begin
+first_npe_end
+first_rcs_retired
+94e3e081479c0d0abb577674f8a707ad040da1ea6c0a7b920b3e0ce50876e575  retire/npe.o
+8b02eafa941500fc5447ab3d4f7bbf8cea50802121997350b91fc88d06684b8b  retire/immu_dvma.o
+1ed962bc86fcbcd2dd7ef16dc28c79732efdc77f26a0a27fae694130f01f9141  A1/linuxkpi/uts/common/io/linuxkpi/src/lkpi_pci.o
+A1 kernel does not export client providers
+first_iris_bind
+first_iris_submission
+first_npe_begin
+first_npe_end
+first_rcs_retired
+i_ddi_npe_bar_v1 rootnex
+i_ddi_npe_buffer_v1 rootnex
+i_ddi_npe_data_v1 rootnex
+i_ddi_npe_isolate_v1 rootnex
+i_ddi_npe_offer_v1 rootnex
+i_ddi_npe_retire_v2 rootnex
+h264 High CPU YUV420p = NV12 after deinterleave 12 frames, unique hashes in display order, 40 ms PTS spacing
+hevc Main CPU YUV420p = NV12 after deinterleave 12 frames, unique hashes in display order, 40 ms PTS spacing
+vp9 Profile 0 CPU YUV420p = NV12 after deinterleave 12 frames, unique hashes in display order, 40 ms PTS spacing
+av1 Main CPU YUV420p = NV12 after deinterleave 12 frames, unique hashes in display order, 40 ms PTS spacing
+TL11 desktop Linux CPU-only regressions PASS
+TL11 Linux-only tests complete. HOLD.
