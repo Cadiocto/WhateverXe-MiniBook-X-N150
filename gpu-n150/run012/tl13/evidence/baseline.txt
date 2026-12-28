@@ -1,0 +1,8 @@
+Checkout 0cff44dd5417b5db204baf72d851c1b9639bab96
+TL11 unit reused in TL12 flow (object count, batch bytes): (2, 64)
+Mesa CPU replay (object count, batch bytes): (9, 768) pages 725 writable indexes [3, 8]
+Same geometry: False
+Tracked C, includes and diffs mentioning the platform function:
+gpu-n150/run012/tl12/owner/owner.diff
+gpu-n150/run012/tl12/owner/ram.c
+This measures a coverage gap, not GPU support. Check production consumers and the linked final image separately.

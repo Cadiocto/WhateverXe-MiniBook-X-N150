@@ -13,6 +13,7 @@ test "$(git -C "$mesa" rev-parse HEAD)" = b69adc2adfbfe3eb985bd66cd06c61ca719ae9
 test "$(git -C "$mesa" rev-parse HEAD^{tree})" = 5d72cf386d359199ed991d1da2930d82620e30e8
 mkdir "$work"
 unset DISPLAY WAYLAND_DISPLAY
+for variant in A0 A1; do python3 -IB "$here/../../tl13/iris/tree.py" "$pair/$variant"; done
 export PATH="/usr/lib/llvm-19/bin:$PATH"
 export MESA_SHADER_CACHE_DISABLE=true
 bash "$v/first/check.sh" "$work/control" "$pair"
@@ -33,3 +34,5 @@ cmp "$work/replay/observed.bin" "$work/roles/observed.bin"
 test "$(grep -c '^CPU writer .* role=target$' "$work/writers.log")" = 2
 test "$(grep -c '^CPU writer .* role=fine-fence$' "$work/writers.log")" = 2
 echo 'CPU replay byte match. Both writers identified. No GPU execution.'
+# Synthetic record with zeroed userspace pointers.
+printf 'TL13_RECORD %s\n' "$(base64 -w0 "$work/replay/observed.bin")"

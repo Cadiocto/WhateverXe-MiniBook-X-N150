@@ -18,6 +18,7 @@
              (fine && (fbo->size != 4096 || batch->fine_fences.ref.offset > 4092)))
             abort();
          if (write) {
+            if (fine) fprintf(stderr, "TL13_FINE index=%u offset=%u\n", j, (unsigned)batch->fine_fences.ref.offset);
             fprintf(stderr, "CPU writer index=%u role=%s\n", j,
                     target ? "target" : "fine-fence");
             found++;

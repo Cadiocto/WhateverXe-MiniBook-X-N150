@@ -2,6 +2,7 @@
  * CPU-only observation of the call to Mesa's no-op i915 shim. Never
  * interprets, executes or writes through GPU virtual addresses. */
 #include <errno.h>
+#include <unistd.h>
 #include <string.h>
 #define C3_SHIM_LIMIT 512
 static unsigned n150_exec_count;
@@ -32,6 +33,23 @@ n150_shim_exec(int fd, unsigned long req, void *arg)
       if (!bo)
          return -EINVAL;
       n150_sizes[i] = bo->size;
+      /* Read only the active bytes of the synthetic batch from the shim
+       * while its reference is held. Never follow GPU virtual addresses. */
+      if (!i && !getenv("N150_SHIM_FAIL")) {
+         uint8_t bytes[4096];
+         if (a->batch_start_offset || !a->batch_len || a->batch_len > sizeof(bytes) ||
+             a->batch_len > bo->size ||
+             pread(shim_device.mem_fd, bytes, a->batch_len, bo->mem_addr) !=
+             (ssize_t)a->batch_len)
+            abort();
+         for (uint32_t j = 0; j < a->batch_len; j++) {
+            if (!(j % 64))
+               fprintf(stderr, "TL13_BATCH %u ", j);
+            fprintf(stderr, "%02x", (unsigned)bytes[j]);
+            if (j % 64 == 63 || j + 1 == a->batch_len)
+               fputc('\n', stderr);
+         }
+      }
       drm_shim_bo_put(bo);
    }
    if (getenv("N150_SHIM_FAIL")) {
