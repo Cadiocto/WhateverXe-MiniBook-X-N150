@@ -6,21 +6,21 @@
       "frames_per_loop": 12,
       "frames_per_run": 300,
       "loops": 25,
-      "median_cpu_us": 420036,
+      "median_cpu_us": 552199,
       "profile": "High",
       "pts_step_us": 40000,
       "runs": [
         {
-          "cpu_us": 428655,
-          "wall_us": 271809
+          "cpu_us": 552199,
+          "wall_us": 311155
         },
         {
-          "cpu_us": 371791,
-          "wall_us": 243677
+          "cpu_us": 1131459,
+          "wall_us": 692703
         },
         {
-          "cpu_us": 420036,
-          "wall_us": 257985
+          "cpu_us": 325160,
+          "wall_us": 226156
         }
       ]
     },
@@ -30,21 +30,21 @@
       "frames_per_loop": 12,
       "frames_per_run": 300,
       "loops": 25,
-      "median_cpu_us": 434167,
+      "median_cpu_us": 407323,
       "profile": "Main",
       "pts_step_us": 40000,
       "runs": [
         {
-          "cpu_us": 434167,
-          "wall_us": 264643
+          "cpu_us": 407323,
+          "wall_us": 262291
         },
         {
-          "cpu_us": 432522,
-          "wall_us": 256994
+          "cpu_us": 418974,
+          "wall_us": 287161
         },
         {
-          "cpu_us": 866827,
-          "wall_us": 495519
+          "cpu_us": 402146,
+          "wall_us": 270607
         }
       ]
     },
@@ -54,21 +54,21 @@
       "frames_per_loop": 12,
       "frames_per_run": 300,
       "loops": 25,
-      "median_cpu_us": 383069,
+      "median_cpu_us": 428458,
       "profile": "Profile 0",
       "pts_step_us": 40000,
       "runs": [
         {
-          "cpu_us": 411934,
-          "wall_us": 267597
+          "cpu_us": 458013,
+          "wall_us": 289952
         },
         {
-          "cpu_us": 383069,
-          "wall_us": 231861
+          "cpu_us": 423687,
+          "wall_us": 259044
         },
         {
-          "cpu_us": 365353,
-          "wall_us": 234318
+          "cpu_us": 428458,
+          "wall_us": 261006
         }
       ]
     },
@@ -78,21 +78,21 @@
       "frames_per_loop": 12,
       "frames_per_run": 300,
       "loops": 25,
-      "median_cpu_us": 428394,
+      "median_cpu_us": 507139,
       "profile": "Main",
       "pts_step_us": 40000,
       "runs": [
         {
-          "cpu_us": 438423,
-          "wall_us": 256033
+          "cpu_us": 823197,
+          "wall_us": 511030
         },
         {
-          "cpu_us": 423619,
-          "wall_us": 275046
+          "cpu_us": 507139,
+          "wall_us": 369975
         },
         {
-          "cpu_us": 428394,
-          "wall_us": 268576
+          "cpu_us": 420270,
+          "wall_us": 262253
         }
       ]
     }

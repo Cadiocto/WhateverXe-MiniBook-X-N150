@@ -2,13 +2,14 @@
 +++ b/after.sha256
 @@ -7,4 +7,4 @@
  35ed56c52fcc30134c3c3a209002b6f52220903422196cf598a496d96925f7e6  build.sh
- fe7e37802ab8fca1f0daa05167a224cc660069acad4a93431bd57ce2381717f5  decode.c
+-fe7e37802ab8fca1f0daa05167a224cc660069acad4a93431bd57ce2381717f5  decode.c
++7a14ab4dddae8bfe80fe0b47599640e999b13826ce24b1cb151dfea6134d4345  decode.c
  f98733e2a1d21a25ce410a31eeab275311181e36fc63afa08399f413fcbe079d  timeline.h
 -ba40ca70786956798776bfa3b63c6decea4c8dbc3af4e1b9d1e4539b879fee0a  timeline.inc
 +6a78c5e3d2ae75691e6c69f6bbcf4bd7039a0b65ee519644b715d77525b1390b  timeline.inc
 --- a/metrics.py
 +++ b/metrics.py
-@@ -8,13 +8,43 @@
+@@ -8,13 +8,47 @@
  import runpy
  import sys
  
@@ -27,6 +28,10 @@
 +    rows = list(reader)
 +    if not rows or len(rows) > 512 or any(None in r or None in r.values() for r in rows):
 +        raise ValueError("incomplete or oversized trace")
++    # CLOCK_MONOTONIC is int64_t in n150_stamp, unlike X server UST/MSC.
++    for row in rows:
++        for field in ("submit_us","complete_us","idle_us"):
++            base["number"](row[field],63)
 +    # Keep TL12 checks unchanged. Remove only the two clock columns from
 +    # a copy for a video-only session, after validating all original PTS.
 +    has_audio = bool(rows[0]["audio_pts_us"])
@@ -56,7 +61,7 @@
          raise ValueError("not a single-buffer video copy trace")
      current = longest = bursts = same_ust = same_msc = early_idle = 0
      prev = None
-@@ -34,7 +64,7 @@
+@@ -34,7 +68,7 @@
          prev = row
      summary.update(longest_skip=longest, skip_runs=bursts, early_idle=early_idle,
                     same_non_skip_ust=same_ust, same_non_skip_msc=same_msc)
@@ -118,7 +123,36 @@
      }
 --- a/trace-test.c
 +++ b/trace-test.c
-@@ -62,8 +62,12 @@
+@@ -2,7 +2,17 @@
+ /* Virtual audio, X replies and wall clock. Real media scheduling and
+  * observe() handling. There is no X connection or GPU. */
+ #include "present.h"
+-#define xcb_unregister_for_special_event(c,q) ((void)(c),(void)(q))
++#include <assert.h>
++
++/* The host adapter declares this function inside present.c. Redirect the
++ * symbol, including its prototype, instead of expanding a call expression. */
++static unsigned unregisters;
++static void fake_unregister(xcb_connection_t *c,void *q)
++{
++    assert(c && q);
++    unregisters++;
++}
++#define xcb_unregister_for_special_event fake_unregister
+ #define main tl11_tests
+ #include "timing.c"
+ #undef main
+@@ -52,7 +62,9 @@
+         assert(f.phase==N150_FREE && s.completed==s.submitted && s.idle==s.submitted);
+         if (j+1<count) f.phase=N150_READY;
+     }
++    unsigned previous=unregisters;
+     assert(n150_video_trace(target,&s)<0 && !n150_video_finish(&s) && s.skipped==3);
++    assert(unregisters==previous+1 && !s.events);
+     int rc=n150_video_trace(target,&s);
+     if (which>=BACK_UST) {
+         assert(rc<0 && !ftell(target));
+@@ -62,8 +74,12 @@
              rewind(target);
              char line[256];
              assert(fgets(line,sizeof(line),target));

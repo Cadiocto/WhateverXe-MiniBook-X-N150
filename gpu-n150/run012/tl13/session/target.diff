@@ -1,0 +1,83 @@
+--- a/display/rotate/hostgl.h
++++ b/display/rotate/hostgl.h
+@@ -72,0 +73,10 @@
++#define GL_RGB 0x1907
++#define GL_RGBA 0x1908
++#define GL_LINEAR 0x2601
++#define GL_UNSIGNED_NORMALIZED 0x8C17
++#define GL_FRAMEBUFFER_ATTACHMENT_COLOR_ENCODING 0x8210
++#define GL_FRAMEBUFFER_ATTACHMENT_COMPONENT_TYPE 0x8211
++#define GL_FRAMEBUFFER_ATTACHMENT_RED_SIZE 0x8212
++#define GL_FRAMEBUFFER_ATTACHMENT_GREEN_SIZE 0x8213
++#define GL_FRAMEBUFFER_ATTACHMENT_BLUE_SIZE 0x8214
++#define GL_FRAMEBUFFER_ATTACHMENT_ALPHA_SIZE 0x8215
+--- a/display/rotate/rotate.h
++++ b/display/rotate/rotate.h
+@@ -40,0 +41 @@
++bool n150_panel_storage(unsigned);
+--- a/display/rotate/rotate.c
++++ b/display/rotate/rotate.c
+@@ -196 +196 @@
+-static bool panel_storage(unsigned framebuffer)
++bool n150_panel_storage(unsigned framebuffer)
+@@ -199,0 +200 @@
++	int red = -1, green = -1, blue = -1, alpha = -1, encoding = 0, component = 0;
+@@ -218,0 +220,15 @@
++			/* EGLImage siblings can report an unsized base format.
++			 * Resolve it from the actual color attachment, including
++			 * precision, encoding and normalization. */
++			glGetFramebufferAttachmentParameteriv(GL_DRAW_FRAMEBUFFER,
++			    GL_COLOR_ATTACHMENT0, GL_FRAMEBUFFER_ATTACHMENT_RED_SIZE, &red);
++			glGetFramebufferAttachmentParameteriv(GL_DRAW_FRAMEBUFFER,
++			    GL_COLOR_ATTACHMENT0, GL_FRAMEBUFFER_ATTACHMENT_GREEN_SIZE, &green);
++			glGetFramebufferAttachmentParameteriv(GL_DRAW_FRAMEBUFFER,
++			    GL_COLOR_ATTACHMENT0, GL_FRAMEBUFFER_ATTACHMENT_BLUE_SIZE, &blue);
++			glGetFramebufferAttachmentParameteriv(GL_DRAW_FRAMEBUFFER,
++			    GL_COLOR_ATTACHMENT0, GL_FRAMEBUFFER_ATTACHMENT_ALPHA_SIZE, &alpha);
++			glGetFramebufferAttachmentParameteriv(GL_DRAW_FRAMEBUFFER,
++			    GL_COLOR_ATTACHMENT0, GL_FRAMEBUFFER_ATTACHMENT_COLOR_ENCODING, &encoding);
++			glGetFramebufferAttachmentParameteriv(GL_DRAW_FRAMEBUFFER,
++			    GL_COLOR_ATTACHMENT0, GL_FRAMEBUFFER_ATTACHMENT_COMPONENT_TYPE, &component);
+@@ -223 +239,3 @@
+-	    !samples && (format == GL_RGB8 || format == GL_RGBA8);
++	    !samples && red == 8 && green == 8 && blue == 8 && (alpha == 0 || alpha == 8) &&
++	    encoding == GL_LINEAR && component == GL_UNSIGNED_NORMALIZED &&
++	    (format == GL_RGB8 || format == GL_RGBA8 || format == GL_RGB || format == GL_RGBA);
+@@ -230 +248 @@
+-	    !n150_valid_damage(dirty, count) || !panel_storage(framebuffer))
++	    !n150_valid_damage(dirty, count) || !n150_panel_storage(framebuffer))
+--- a/composition/frame.c
++++ b/composition/frame.c
+@@ -62 +62 @@
+-	    !f->staging || w != W || h != H ||
++	    !f->staging || w != W || h != H || !n150_panel_storage(f->write_fb) ||
+@@ -93,0 +94,20 @@
++/* Refresh the EGLImage sibling as well as the FBO attachment. Merely
++ * checking the name and dimensions misses replacement storage on the same
++ * renderbuffer. The frame owner retains the original target through Idle. */
++static bool bind_panel(struct n150_frame *f)
++{
++	PFNGLEGLIMAGETARGETRENDERBUFFERSTORAGEOESPROC bind_image =
++	    (PFNGLEGLIMAGETARGETRENDERBUFFERSTORAGEOESPROC)
++	    eglGetProcAddress("glEGLImageTargetRenderbufferStorageOES");
++	if (!bind_image || !f->target || (f->image && f->target != f->image) ||
++	    !glIsRenderbuffer(f->rb) || !glIsFramebuffer(f->write_fb))
++		return false;
++	glBindRenderbuffer(GL_RENDERBUFFER, f->rb);
++	bind_image(GL_RENDERBUFFER, f->target);
++	glBindRenderbuffer(GL_RENDERBUFFER, 0);
++	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, f->write_fb);
++	glFramebufferRenderbuffer(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
++	    GL_RENDERBUFFER, f->rb);
++	return glGetError() == GL_NO_ERROR;
++}
++
+@@ -103,0 +124,2 @@
++	if (!bind_panel(f) || !n150_panel_storage(f->write_fb))
++		return -1;
+@@ -105,2 +126,0 @@
+-	glFramebufferRenderbuffer(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+-	    GL_RENDERBUFFER, f->rb);
+@@ -140 +160 @@
+-	if (n150_rotate_damage(pass, source, f->write_fb, source_top, target_top,
++	if (!bind_panel(f) || n150_rotate_damage(pass, source, f->write_fb, source_top, target_top,

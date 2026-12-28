@@ -1,0 +1,4 @@
+6cf904ddb5e4c385d899e9a2d2375be11f0acce0266f0bdfa89ef6081e80c86b  display/rotate/hostgl.h
+e22ec1d755f0844d93e2a2aa888dcaad2803529a2f34878891c82f76d1292d61  display/rotate/rotate.h
+ff33ac5f3a1df7d28880abec2cb2983654bea15ab2692a9ff0450d85cb3070b5  display/rotate/rotate.c
+c60b6d2f8f4b605778dda812cda3fcf75ac31b45dde87051ea1590ba55b26e9b  composition/frame.c

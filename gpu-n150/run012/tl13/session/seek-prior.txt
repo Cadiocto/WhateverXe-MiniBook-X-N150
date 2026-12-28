@@ -1,0 +1,4 @@
+h264 40/80 ms CPU VFR, +10 h, 13 cuts, reproduced 2 pre-start failures
+hevc 40/80 ms CPU VFR, +10 h, 13 cuts, reproduced 2 pre-start failures
+vp9 40/80 ms CPU VFR, +10 h, 13 cuts, reproduced 2 pre-start failures
+av1 40/80 ms CPU VFR, +10 h, 13 cuts, reproduced 2 pre-start failures

@@ -44,6 +44,8 @@ cp "$r"/tl13/media/{metrics.py,timeline.inc,timeline.h,after.sha256,trace-test.c
     sha256sum --quiet -c "$r/tl13/media/before.sha256"
     git apply --no-index --whitespace=error-all "$r/tl13/media/runtime.diff"
     git apply --no-index --check -R "$r/tl13/media/runtime.diff"
+    git apply --no-index --whitespace=error-all "$here/seek.diff"
+    git apply --no-index --check -R "$here/seek.diff"
     cp ../../tl13/media/timeline.{h,inc} .
     sha256sum --quiet -c ../../tl13/media/after.sha256
 )
@@ -51,3 +53,8 @@ cd tl06/display/rotate
 git apply --no-index --whitespace=error-all "$here/rotate.diff"
 git apply --no-index --check -R "$here/rotate.diff"
 sha256sum --quiet -c "$here/panel.sha256"
+cd ../..
+cp -R . "$out/before-target"
+git apply --no-index --unidiff-zero --whitespace=error-all "$here/target.diff"
+git apply --no-index --unidiff-zero --check -R "$here/target.diff"
+sha256sum --quiet -c "$here/target.sha256"

@@ -1,11 +1,12 @@
 Present #7 matches. Independent UST origin, deadline bounds, ambiguous case, 13 altered timings and A/V series refused.
 18 bad trace states rejected before export
 Virtual timestamps. 300 frames, 150 early Idle, 2 Skip runs, max 2, one repeated UST/MSC.
-Silent PTS restored 300/300. A/V output unchanged. 17 altered or incomplete traces refused.
+Silent PTS restored 300/300. A/V output unchanged. 20 altered or incomplete traces refused.
 PRIOR 5/5 complete but incompatible framebuffers accepted
-rotate.c: OK
-hostgl.h: OK
-rotate.h: OK
+display/rotate/hostgl.h: OK
+display/rotate/rotate.h: OK
+display/rotate/rotate.c: OK
+composition/frame.c: OK
 CPU-only EGL 1.5, llvmpipe (LLVM 19.1.7, 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1
 PASS reject alias, swapped dimensions, swizzle, second initialization
 desktop_top=0 output_top=0 exact RGBA8 2304000/2304000

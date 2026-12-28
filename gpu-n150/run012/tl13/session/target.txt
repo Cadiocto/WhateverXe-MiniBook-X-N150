@@ -1,0 +1,3 @@
+PRIOR 4 valid EGLImage frames rejected. 12 false READY, including 4 writes to another renderbuffer.
+EGLImage accepted RGB8, RGBA8. Refused RGB565, sRGB8_ALPHA8, RGB10_A2, RGBA16F.
+FIXED 16 correct EGLImage frames, 36864000 target pixels, 9216000 untouched guard pixels.

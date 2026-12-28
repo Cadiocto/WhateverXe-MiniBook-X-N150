@@ -33,6 +33,22 @@ bad.extend([silent.replace(',36000040000,\n',',36000040000,36000040000\n',1),
             av.replace(',36000001000\n',',\n',1), silent.replace('Copy,','Flip,',1),
             silent.replace('Copy,','unknown,',1), silent.replace('8,9,10,','8,9,10,,',1),
             silent.replace('window,','missing,',1), silent+silent.splitlines(True)[1]])
+# A physical playback trace cannot represent local times beyond INT64_MAX.
+# UST and MSC remain uint64_t even for a server with a different epoch.
+single=records[-1].copy()
+def emit(row):
+    out=io.StringIO()
+    writer=csv.DictWriter(out,fieldnames=row.keys())
+    writer.writeheader()
+    writer.writerow(row)
+    return out.getvalue()
+single.update(ust_us=str(2**64-1),msc=str(2**64-1),
+              complete_us=str(2**63-1),idle_us=str(2**63-1))
+assert analyze(emit(single))['submitted']==1
+for key in ('complete_us','idle_us'):
+    bad.append(emit(dict(single,**{key:str(2**63)})))
+bad.append(emit(dict(single,submit_us=str(2**63),complete_us=str(2**63),
+                     idle_us=str(2**63))))
 assert len(set(bad))==len(bad)
 for text in bad:
     try:

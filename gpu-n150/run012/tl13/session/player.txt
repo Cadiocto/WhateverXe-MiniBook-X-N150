@@ -1,0 +1,38 @@
+PRIME format, pipe/empty/short/overstated exports, bounds, stale handles, absent context and aspect fit verified
+A/V late-at-Present, backward clock, next PTS minus 1 us and EOF verified
+Screen copy, 11 substitutions during audio sampling and recursive calls rejected
+Simulated VFR, audio progress/stall, copy, resize, rejection, HOLD, Complete/Idle and skip verified
+Active crop, BT.709 full range, chroma siting and HDR refusals verified
+Simulated VPP session: 120 frames, 1 target/context/config, 120 parameter buffers, reentry, invalid receiver and reuse after failure rejected
+Simulated VPP crop, matrix, order, export lifetime, one success and 16 failures including short export verified
+120 ms audio lead: 36 decode syncs, 33 VPP calls, first index 3, last 35
+A/V lookahead: VFR, EOF, no audio, VA frame lifetime and six refusals verified
+H.264 CPU with audio, simulated VA, cut=0 sync_error=0 syncs=36 preroll=0 dropped=3 dispatched=33
+H.264 CPU with audio, simulated VA, cut=36000760001 sync_error=0 syncs=24 preroll=8 dropped=0 dispatched=16
+H.264 CPU with audio, simulated VA, cut=36000040001 sync_error=0 syncs=36 preroll=2 dropped=0 dispatched=34
+H.264 CPU with audio, simulated VA, cut=36001400000 sync_error=0 syncs=12 preroll=11 dropped=0 dispatched=1
+H.264 CPU with audio, simulated VA, cut=36001400001 sync_error=0 syncs=12 preroll=12 dropped=0 dispatched=0
+H.264 CPU with audio, simulated VA, cut=36000040001 sync_error=1 syncs=1 preroll=0 dropped=0 dispatched=0
+h264 CPU seek, preroll and EOF verified, base PTS 0
+h264 CPU seek, preroll and EOF verified, base PTS 36000000000
+H.264 CPU playback with audio track, 36 frames at ten-hour PTS offset verified
+h264 High CPU 12/12 frame SHA-256 + PTS verified
+hevc CPU seek, preroll and EOF verified, base PTS 0
+hevc Main CPU 12/12 frame SHA-256 + PTS verified
+vp9 CPU seek, preroll and EOF verified, base PTS 0
+vp9 Profile 0 CPU 12/12 frame SHA-256 + PTS verified
+av1 CPU seek, preroll and EOF verified, base PTS 0
+av1 Main CPU 12/12 frame SHA-256 + PTS verified
+12 refusal cases passed. No hardware tested.
+h264 40/80 ms CPU VFR, +10 h, 13 cuts, including 2 pre-start seeks
+hevc 40/80 ms CPU VFR, +10 h, 13 cuts, including 2 pre-start seeks
+vp9 40/80 ms CPU VFR, +10 h, 13 cuts, including 2 pre-start seeks
+av1 40/80 ms CPU VFR, +10 h, 13 cuts, including 2 pre-start seeks
+CPU BT.601 and BT.709 full/limited range, eight wrong-label controls verified
+h264 12 CPU BT.601 conversions validated, three corruption controls
+hevc 12 CPU BT.601 conversions validated, three corruption controls
+vp9 12 CPU BT.601 conversions validated, three corruption controls
+av1 12 CPU BT.601 conversions validated, three corruption controls
+Virtual 300-frame video with audio and silent. Clock resets, zeros and overflow refused.
+Virtual timestamps. 300 frames, 150 early Idle, 2 Skip runs, max 2, one repeated UST/MSC.
+CPU decoder, software color conversion and synthetic VA, XCB, Present and audio only.
