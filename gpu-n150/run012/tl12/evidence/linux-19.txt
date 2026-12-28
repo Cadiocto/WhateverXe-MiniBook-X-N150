@@ -1,0 +1,36 @@
+TL11-Linux-52298343176-1 18050792801 sha256:c7f93288e2a528b5e7c2b77ccacd4032e35e12fb667fb14bec88fcbd38240da3
+fe4133dfc7bce9c1cbf1257ed0759548d0b42385 6131e98efdb87ef33e4b1f4675405343ff5e5dc3
+Verified 3376 inputs by digest, including profile.json
+A0 51002348eef991515030adb284e7de6b357c1c70 1588 source files
+paired A0 546 unique object hash records, 7 maps and nm reports
+paired A0 DDI comparator checked
+linuxkpi T lkpi_npe_probe_check3, T lkpi_npe_probe_owner, T lkpi_npe_receipt_v1, T lkpi_npe_snapshot_v1
+headless T i915n_check3_reserve, U lkpi_npe_probe_owner, U lkpi_npe_snapshot_v1
+display T i915n_check3_reserve
+stock A0 546 unique object hash records, 7 maps and nm reports
+stock A0 DDI comparator checked
+contract CHECK-3 host: 27 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+irq Guarded irq_work. STOP before, during detach and in notification, pending HWSP, late replay passed.
+words GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, 3 lease losses, 3 wrong kmap pages, fence and read errors passed
+consumed late=6 retry=-5 stops=1 pins=1 refs=1 contexts=1
+halt Headless GT: 3 streamers, two observations, retry without new STOP, 67 refusals, wake references balanced. RAM only.
+poststop Private remove: MSI, INTx, block MSI, 72 refusals, retry before STOP, no repeated DDI release, GT/GGTT/scratch/MMIO order, detach only after success. RAM only.
+private Private role: public control, 21 prepare and 38 register refusals, one owner snapshot, no replay. No device.
+cancel Watchdog: immediate admission cutoff, no BEGIN, contended lock, STOP retry, stale and incomplete release rejected
+A1 9e056a23523c594787ab0bf4493f79e01d7ca6a3 1603 source files
+paired A1 560 unique object hash records, 7 maps and nm reports
+paired A1 DDI comparator checked
+linuxkpi T lkpi_npe_probe_check3, T lkpi_npe_probe_owner, T lkpi_npe_receipt_v1, T lkpi_npe_snapshot_v1
+headless T i915n_check3_reserve, U lkpi_npe_probe_owner, U lkpi_npe_snapshot_v1
+display T i915n_check3_reserve
+stock A1 560 unique object hash records, 7 maps and nm reports
+stock A1 DDI comparator checked
+contract CHECK-3 host: 27 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+irq Guarded irq_work. STOP before, during detach and in notification, pending HWSP, late replay passed.
+words GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, 3 lease losses, 3 wrong kmap pages, fence and read errors passed
+consumed late=6 retry=-5 stops=1 pins=1 refs=1 contexts=1
+halt Headless GT: 3 streamers, two observations, retry without new STOP, 67 refusals, wake references balanced. RAM only.
+poststop Private remove: MSI, INTx, block MSI, 72 refusals, retry before STOP, no repeated DDI release, GT/GGTT/scratch/MMIO order, detach only after success. RAM only.
+private Private role: public control, 21 prepare and 38 register refusals, one owner snapshot, no replay. No device.
+cancel Watchdog: immediate admission cutoff, no BEGIN, contended lock, STOP retry, stale and incomplete release rejected
+Host compilation only. Object records are inventories. ELF bodies not published here. No hardware run.
