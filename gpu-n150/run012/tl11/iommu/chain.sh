@@ -19,7 +19,15 @@ printf '%s\n' '#undef curthread' 'extern kthread_t *host_current(void);' \
     '#define curthread host_current()' > "$out/peer.c"
 sed '/^int advance(/,$d' "$p/recipient.c" >> "$out/peer.c"
 cat "$v/active.c" "$v/probe.c" >> "$out/peer.c"
+# For each tree run its own cancellation code inside the mock remove.
+for a in A0 A1; do
+    src="$root/view/work/$a/usr/src/contrib/linux/drivers/gpu/drm/i915"
+    mkdir "$out/$a"
+    sed -n '/^static int check3_close_file(/,/^}/p; /^int i915n_check3_cancel(/,/^}/p' \
+        "$src/i915n_check3.inc" > "$out/$a/cancel.h"
+    cp "$src/check3_session.h" "$src/check3_abi.h" "$v/no-begin.c" "$out/$a/"
+done
 # Reuse the pinned two-variant LinuxKPI compile and sanitizer settings.
 test "$(grep -cF '"$out/test.c" "$out/bar.o"' "$p/link.sh")" = 1
-bash -c "$(sed 's|"$out/test.c" "$out/bar.o"|"$out/test.c" "$out/video.c" "$out/pcie.c" "$out/bar.o"|' "$p/link.sh")" \
+bash -c "$(sed 's|"$out/test.c" "$out/bar.o"|"$out/test.c" "$out/video.c" "$out/pcie.c" "$out/$a/no-begin.c" "$out/bar.o"|' "$p/link.sh")" \
     "$p/link.sh" "$root/view" "$out" "$out/peer.c"

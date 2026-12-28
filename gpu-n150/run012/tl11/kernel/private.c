@@ -16,7 +16,8 @@ struct lkpi_npe_stage {
 	const struct i915n_check3_owner *check3;
 	const void *console, *check3_console;
 	u64 check3_epoch;
-	bool visited, removing, reported, check3_seen, check3_claimed;
+	const struct i915n_check3_owner *check3_seen;
+	bool visited, removing, reported, check3_validated, check3_claimed;
 };
 struct pci_dev {
 	int vendor, device, subsystem_vendor, subsystem_device, revision;
@@ -108,7 +109,7 @@ int main(void)
 	assert(!i915n_private_prepare(&dev) && dev.params.enable_guc == -1);
 	pci.owned = true;
 	assert(!i915n_private_register(&dev) && !dev.i915n.gem_registered);
-	assert(!c->owner && !c->offered && !held.check3_seen);
+	assert(!c->owner && !c->prepared && !held.check3_seen);
 	for (int k = 0; k < 21; ++k) {
 		init();
 		switch (k) {
@@ -129,7 +130,7 @@ int main(void)
 		case 14: ops.verify = NULL; break;
 		case 15: ops.observe = NULL; break;
 		case 16: held.check3_claimed = true; break;
-		case 17: c->offered = &expected; break;
+		case 17: c->prepared = true; break;
 		case 18: held.visited = true; break;
 		case 19: held.removing = true; break;
 		case 20: held.reported = true; break;
@@ -143,7 +144,7 @@ int main(void)
 		assert(!i915n_private_prepare(&dev) && !dev.params.enable_guc);
 		assert(!dev.i915n.private_objects && calls == 2);
 		assert(c->private_epoch == source && held.check3_seen);
-		assert(c->offered == &ops && !c->owner && !held.check3_claimed);
+		assert(c->prepared && held.check3_seen == &ops && !c->owner && !held.check3_claimed);
 		assert(dev.i915n.defer_lock && dev.i915n.deferred_bo && dev.i915n.deferred_vm);
 		pci.owned = true;
 		switch (k) {
@@ -166,7 +167,7 @@ int main(void)
 		case 16: held.check3 = &expected; break;
 		case 17: held.check3_epoch++; break;
 		case 18: held.check3_console = &pci; break;
-		case 19: held.check3_seen = false; break;
+		case 19: held.check3_seen = NULL; break;
 		case 20: ops.begin = NULL; break;
 		case 21: ops.valid = replaced; break;
 		case 22: ops.arm = NULL; break;
@@ -183,17 +184,26 @@ int main(void)
 		case 33: lose_at = 5; break;
 		case 34: lose_at = 6; break;
 		case 35: held.check3 = NULL; break;
-		case 36: c->offered = NULL; break;
+		case 36: c->prepared = false; break;
 		case 37: held.removing = true; break;
 		}
+		const struct i915n_check3_owner *prior = c->owner;
+		struct drm_i915_private *original = c->i915;
 		int ret = i915n_private_register(&dev);
+		assert(!c->prepared);
 		assert(!revoked);
 		if (k < 38) {
 			assert(ret < 0 && !dev.i915n.revoke_mappings);
+			assert(c->owner == prior && c->i915 == original);
+			assert(!held.check3_claimed);
+			source = 23;
+			fails = fault = lose_at = 0;
+			assert(i915n_private_register(&dev) < 0);
+			assert(c->owner == prior && c->i915 == original);
 			continue;
 		}
 		assert(ret == 1 && dev.i915n.gem_registered && !dev.i915n.pm_enabled);
-		assert(calls == 6 && held.check3_claimed && !c->offered && c->i915 == &dev);
+		assert(calls == 6 && held.check3_validated && held.check3_claimed && !c->prepared && c->i915 == &dev);
 		assert(c->owner == &c->installed && c->owner->valid == valid);
 		ops.valid = replaced;
 		assert(c->owner->valid == valid);

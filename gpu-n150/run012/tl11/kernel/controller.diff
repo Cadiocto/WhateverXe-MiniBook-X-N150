@@ -1,5 +1,5 @@
 diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
-index 6e6c6f328a1d905419ab3620e8e2beb5890a7ca0..6f29d540434853ee3d0ee64cd17fc053f99c33a1 100644
+index 6e6c6f328a1d905419ab3620e8e2beb5890a7ca0..df6bc3c97a67d8f6c08fccfaec507183a398fc35 100644
 --- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
 +++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
 @@ -840,6 +840,18 @@ static int i915_driver_hw_remove(struct drm_i915_private *dev_priv)
@@ -7,13 +7,13 @@ index 6e6c6f328a1d905419ab3620e8e2beb5890a7ca0..6f29d540434853ee3d0ee64cd17fc053
   */
  #if defined(__illumos__) && defined(IMMU_NPE_RETIRE) && !defined(I915N_DISPLAY)
 +/* No callback may be substituted while the hardware probe sleeps. */
-+static bool i915n_private_same(struct drm_i915_private *i915)
++static bool i915n_private_same(struct drm_i915_private *i915, bool commit)
 +{
 +	struct i915n_check3 *c = &i915->i915n.check3;
 +	const struct i915n_check3_owner *o =
-+		lkpi_npe_probe_owner(&i915->drm, true, c->private_epoch);
++		lkpi_npe_probe_owner(&i915->drm, true, c->private_epoch, commit);
 +
-+	return o && o == c->offered && o->begin == c->installed.begin &&
++	return o && o->begin == c->installed.begin &&
 +	       o->valid == c->installed.valid && o->arm == c->installed.arm &&
 +	       o->verify == c->installed.verify && o->observe == c->installed.observe;
 +}
@@ -21,31 +21,44 @@ index 6e6c6f328a1d905419ab3620e8e2beb5890a7ca0..6f29d540434853ee3d0ee64cd17fc053
  /* A private NPE client is already registered by the Rust facade. There
   * are no public minors or sysfs kdev. No promotion or runtime suspend
   * during the single-owner session. */
-@@ -852,14 +864,21 @@ static int i915n_private_register(struct drm_i915_private *i915)
+@@ -847,19 +859,33 @@ static int i915n_private_register(struct drm_i915_private *i915)
+ {
+ 	struct i915n_check3 *c = &i915->i915n.check3;
+ 	u64 epoch;
+-	int ret = lkpi_npe_probe_epoch(&i915->drm, true, &epoch);
++	bool prepared = c->prepared;
++	int ret;
++
++	/* Registration consumes the offer on every exit. */
++	c->prepared = false;
++	ret = lkpi_npe_probe_epoch(&i915->drm, true, &epoch);
+
  	if (ret || epoch != c->private_epoch)
  		return ret < 0 ? ret : -EIO;
  	if (!epoch)
 -		return c->owner ? -EIO : 0;
 -	if (!c->owner || c->i915 != i915 || i915->params.enable_guc ||
-+		return c->owner || c->offered ? -EIO : 0;
-+	if (c->owner || c->i915 || !c->offered || i915->params.enable_guc ||
++		return c->owner || c->i915 || prepared ? -EIO : 0;
++	if (c->owner || c->i915 || !prepared || i915->params.enable_guc ||
  	    !i915->drm.registered || i915->drm.primary || i915->drm.render ||
  	    i915->i915n.phase != I915N_ACTIVE || !i915->i915n.irq_ready ||
  	    i915->i915n.gem_registered || i915->i915n.pm_enabled ||
  	    i915n_memory_closed(i915) || i915n_owner_status(i915, 0))
  		return -EIO;
  #ifdef DRM_ILLUMOS_HAS_GEM_REVOKE_MAPPINGS
-+	ret = i915n_check3_reserve(i915, c->offered);
++	ret = i915n_check3_reserve(i915, &c->installed);
 +	if (ret)
 +		return ret < 0 ? ret : -EIO;
-+	if (!i915n_private_same(i915) || c->i915 != i915 ||
-+	    c->owner != &c->installed || i915n_memory_closed(i915))
++	if (c->i915 || c->owner || i915n_memory_closed(i915) ||
++	    !i915n_private_same(i915, true))
 +		return -EIO;
-+	c->offered = NULL;
++	/* Publish only after the final generation and callback check. */
++	c->i915 = i915;
++	c->owner = &c->installed;
  	i915->i915n.revoke_mappings = drm_illumos_gem_revoke_mappings;
  	i915->i915n.gem_registered = true;
  	return 1;
-@@ -1319,10 +1338,11 @@ i915_driver_create(struct pci_dev *pdev, const struct pci_device_id *ent)
+@@ -1319,10 +1345,11 @@ i915_driver_create(struct pci_dev *pdev, const struct pci_device_id *ent)
  static int i915n_private_prepare(struct drm_i915_private *i915)
  {
  	struct i915n_check3 *c = &i915->i915n.check3;
@@ -54,44 +67,44 @@ index 6e6c6f328a1d905419ab3620e8e2beb5890a7ca0..6f29d540434853ee3d0ee64cd17fc053
  	int ret = lkpi_npe_probe_epoch(&i915->drm, false, &epoch);
 
 -	if (ret || c->private_epoch)
-+	if (ret || c->private_epoch || c->owner || c->i915 || c->offered)
++	if (ret || c->private_epoch || c->owner || c->i915 || c->prepared)
  		return ret < 0 ? ret : -EIO;
  	if (!epoch)
  		return 0;
-@@ -1330,6 +1350,14 @@ static int i915n_private_prepare(struct drm_i915_private *i915)
+@@ -1330,6 +1357,14 @@ static int i915n_private_prepare(struct drm_i915_private *i915)
  	    GRAPHICS_VER(i915) != 12 || !IS_ALDERLAKE_P(i915) ||
  	    (i915->params.enable_guc != -1 && i915->params.enable_guc != 0))
  		return -EOPNOTSUPP;
-+	o = lkpi_npe_probe_owner(&i915->drm, false, epoch);
++	o = lkpi_npe_probe_owner(&i915->drm, false, epoch, false);
 +	if (!o)
 +		return -EOPNOTSUPP;
 +	c->installed = *o;
 +	if (!c->installed.begin || !c->installed.valid || !c->installed.arm ||
 +	    !c->installed.verify || !c->installed.observe)
 +		return -EINVAL;
-+	c->offered = o;
++	c->prepared = true;
  	i915->params.enable_guc = 0;
  	atomic_set(&i915->i915n.private_objects, 0);
  	spin_lock_init(&i915->i915n.defer_lock);
 diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.h b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.h
-index 688375311a41f18f5445e04886abeaad22729123..793f45300758ea89df285f48d2a3dcf9ec7cdb77 100644
+index 688375311a41f18f5445e04886abeaad22729123..36f385da3ceb35df56d8026f426cffc6002a9fa4 100644
 --- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.h
 +++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.h
 @@ -51,6 +51,9 @@ struct i915n_check3 {
  	struct i915_gem_context *bound_ctx;
  	struct drm_file *bound_file;
  	const struct i915n_check3_owner *bound_owner;
-+	/* offered is borrowed in probe only. Use the private snapshot thereafter. */
-+	const struct i915n_check3_owner *offered;
++	/* No borrowed callback table survives in the driver. */
++	bool prepared;
 +	struct i915n_check3_owner installed;
  	u64 iova, store, batch_bytes, fence_ctx, fence_seq;
  	struct i915n_check3_span pinned[I915N_CHECK3_MAX_OBJECTS];
  	struct drm_i915_gem_object *objects[I915N_CHECK3_MAX_OBJECTS];
 diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.inc b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.inc
-index 4e3eb750f0b4b4639950c4d9cee81b3845f29502..72cb67b4a78f35f1cc8431773b662a94aaf79613 100644
+index 42f7090ce03d7782036d87a8aaa3538f345aeeb0..43301f33da33b6e55ad48365762a1231180a6876 100644
 --- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.inc
 +++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.inc
-@@ -10,20 +10,25 @@
+@@ -10,20 +10,23 @@
  int i915n_check3_reserve(struct drm_i915_private *i915,
  			const struct i915n_check3_owner *o)
  {
@@ -102,26 +115,25 @@ index 4e3eb750f0b4b4639950c4d9cee81b3845f29502..72cb67b4a78f35f1cc8431773b662a94
  	struct i915n_check3 *c = &i915->i915n.check3;
 
 -	if (!c->private_epoch || !o || !o->begin || !o->valid || !o->arm || !o->verify ||
-+	if (!c->private_epoch || !o || o != c->offered || c->owner || c->i915 ||
-+	    !i915n_private_same(i915) || !o->begin || !o->valid || !o->arm || !o->verify ||
++	if (!c->private_epoch || !o || o != &c->installed || c->prepared || c->owner || c->i915 ||
++	    !i915n_private_same(i915, false) || !o->begin || !o->valid || !o->arm || !o->verify ||
  	    !o->observe || d->vendor != 0x8086 ||
  	    d->device != 0x46d4 || d->subsystem_vendor != 0x1e50 ||
  	    d->subsystem_device != 0x8039 || d->revision || !d->bus ||
  	    pci_dev_id(d) != 0x10 || i915->i915n.phase != I915N_ACTIVE ||
  	    i915->i915n.gem_registered || !lkpi_pci_busmaster_owned(d) ||
 -	    i915n_memory_closed(i915) || c->owner)
-+	    i915n_memory_closed(i915) || !i915n_private_same(i915))
++	    i915n_memory_closed(i915) || !i915n_private_same(i915, false))
  		return -EPERM;
- 	c->i915 = i915;
+-	c->i915 = i915;
 -	c->owner = o;
-+	c->owner = &c->installed;
  	return 0;
 +#endif
  }
 
  #include "i915n_binding.inc"
 diff --git a/usr/src/uts/common/io/linuxkpi/include/linux/pci.h b/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
-index b91542ef92620229546f478c664fa71ae0dc0cd5..53a89d4b4d31206237969294a7d28811a874091b 100644
+index b91542ef92620229546f478c664fa71ae0dc0cd5..2d19c4b88d88ca54f35932620c9ebdea7f25943c 100644
 --- a/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
 +++ b/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
 @@ -270,6 +270,9 @@ extern int lkpi_npe_gem_current(struct drm_device *, struct drm_gem_object **,
@@ -130,7 +142,7 @@ index b91542ef92620229546f478c664fa71ae0dc0cd5..53a89d4b4d31206237969294a7d28811
  extern int lkpi_npe_probe_epoch(struct drm_device *, bool, uint64_t *);
 +struct i915n_check3_owner;
 +extern const struct i915n_check3_owner *lkpi_npe_probe_owner(
-+    struct drm_device *, bool, uint64_t);
++    struct drm_device *, bool, uint64_t, bool);
  extern bool lkpi_npe_unbinding(struct drm_device *, uint64_t);
  extern int lkpi_npe_cutoff(struct drm_device *, uint64_t);
  extern void lkpi_npe_remove_result(struct drm_device *, int);
@@ -144,10 +156,10 @@ index b91542ef92620229546f478c664fa71ae0dc0cd5..53a89d4b4d31206237969294a7d28811
  struct drm_device;
  struct dma_resv;
 diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
-index 42e8b279f6ea4e5e49705b8c46312f7e8323f45d..8fb5f88b42facb9b40faea8563fbba9b0e1a6dba 100644
+index 42e8b279f6ea4e5e49705b8c46312f7e8323f45d..7a079359278ab10ed433fd92d5b25b4395e0711b 100644
 --- a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
 +++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
-@@ -2531,6 +2531,11 @@ struct lkpi_npe_stage {
+@@ -2531,6 +2531,12 @@ struct lkpi_npe_stage {
  	major_t major;
  	void *console;
  	struct drm_device *drm;
@@ -155,11 +167,12 @@ index 42e8b279f6ea4e5e49705b8c46312f7e8323f45d..8fb5f88b42facb9b40faea8563fbba9b
 +	const struct i915n_check3_owner *check3;
 +	const void *check3_console;
 +	uint64_t check3_epoch;
-+	bool check3_seen, check3_claimed;
++	const struct i915n_check3_owner *check3_seen;
++	bool check3_validated, check3_claimed;
  	uint32_t submit_gate;
  	bool visited, removing, reported;
  	int remove_error;
-@@ -3130,6 +3135,31 @@ lkpi_npe_probe_epoch(struct drm_device *drm, bool claimed, uint64_t *epoch)
+@@ -3130,6 +3136,37 @@ lkpi_npe_probe_epoch(struct drm_device *drm, bool claimed, uint64_t *epoch)
  	return (0);
  }
 
@@ -167,7 +180,8 @@ index 42e8b279f6ea4e5e49705b8c46312f7e8323f45d..8fb5f88b42facb9b40faea8563fbba9b
 + * reserved probe thread. A successful lookup is never a hardware receipt.
 + * No table is exposed to userland or the later private GEM visitor. */
 +const struct i915n_check3_owner *
-+lkpi_npe_probe_owner(struct drm_device *drm, bool claimed, uint64_t epoch)
++lkpi_npe_probe_owner(struct drm_device *drm, bool claimed, uint64_t epoch,
++    bool commit)
 +{
 +	struct lkpi_npe_stage *s;
 +	uint64_t current_epoch;
@@ -179,19 +193,24 @@ index 42e8b279f6ea4e5e49705b8c46312f7e8323f45d..8fb5f88b42facb9b40faea8563fbba9b
 +	if (!s || !s->check3 || s->check3_epoch != epoch ||
 +	    !s->check3_console || s->check3_console != s->console ||
 +	    s->visited || s->removing || s->reported ||
-+	    (claimed && !s->check3_seen) || (!claimed && s->check3_claimed))
++	    s->check3_claimed || (commit && (!claimed || !s->check3_validated)) ||
++	    (claimed && s->check3_seen != s->check3) ||
++	    (!claimed && (s->check3_seen || s->check3_validated)))
 +		return (NULL);
-+	if (claimed)
++	/* Initial lookup and validation alone cannot activate the stage. */
++	if (!claimed)
++		s->check3_seen = s->check3;
++	else if (commit)
 +		s->check3_claimed = true;
 +	else
-+		s->check3_seen = true;
++		s->check3_validated = true;
 +	return (s->check3);
 +}
 +
  /* No hardware STOP outside the reserved remove callback. Recheck
   * after the driver's engine halt, before crossing the SEAL boundary. */
  static bool
-@@ -3508,9 +3538,10 @@ out:
+@@ -3508,9 +3545,10 @@ out:
   * a never-claimed data buffer. The console, wrapper, both driver modules
   * and any devres stay held on every path after callback reservation.
   */
@@ -205,7 +224,7 @@ index 42e8b279f6ea4e5e49705b8c46312f7e8323f45d..8fb5f88b42facb9b40faea8563fbba9b
  {
  	struct lkpi_pdev *lp;
  	struct pci_dev *d;
-@@ -3518,6 +3549,7 @@ lkpi_npe_probe(struct lkpi_npe_stage *s, dev_info_t *dip, uint32_t *words,
+@@ -3518,6 +3556,7 @@ lkpi_npe_probe(struct lkpi_npe_stage *s, dev_info_t *dip, uint32_t *words,
  	unsigned int state = LKPI_HELD;
  	int ret = EIO;
  	uint16_t command;
@@ -213,12 +232,12 @@ index 42e8b279f6ea4e5e49705b8c46312f7e8323f45d..8fb5f88b42facb9b40faea8563fbba9b
  	bool same;
 
  	if (!cleanup)
-@@ -3530,6 +3562,17 @@ lkpi_npe_probe(struct lkpi_npe_stage *s, dev_info_t *dip, uint32_t *words,
+@@ -3530,6 +3569,17 @@ lkpi_npe_probe(struct lkpi_npe_stage *s, dev_info_t *dip, uint32_t *words,
  	if (!lkpi_npe_preflight(s) || s->owner != lp->lp_grant ||
  	    s->gen != lp->lp_grant->generation || s->bus != 0x200000)
  		goto end;
 +	if (s->check3 || s->check3_epoch || s->check3_console || s->check3_seen ||
-+	    s->check3_claimed || s->visited || s->removing || s->reported ||
++	    s->check3_validated || s->check3_claimed || s->visited || s->removing || s->reported ||
 +	    __atomic_load_n(&s->submit_gate, __ATOMIC_ACQUIRE))
 +		goto end;
 +	if (ops && (console != s->console ||
@@ -231,7 +250,7 @@ index 42e8b279f6ea4e5e49705b8c46312f7e8323f45d..8fb5f88b42facb9b40faea8563fbba9b
  	id = lkpi_npe_reserve_probe(s);
  	if (!id) {
  		state = LKPI_DATA;
-@@ -3540,15 +3583,27 @@ lkpi_npe_probe(struct lkpi_npe_stage *s, dev_info_t *dip, uint32_t *words,
+@@ -3540,15 +3590,28 @@ lkpi_npe_probe(struct lkpi_npe_stage *s, dev_info_t *dip, uint32_t *words,
  	if (lkpi_npe_callback(s, lp) && !lp->lp_mutated && !lp->lp_claim_done &&
  	    !lp->lp_probe_started && !lp->lp_map_users && !lkpi_io_read(lp) &&
  	    !lkpi_pci_revoke_capability(lp)) {
@@ -255,14 +274,15 @@ index 42e8b279f6ea4e5e49705b8c46312f7e8323f45d..8fb5f88b42facb9b40faea8563fbba9b
  	if (same && !ret)
 -		same = lkpi_npe_claimant(lp) && lkpi_npe_bound(s, lp);
 +		same = lkpi_npe_claimant(lp) && lkpi_npe_bound(s, lp) &&
-+		    (!ops || (s->check3_seen && s->check3_claimed &&
-+		    !__atomic_load_n(&s->submit_gate, __ATOMIC_ACQUIRE)));
++		    (!ops || (s->check3_seen == ops && s->check3_validated &&
++		    s->check3_claimed && !__atomic_load_n(&s->submit_gate, __ATOMIC_ACQUIRE)));
 +	s->check3 = NULL;
++	s->check3_seen = NULL;
 +	s->check3_console = NULL;
  	mutex_enter(&lp->lp_cmd_lock);
  	lp->lp_probe_active = false;
  	if (same && ret && !lp->lp_mutated && !lp->lp_claim_done &&
-@@ -3578,6 +3633,32 @@ end:
+@@ -3578,6 +3641,32 @@ end:
  	return (ret);
  }
 

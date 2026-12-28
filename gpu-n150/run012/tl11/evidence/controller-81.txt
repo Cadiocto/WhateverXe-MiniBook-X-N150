@@ -1,0 +1,41 @@
+Host Linux x86_64. Objects and mock executions only. No driver loading or GPU execution.
+gcc-14 (Debian 14.2.0-19) 14.2.0
+A0 4a09de2cdd492ca6c5162f2742d4a4aa599b7125 -> 94e5a0a0f1025391c4472618874600f55892bc6e verified
+A1 73c772f1ecd2ce11f83e189a019b65c2c656e4f9 -> bccbc209dc7930d7bc4a69f5530c51aba0e7f268 verified
+gate 15556d2c473c5f14c04c66e71a2742301573b7be -> 7b2d6fe241bde941308ef2b6fa922129e6807490 verified
+ddi a11e5592f13e2ec7975a7a5e804fefe023836494 -> a11e5592f13e2ec7975a7a5e804fefe023836494 verified
+A0/A1 locks, paired DDI sources and modes verified 7f45a3755b73de535e0cd446d6ad98d9a01194dd3304e08f433a2ee212b27b10
+A0
+Private role: public control, 21 prepare and 38 register refusals, one owner snapshot, no replay. No device.
+    6c6c:	e8 00 00 00 00       	call   6c71 <i915_driver_probe+0x1721>	6c6d: R_X86_64_PLT32	i915n_check3_reserve-0x4
+A1
+Private role: public control, 21 prepare and 38 register refusals, one owner snapshot, no replay. No device.
+    6c6c:	e8 00 00 00 00       	call   6c71 <i915_driver_probe+0x1721>	6c6d: R_X86_64_PLT32	i915n_check3_reserve-0x4
+A0 paired linuxkpi 8420e145c78f9d442757d6fae91d9a63bd05bd28
+A0 paired headless b77985f7bdfa45be6615ef8e779aec9077668850
+A0 paired display b99de5b10f631c54f8060598528f2dec140ed17f
+A0 stock linuxkpi bc487366127bc6b31cae007bc04d7b07f65f66f5
+A0 stock headless bc9992b5c36ce1967e2a14297aec1686331fb681
+A0 stock display d4017b477cc29aa5b59f0167a0f1e316139a1817
+A1 paired linuxkpi 40f2315442d316566a75e7244cb5606099dffdc9
+A1 paired headless d8daf5b678cedd07941d381feca0d84b49629211
+A1 paired display fcfcbe892251a63b6e875a234e61e74a642dbfdc
+A1 stock linuxkpi 9d96919e4b41c0faa5b1ac0af18a322fcc8b6112
+A1 stock headless ae9ff0b1c1d1b825817bb600d5be9ab9dc4edeb1
+A1 stock display 9b63b9ccaa69ae420d006f6073931817b74d61fc
+PASS c893 vgatext RAM transfer: 35 refusals, 2 retained, 2250 PTE mutations
+npe and rootnex 6 imports and 6 missing-import controls
+A0 PCI + DMA partial link, 6 imports, 22 entries and 6 missing-import controls
+A1 PCI + DMA partial link, 6 imports, 22 entries and 6 missing-import controls
+Linux object groups only. Full Gate and target ELF require the native runner.
+A0 3b1261f936e97d7205b58382307b09d43dbe10bc
+PASS RAM vgatext -> NPE -> VT-d 39/48-bit -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes
+PASS RAM DDI wired pages: 39/48-bit, 19 failures including three changed translations, one terminal release on success
+PASS RAM LKPI CLAIM, private GEM visit, STOP and release: 11 cases with mock DRM and PCI
+PASS RAM held driver probe: 12 probe and 69 lifecycle cases including 2 real cancellations before BEGIN with mock driver and DRM
+A1 3b1261f936e97d7205b58382307b09d43dbe10bc
+PASS RAM vgatext -> NPE -> VT-d 39/48-bit -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes
+PASS RAM DDI wired pages: 39/48-bit, 19 failures including three changed translations, one terminal release on success
+PASS RAM LKPI CLAIM, private GEM visit, STOP and release: 11 cases with mock DRM and PCI
+PASS RAM held driver probe: 12 probe and 69 lifecycle cases including 2 real cancellations before BEGIN with mock driver and DRM
+9/9 object-dependency checks. KVM tests 9/10, AF_UNIX denied locally for the QMP exchange. Run that check in the native workflow.

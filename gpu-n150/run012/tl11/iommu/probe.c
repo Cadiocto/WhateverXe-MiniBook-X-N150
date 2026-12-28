@@ -1,8 +1,10 @@
 /*
  * RAM-only module loader and driver callback. The callback uses the
- * production admission service but does not execute i915 or Rust.
+ * production admission service but executes only the i915 cancellation path in cases 79 and 80.
  */
 static int fault, holds, releases, called, removed;
+enum { NO_BEGIN_ACTIVE = 79, NO_BEGIN_GEM = 80 };
+extern int cancel_without_begin(struct drm_device *);
 static uint64_t token;
 static struct dev_ops *installed_ops = (void*)&token;
 static struct pci_device_id ids[] = {
@@ -56,20 +58,26 @@ static int driver_probe(struct pci_dev *d, const struct pci_device_id *ent)
         pci_set_drvdata(d,&drm);
         CHECK_ACTIVE(!lkpi_npe_probe_epoch(&drm,false,&epoch) && epoch==stage.gen);
         CHECK_ACTIVE(lkpi_npe_probe_epoch(&drm,true,&epoch)<0 && !epoch);
-        CHECK_ACTIVE(!lkpi_npe_probe_owner(&drm,false,stage.gen+1));
-        CHECK_ACTIVE(!lkpi_npe_probe_owner(&drm,true,stage.gen));
-        CHECK_ACTIVE(lkpi_npe_probe_owner(&drm,false,stage.gen)==(fault==12 ? NULL : control));
+        CHECK_ACTIVE(!lkpi_npe_probe_owner(&drm,false,stage.gen+1,false));
+        CHECK_ACTIVE(!lkpi_npe_probe_owner(&drm,true,stage.gen,false));
+        CHECK_ACTIVE(lkpi_npe_probe_owner(&drm,false,stage.gen,false)==(fault==12 ? NULL : control));
         CHECK_ACTIVE(!lkpi_pci_busmaster_claim(d) && command==6);
-        CHECK_ACTIVE(!lkpi_npe_probe_owner(&drm,false,stage.gen));
-        CHECK_ACTIVE(!lkpi_npe_probe_owner(&drm,true,stage.gen+1));
-        CHECK_ACTIVE(lkpi_npe_probe_owner(&drm,true,stage.gen)==(fault==12 ? NULL : control));
-        if (fault>=73) {
+        CHECK_ACTIVE(!lkpi_npe_probe_owner(&drm,false,stage.gen,false));
+        CHECK_ACTIVE(!lkpi_npe_probe_owner(&drm,true,stage.gen+1,false));
+        CHECK_ACTIVE(!lkpi_npe_probe_owner(&drm,true,stage.gen,true));
+        CHECK_ACTIVE(lkpi_npe_probe_owner(&drm,true,stage.gen,false)==(fault==12 ? NULL : control));
+        CHECK_ACTIVE(!stage.check3_claimed);
+        if (fault!=76)
+            CHECK_ACTIVE(lkpi_npe_probe_owner(&drm,true,stage.gen,true)==(fault==12 ? NULL : control));
+        if (fault!=76)
+            CHECK_ACTIVE(!lkpi_npe_probe_owner(&drm,true,stage.gen,true));
+        if (fault>=73 && fault<NO_BEGIN_ACTIVE) {
             switch(fault) {
             case 73: stage.check3=NULL; break;
             case 74: stage.check3_epoch++; break;
             case 75: stage.check3_console=&token; break;
-            case 76: stage.check3_claimed=false; break;
-            case 77: stage.check3_seen=false; break;
+            case 76: CHECK_ACTIVE(stage.check3_validated && !stage.check3_claimed); break;
+            case 77: stage.check3_seen=NULL; break;
             case 78: stage.submit_gate=2; break;
             }
             return 0;
@@ -145,6 +153,14 @@ static void driver_remove(struct pci_dev *d)
     CHECK_ACTIVE(lkpi_npe_shutdown(&stage,stage.pending.dip,(void*)&token,3072)==EBUSY);
     int old_visits=visits;
     CHECK_ACTIVE(lkpi_npe_gem_visit(&stage,&drm,visit,&drm) && old_visits==visits);
+    if (fault==NO_BEGIN_ACTIVE || fault==NO_BEGIN_GEM) {
+        CHECK_ACTIVE(stage.removing && !lp.lp_idle_done && !lp.lp_drain_done);
+        CHECK_ACTIVE(stage.state==(fault==NO_BEGIN_GEM ? LKPI_GEM : LKPI_ACTIVE));
+        err=cancel_without_begin(&drm);
+        CHECK_ACTIVE(err==-EIO && stage.submit_gate==(fault==NO_BEGIN_GEM ? 3 : 2) && !lkpi_pci_io_closed(d));
+        lkpi_npe_remove_result(&drm,err);
+        return;
+    }
     if(fault==48) {
         err=lkpi_npe_cutoff(&drm,stage.gen+1);
         CHECK_ACTIVE(err==-EIO && !lkpi_pci_io_closed(d));
@@ -216,7 +232,7 @@ static int run_service(dev_info_t *dip, uint32_t *words)
     CHECK_ACTIVE(lkpi_npe_data_discard(&stage,words,3072) && stage.state==LKPI_ACTIVE);
     CHECK_ACTIVE(lkpi_npe_submit(&stage,(void*)&token,visit,&drm) && !visits);
     CHECK_ACTIVE(lkpi_npe_shutdown(&stage,dip,words,3071) && !removed);
-    if(fault!=13 && fault!=46 && fault!=47) {
+    if(fault!=13 && fault!=46 && fault!=47 && fault!=NO_BEGIN_ACTIVE) {
         current_gem(0);
         err=lkpi_npe_submit(&stage,dip,consume,&drm);
         current_gem(0);
@@ -260,6 +276,23 @@ static int run_service(dev_info_t *dip, uint32_t *words)
     CHECK_ACTIVE(holds==1 && !releases && !lp.lp_busy_thread && !lp.lp_cmd_thread);
     CHECK_ACTIVE(lkpi_npe_shutdown(&stage,dip,words,3072));
     CHECK_ACTIVE(removed==((fault==40 || fault==46) ? 2 : !(fault>=25 && fault<=27)));
+    if (fault==NO_BEGIN_ACTIVE || fault==NO_BEGIN_GEM) {
+        CHECK_ACTIVE(err==EIO && stage.state==LKPI_HELD && stage.reported &&
+            stage.remove_error==EIO && lp.lp_removed && removed==1);
+        CHECK_ACTIVE(lkpi_pci_io_closed(d) && stage.submit_gate==(fault==NO_BEGIN_GEM ? 3 : 2) &&
+            !lp.lp_idle_done && !lp.lp_drain_done && command==6);
+        CHECK_ACTIVE(lkpi_npe_submit(&stage,dip,visit,&drm)==EBUSY);
+        CHECK_ACTIVE(lkpi_npe_shutdown(&stage,dip,words,3072)==EBUSY);
+        CHECK_ACTIVE(lkpi_npe_data_discard(&stage,words,3072));
+        CHECK_ACTIVE(lkpi_npe_gem_collect(&stage,&drm,words,3072));
+        CHECK_ACTIVE(stage.state==LKPI_HELD && stage.bus==0x200000 &&
+            pci_get_drvdata(d)==&drm && holds==1 && !releases && removed==1);
+        CHECK_ACTIVE(initialized==(fault==NO_BEGIN_GEM) && visits==initialized &&
+            !puts_called && !finished && !done && !locked);
+        if (initialized)
+            CHECK_ACTIVE(stage.gem.resv==&stage.gem._resv && kref_read(&stage.gem.refcount)==1);
+        return -1;
+    }
     if(fault>=56) {
         CHECK_ACTIVE(err==EIO && stage.state==LKPI_HELD && !done &&
             lkpi_pci_io_closed(d) && puts_called==(fault>=67) &&
@@ -286,7 +319,7 @@ int run_probe(uint32_t *words, int which)
     fault=which;
     holds=releases=called=removed=0;
     initialized=puts_called=done=finished=locked=visits=0;
-    fails=which==14 ? 2 : which==15 ? 3 : which==16 ? 1 :
+    fails=which>=NO_BEGIN_ACTIVE ? 0 : which==14 ? 2 : which==15 ? 3 : which==16 ? 1 :
         which>=56 ? which-40 : which>=50 ? which-38 : which==49 ? 11 : which==17 ? 7 : which==21 ? 8 : which==28 ? 4 : 0;
     lkpi_dma_ready=true;
     INIT_LIST_HEAD(&lkpi_dma_leases);
@@ -320,10 +353,10 @@ int run_probe(uint32_t *words, int which)
         CHECK_ACTIVE(lkpi_npe_probe_check3(&stage,stage.pending.dip,&token,control,words,3072,&cleanup)==EPERM);
         CHECK_ACTIVE(!holds && !called && stage.state==LKPI_DATA && cleanup==EBUSY);
         ret=lkpi_npe_probe_check3(&stage,stage.pending.dip,original,control,words,3072,&cleanup);
-        CHECK_ACTIVE(!stage.check3 && !stage.check3_console);
-        CHECK_ACTIVE(!lkpi_npe_probe_owner(&drm,true,stage.gen));
+        CHECK_ACTIVE(!stage.check3 && !stage.check3_seen && !stage.check3_console);
+        CHECK_ACTIVE(!lkpi_npe_probe_owner(&drm,true,stage.gen,false));
         CHECK_ACTIVE(lkpi_npe_probe_check3(&stage,stage.pending.dip,original,control,words,3072,&cleanup));
-        if (fault>=73) {
+        if (fault>=73 && fault<NO_BEGIN_ACTIVE) {
             CHECK_ACTIVE(ret==EIO && stage.state==LKPI_HELD && holds==1 &&
                 !releases && lkpi_pci_io_closed(d) && !lp.lp_busy_thread && !lp.lp_cmd_thread);
             return -1;
