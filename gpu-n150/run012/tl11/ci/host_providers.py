@@ -34,7 +34,7 @@ def test(d,console):
                 except ValueError:
                     continue
                 raise RuntimeError('missing console import accepted '+name)
-            print('vgatext 5 imports and 5 missing-import controls')
+            print('vgatext imports and missing-import controls',len(l.CONSOLE)+1)
         for owner,names in l.OWNERS.items():
             if owner=='vgatext' and console is None:
                 print('Console object not supplied for partial link. Native profile always verifies it.')

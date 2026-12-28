@@ -1,0 +1,311 @@
+--- a/usr/src/uts/intel/io/vgatext/vgatext.c
++++ b/usr/src/uts/intel/io/vgatext/vgatext.c
+@@ -807 +807,308 @@
+ }
++
++#ifdef NPE_VGATEXT_OWNER
++/*
++ * Private amd64 interface to i915n_check3.h. Keep the Linux headers
++ * out of the console. owner/abi.py checks the two layouts.
++ */
++struct drm_file;
++struct i915_gem_context;
++struct dma_resv;
++struct drm_i915_gem_object;
++struct i915_request;
++struct i915_vma;
++struct i915n_check3_span;
++struct i915n_check3_proof;
++struct n150_c3_binding;
++struct n150_c3_engine;
++struct n150_c3_grant {
++	uint64_t owner, generation, context, domain, console, device;
++	uint32_t segment, bdf, vendor, product, subvendor, subproduct, revision, flags;
++};
++struct i915n_check3_owner {
++	int (*begin)(struct drm_file *, struct i915_gem_context *, const uint32_t *,
++		     struct n150_c3_grant *);
++	_Bool (*valid)(struct drm_file *, const struct n150_c3_grant *);
++	int (*arm)(struct drm_i915_gem_object *, struct n150_c3_binding *);
++	int (*verify)(struct i915_request *, struct i915_vma *, uint32_t, uint64_t,
++		      struct i915_vma *, const struct i915n_check3_span *,
++		      uint32_t, struct i915n_check3_proof *);
++	int (*observe)(struct i915_request *, struct drm_i915_gem_object *,
++		       struct n150_c3_engine *);
++};
++typedef int (*vgt_visit_t)(void *, struct dma_resv *, uint64_t, size_t);
++extern int lkpi_npe_data_alloc(struct lkpi_npe_stage *, uint32_t *, size_t);
++extern int lkpi_npe_data_discard(struct lkpi_npe_stage *, uint32_t *, size_t);
++extern int lkpi_npe_probe_check3(struct lkpi_npe_stage *, dev_info_t *,
++    const void *, const struct i915n_check3_owner *, uint32_t *, size_t, int *);
++extern int lkpi_npe_submit(struct lkpi_npe_stage *, dev_info_t *,
++    vgt_visit_t, void *);
++extern int lkpi_npe_shutdown(struct lkpi_npe_stage *, dev_info_t *,
++    uint32_t *, size_t);
++extern int lkpi_npe_receipt_v1(struct lkpi_npe_stage *, const void *,
++    unsigned, uint64_t, void *, size_t);
++
++struct vgt_check3_result {
++	uint64_t generation;
++	int operation, cleanup, receipt;
++	boolean_t expired;
++	struct lkpi_npe_stage *stage;
++	const void *console;
++};
++
++/* The console is frozen exactly once for 00:02.0. No second user of
++ * this slot, even if an old callback survives failed teardown. Only
++ * boot-pinned platform functions are retained; no fd, task or client. */
++static struct {
++	volatile uint_t taken, live, expired;
++	hrtime_t deadline;
++	dev_info_t *dip;
++	const void *domain;
++	uint_t did;
++	uint64_t epoch;
++	struct i915n_check3_owner provider;
++} vgt_owner;
++
++/* Callout context: close admission only. No driver locks or removal. */
++static void
++vgt_expire(void *unused)
++{
++	(void) unused;
++	__atomic_store_n(&vgt_owner.expired, 1, __ATOMIC_RELEASE);
++}
++
++static boolean_t
++vgt_late(void)
++{
++	hrtime_t now = gethrtime();
++
++	if (now < 0 || now >= vgt_owner.deadline)
++		vgt_expire(NULL);
++	return (__atomic_load_n(&vgt_owner.expired, __ATOMIC_ACQUIRE) != 0);
++}
++
++/* Only read the immutable, pinned identity from callbacks. Retirement
++ * stamps are checked by the serialized owner after LinuxKPI returns. */
++static boolean_t
++vgt_epoch(void)
++{
++	dev_info_t *dip = vgt_owner.dip;
++	const npe_retire_t *r = &DEVI(dip)->devi_npe_audit.na_retire;
++
++	return (vgt_owner.epoch && r->nr_gen == vgt_owner.epoch &&
++	    r->nr_grant == &r->nr_token && r->nr_token.dip == dip &&
++	    r->nr_token.generation == vgt_owner.epoch &&
++	    vgt_owner.domain && r->nr_domain == vgt_owner.domain &&
++	    vgt_owner.did && r->nr_did == vgt_owner.did &&
++	    !i_ddi_npe_quarantined(dip));
++}
++
++static boolean_t
++vgt_live(void)
++{
++	return (__atomic_load_n(&vgt_owner.live, __ATOMIC_ACQUIRE) &&
++	    vgt_epoch() && !vgt_late());
++}
++
++static int
++vgt_begin(struct drm_file *f, struct i915_gem_context *ctx,
++    const uint32_t *id, struct n150_c3_grant *g)
++{
++	int error;
++
++	if (!vgt_live() || !g)
++		return (-EPERM);
++	error = vgt_owner.provider.begin(f, ctx, id, g);
++	/* A grant may already exist. Let dispatch retain its identity and
++	 * force STOP on the invalid grant, as in check3_begin(). */
++	if (!error && (!vgt_live() || g->generation != vgt_owner.epoch))
++		g->flags = 0;
++	return (error);
++}
++
++static _Bool
++vgt_valid(struct drm_file *f, const struct n150_c3_grant *g)
++{
++	return (vgt_live() && g && g->generation == vgt_owner.epoch &&
++	    vgt_owner.provider.valid(f, g) && vgt_live());
++}
++
++static int
++vgt_arm(struct drm_i915_gem_object *obj, struct n150_c3_binding *b)
++{
++	int error;
++
++	if (!vgt_live())
++		return (-EPERM);
++	error = vgt_owner.provider.arm(obj, b);
++	return (error || vgt_live() ? error : -EPERM);
++}
++
++static int
++vgt_verify(struct i915_request *rq, struct i915_vma *batch, uint32_t start,
++    uint64_t size, struct i915_vma *dst, const struct i915n_check3_span *spans,
++    uint32_t count, struct i915n_check3_proof *proof)
++{
++	int error;
++
++	if (!vgt_live())
++		return (-EPERM);
++	error = vgt_owner.provider.verify(rq, batch, start, size, dst, spans,
++	    count, proof);
++	return (error || vgt_live() ? error : -EPERM);
++}
++
++static int
++vgt_observe_job(struct i915_request *rq, struct drm_i915_gem_object *obj,
++    struct n150_c3_engine *engine)
++{
++	int error;
++
++	if (!vgt_live())
++		return (-EPERM);
++	error = vgt_owner.provider.observe(rq, obj, engine);
++	return (error || vgt_live() ? error : -EPERM);
++}
++
++static const struct i915n_check3_owner vgt_callbacks = {
++	vgt_begin, vgt_valid, vgt_arm, vgt_verify, vgt_observe_job
++};
++
++struct vgt_job {
++	vgt_visit_t visit;
++	void *arg;
++};
++
++static int
++vgt_visit(void *arg, struct dma_resv *resv, uint64_t bus, size_t size)
++{
++	struct vgt_job *j = arg;
++	int error;
++
++	if (!vgt_live())
++		return (EIO);
++	error = j->visit(j->arg, resv, bus, size);
++	return (error || vgt_live() ? error : EIO);
++}
++
++/*
++ * Called only by the boot platform's trusted service thread, separately
++ * from the file owner. Panel, observer and provider code must be held
++ * through reboot. The synchronous visitor must be bounded by deadline
++ * even on client loss. It must not wait for remove or a STOP receipt.
++ * The service owns the 3072 words through return and supplies the unique
++ * non-reused serial of this opening. No attach, ioctl or user path enters
++ * this function. Success only reports the lifecycle; interpreting the
++ * words and delivering the receipt are separate.
++ */
++int
++vgatext_npe_check3(dev_info_t *dip, npe_panel_t *p, uint_t pipe,
++    const struct i915n_check3_owner *ops, vgt_visit_t visit, void *arg,
++    uint32_t *words, size_t count, uint64_t serial, hrtime_t deadline,
++    struct vgt_check3_result *out)
++{
++	struct vgt_job job = { visit, arg };
++	struct lkpi_npe_stage *stage = NULL;
++	struct vgatext_softc *s;
++	const npe_retire_t *r;
++	timeout_id_t timer;
++	clock_t ticks;
++	hrtime_t now = gethrtime();
++	int error, cleanup = EBUSY, receipt = EBUSY, status;
++	boolean_t opened = B_FALSE;
++
++	if (!out)
++		return (EINVAL);
++	*out = (struct vgt_check3_result){ 0, EINVAL, EBUSY, EBUSY, B_FALSE,
++	    NULL, NULL };
++	if (!dip || !p || !ops || !ops->begin || !ops->valid || !ops->arm ||
++	    !ops->verify || !ops->observe || !visit || !words || count != 3072 ||
++	    !serial || now < 0 || deadline <= now || servicing_interrupt())
++		return (EINVAL);
++	if (atomic_cas_uint(&vgt_owner.taken, 0, 1) != 0)
++		return (out->operation = EBUSY);
++	vgt_owner.deadline = deadline;
++	vgt_owner.provider = *ops;
++	ticks = drv_usectohz((deadline - now) / 1000);
++	timer = timeout(vgt_expire, NULL, ticks > 0 ? ticks : 1);
++	if (!timer)
++		return (out->operation = EIO);
++	error = vgt_late() ? ETIMEDOUT :
++	    vgatext_npe_transfer(dip, p, pipe, &stage);
++	if (error)
++		goto done;
++	s = getsoftc(ddi_get_instance(dip));
++	r = &DEVI(dip)->devi_npe_audit.na_retire;
++	vgt_owner.dip = dip;
++	vgt_owner.epoch = out->generation = r->nr_gen;
++	vgt_owner.domain = r->nr_domain;
++	vgt_owner.did = r->nr_did;
++	error = EIO;
++	if (!s || s != ddi_get_driver_private(dip) || !stage ||
++	    stage != s->npe_stage || s->npe_panel != p ||
++	    s->npe_busy != VGT_FROZEN || !vgt_epoch() || vgt_late())
++		goto done;
++	if ((error = lkpi_npe_data_alloc(stage, words, count)) != 0)
++		goto done;
++	if (vgt_epoch() && !vgt_late())
++		error = lkpi_npe_probe_check3(stage, dip, s, &vgt_callbacks,
++		    words, count, &cleanup);
++	else
++		error = EIO;
++	if (error) {
++		/* Only a never-claimed DATA stage can discard. A HELD stage
++		 * refuses the call without touching any resource. */
++		if (cleanup == EBUSY && vgt_epoch() &&
++		    !lkpi_npe_data_discard(stage, words, count))
++			cleanup = 0;
++		goto done;
++	}
++	error = EIO;
++	if (vgt_epoch() && !vgt_late()) {
++		out->stage = stage;
++		out->console = s;
++		receipt = lkpi_npe_receipt_v1(stage, s, 1, serial, NULL, 0);
++		opened = receipt == 0;
++		error = receipt;
++	}
++	if (opened) {
++		__atomic_store_n(&vgt_owner.live, 1, __ATOMIC_RELEASE);
++		error = vgt_live() ?
++		    lkpi_npe_submit(stage, dip, vgt_visit, &job) : EIO;
++		__atomic_store_n(&vgt_owner.live, 0, __ATOMIC_RELEASE);
++	}
++	/* LinuxKPI rechecks the reservation and generation. Always request
++	 * shutdown after successful probe, including lost client or expiry. */
++	for (;;) {
++		cleanup = lkpi_npe_shutdown(stage, dip, words, count);
++		if (cleanup != EBUSY || !vgt_epoch() || vgt_late())
++			break;
++		delay(1);
++		if (vgt_late())
++			break;
++	}
++done:
++	(void) untimeout(timer);
++	if (opened && !cleanup && (!vgt_epoch() || r->nr_stage != 5 || r->nr_thread ||
++	    r->nr_buffer || r->nr_buffer_gen != vgt_owner.epoch ||
++	    r->nr_idle_gen != vgt_owner.epoch || !r->nr_idle_serial ||
++	    r->nr_qi_gen != vgt_owner.epoch ||
++	    r->nr_drain_gen != vgt_owner.epoch || !r->nr_drain_serial))
++		cleanup = EIO;
++	out->operation = error;
++	out->cleanup = cleanup;
++	out->expired = vgt_late();
++	status = out->expired ? ETIMEDOUT : cleanup;
++	if (opened && cleanup != EBUSY) {
++		if (status < 0 || !vgt_epoch())
++			status = EIO;
++		receipt = lkpi_npe_receipt_v1(stage, s, 2, serial,
++		    &status, sizeof (status));
++	} else if (opened) {
++		receipt = EBUSY;
++	}
++	out->receipt = receipt;
++	return (out->expired ? ETIMEDOUT : error ? error :
++	    status ? status : receipt);
++}
++#endif

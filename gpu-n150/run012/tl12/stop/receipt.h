@@ -133,8 +133,9 @@ n150_take(struct n150_channel *q, uint64_t serial, uint64_t gen,
 {
     if (!io || !n150_peer(q, serial, gen))
         return EPERM;
-    if (n150_phase(q) != N150_READY)
-        return EAGAIN;
+    unsigned phase = n150_phase(q);
+    if (phase != N150_READY)
+        return phase >= N150_TAKEN ? EPERM : EAGAIN;
     const struct n150_c3_stop zero = {0};
     if (memcmp(&io->frame, &q->reply.frame,
         __builtin_offsetof(struct n150_check3_frame, stop)) ||

@@ -29,6 +29,8 @@ for a in A0 A1; do
     sed -n '/^bool i915n_release_blocked(/,/^}/p' "$src/i915_driver.c" > "$out/$a/end-stop.h"
     sed -n '/^static int check3_begin(/,/^}/p; /^static int check3_stop(/,/^}/p; /^static int check3_collect(/,/^}/p' \
         "$src/i915n_check3.inc" >> "$out/$a/end-stop.h"
+    sed -n '/^static void i915n_snapshot_stop(/,/^}/p' "$src/i915_driver.c" >> "$out/$a/end-stop.h"
+    cp "$v/../../tl12/stop/receipt.h" "$v/../../tl12/stop/receive.h" "$out/$a/"
     cp "$v/end-remove.c" "$v/end-remove.h" "$out/$a/"
     cp "$src/check3_session.h" "$src/check3_abi.h" "$v/no-begin.c" "$out/$a/"
 done

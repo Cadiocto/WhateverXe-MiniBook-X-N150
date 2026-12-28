@@ -12,6 +12,14 @@
 #error isolated CPU fixture only
 #endif
 
+#include "../../tl12/stop/client.h"
+static struct n150_channel channel;
+static int take(void *endpoint, struct n150_receipt *io)
+{
+    assert(endpoint == &channel);
+    return n150_take(endpoint, 41, 12, io);
+}
+
 static const struct first_id id = {{31, 33, 37, 39}};
 static unsigned calls[6], stops;
 static int fd, marker;
@@ -124,6 +132,7 @@ int main(int argc, char **argv)
     test = argv[1];
     fd = open("/dev/null", O_RDWR);
     assert(fd >= 0);
+    if (IS("busy")) assert(!n150_open(&channel, 41, 12));
     if (IS("copyout")) {
         struct first_result result;
         assert(first_check(&result) == FIRST_OWNER && result.provider_error == EFAULT);
@@ -191,6 +200,17 @@ end:
             assert(ret == EBUSY && s.live && s.failed && s.cleanup == -EBUSY);
             assert(!n150_check3_close(&s, &ops, &marker) && stops == 2);
             assert(s.cleanup == -EBUSY);
+            struct n150_receipt r;
+            assert(!n150_snapshot(&channel, 12, &s.last, s.primary, s.cleanup, 0));
+            assert(first_npe_receive(&id, take, &channel, &r) == EAGAIN);
+            assert(!n150_finish(&channel, 41, 12, 0));
+            assert(first_npe_receive(&wrong, take, &channel, &r) == EPERM);
+            assert(!first_npe_receive(&id, take, &channel, &r));
+            assert(r.frame.op == N150_C3_RETIRED && r.frame.job.fence == 776);
+            assert(r.first_cleanup == EBUSY && !r.primary && !r.stop_error &&
+                !r.release_error && n150_stop_valid(&r.frame, 12));
+            assert(first_npe_receive(&id, take, &channel, &r) == EPERM);
+            assert(calls[N150_C3_END] == 1 && stops == 2);
         } else if (IS("drain") || IS("swap")) {
             assert(ret == (IS("drain") ? EIO : EPROTO));
         } else {

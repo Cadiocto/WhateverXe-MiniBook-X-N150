@@ -14,7 +14,7 @@ rootnex=lkpi[:3]+[lkpi[4],lkpi[5],'i_ddi_npe_offer_v1','i_ddi_npe_isolate_v1',
 genunix=drm+[lkpi[3],'i_ddi_npe_retire_pin_locked','i_ddi_npe_detach_held']
 private=['lkpi_npe_dormant','lkpi_npe_prepare','lkpi_npe_accept','lkpi_npe_cancel',
     'lkpi_npe_drain_command','lkpi_npe_data_alloc','lkpi_npe_data_discard','lkpi_npe_gem_current','lkpi_npe_gem_visit','lkpi_npe_gem_collect',
-    'lkpi_npe_bind','lkpi_npe_unbind','lkpi_npe_probe','lkpi_npe_probe_check3','lkpi_npe_probe_owner','lkpi_npe_submit','lkpi_npe_shutdown','lkpi_npe_quiesce','lkpi_npe_probe_epoch','lkpi_npe_unbinding','lkpi_npe_cutoff','lkpi_npe_remove_result']
+    'lkpi_npe_bind','lkpi_npe_unbind','lkpi_npe_probe','lkpi_npe_probe_check3','lkpi_npe_probe_owner','lkpi_npe_submit','lkpi_npe_shutdown','lkpi_npe_quiesce','lkpi_npe_probe_epoch','lkpi_npe_unbinding','lkpi_npe_cutoff','lkpi_npe_remove_result','lkpi_npe_receipt_v1','lkpi_npe_snapshot_v1']
 loader=['mod_hold_dev_by_major','mod_rele_dev_by_major']
 def digest(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
@@ -41,6 +41,8 @@ def stage_console(source,dst,overlay):
         before=git(tmp,'write-tree')
         patch=v/'iommu/console.diff'
         git(tmp,'apply','--index','--whitespace=error-all',patch)
+        owner=v.parent/'tl12/owner/owner.diff'
+        git(tmp,'apply','--index','--whitespace=error-all',owner)
         # gfxp_fb.h imports sys/framebuffer.h from the i86pc include root.
         # Keep the extra path in the private console only.
         makefile=(tmp/'usr/src/uts/intel/vgatext/Makefile').read_text().splitlines()
@@ -49,6 +51,7 @@ def stage_console(source,dst,overlay):
                 'private vgatext framebuffer headers')
         require(set(git(tmp,'diff','--cached','--name-only',before).splitlines())==set(CONSOLE),
                 'console paths')
+        git(tmp,'apply','--cached','-R',owner)
         git(tmp,'apply','--cached','-R',patch)
         require(git(tmp,'write-tree')==before,'console reverse')
         for path,sha in CONSOLE.items():
@@ -72,7 +75,7 @@ def prepare(base,out,profile,source=None):
         'rootnex':rootnex if special else [],
         'iommulib':['iommulib_npe_pin','iommulib_npe_unpin'] if special else [],
         'i915n':['i915n_check3_reserve','i915n_check3_cancel'] if special else [],
-        'vgatext':['vgatext_npe_transfer'] if special else [],
+        'vgatext':['vgatext_npe_transfer','vgatext_npe_check3'] if special else [],
         'npe':['npe_display_transfer','npe_display_isolate'] if special else []}
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         dst=Path(tmp)/'payload'

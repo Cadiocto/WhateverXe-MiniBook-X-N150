@@ -555,6 +555,8 @@ def module_abi(profile, tables, src):
     entries = set(src['lkpi_exports']) if paired else set()
     require(('lkpi_npe_probe_check3' in entries)==('lkpi_npe_probe_owner' in entries),
             'incomplete CHECK-3 controller ABI')
+    require(('lkpi_npe_receipt_v1' in entries)==('lkpi_npe_snapshot_v1' in entries),
+            'incomplete terminal ABI')
     gem = {'drm_illumos_gem_private_ready','drm_illumos_gem_private_finish'}
     init = {'drm_illumos_gem_private_init'}
     register = {'drm_illumos_npe_register'} if src['data_v1'] else set()
@@ -580,7 +582,7 @@ def module_abi(profile, tables, src):
         if src['view_v1']:
             imports['linuxkpi'].add(VIEW)
         imports['headless'] |= entries & {'lkpi_npe_'+op for op in (
-            'bind','unbind','gem_current','quiesce','probe_epoch','probe_owner','unbinding','cutoff','remove_result')}
+            'bind','unbind','gem_current','quiesce','probe_epoch','probe_owner','unbinding','cutoff','remove_result','snapshot_v1')}
     prefixes = PRIVATE+('drm_illumos_gem_private_','drm_illumos_npe_','lkpi_drm_private_')
     for name in MODULES:
         t = tables[name]
@@ -627,6 +629,10 @@ def resolve(profile, tables, linkage, owners, src, resolution=None):
     """
     require(tables.keys() == NEEDED.keys(), 'dependency inventory')
     view_v1 = src['view_v1']
+    owner_abi = 'lkpi_npe_receipt_v1' in src.get('lkpi_exports', ())
+    console = CONSOLE | {'npe_display_isolate'}
+    if owner_abi:
+        console |= {'lkpi_npe_'+s for s in ('data_alloc', 'data_discard', 'probe_check3', 'receipt_v1', 'shutdown', 'submit')}
     paired = profile == 'paired'
     edges, gaps, rows = {}, {}, {}
     for name,t in tables.items():
@@ -662,7 +668,7 @@ def resolve(profile, tables, linkage, owners, src, resolution=None):
                 if s.startswith('gfxp_fb_'):
                     require(found[s] == ['gfx_private'], 'framebuffer provider '+s)
             private = {s for s in found if s.startswith(PRIVATE)}
-            require(private == (CONSOLE | {'npe_display_isolate'} if paired else set()),
+            require(private == (console if paired else set()),
                     'console private imports')
         elif missing:
             gaps[name] = missing
@@ -683,6 +689,8 @@ def resolve(profile, tables, linkage, owners, src, resolution=None):
         'vgatext':{'vgatext_npe_transfer'},
         'iommulib':{'iommulib_npe_pin','iommulib_npe_unpin'},
     }
+    if owner_abi:
+        plan['vgatext'].add('vgatext_npe_check3')
     require(type(view_v1) is bool and
             owners==({s:m for m,names in plan.items() for s in names} if paired else {}),
             'source nexus provider plan')

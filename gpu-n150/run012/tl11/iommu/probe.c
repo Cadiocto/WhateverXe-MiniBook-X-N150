@@ -246,6 +246,8 @@ static int run_service(dev_info_t *dip, uint32_t *words)
     struct pci_dev *d=&lp.lp_pdev;
     int err;
     CHECK_ACTIVE(stage.state==LKPI_ACTIVE && command==6 && holds==1);
+    if (fault>=END_REMOVE)
+        CHECK_ACTIVE(!lkpi_npe_receipt_v1(&stage,stage.console,N150_OPEN,41,NULL,0));
     CHECK_ACTIVE(lkpi_npe_probe(&stage,dip,words,3072,&err) && stage.state==LKPI_ACTIVE);
     CHECK_ACTIVE(lkpi_npe_data_discard(&stage,words,3072) && stage.state==LKPI_ACTIVE);
     CHECK_ACTIVE(lkpi_npe_submit(&stage,(void*)&token,visit,&drm) && !visits);
@@ -324,6 +326,7 @@ static int run_service(dev_info_t *dip, uint32_t *words)
     }
     if (fault>=END_REMOVE) {
         CHECK_ACTIVE(removed==1 && lp.lp_removed && stage.reported && visits==1);
+        receive_after_remove(&stage,stage.console,err);
         CHECK_ACTIVE(lkpi_npe_submit(&stage,dip,visit,&drm)==EBUSY);
         if (fault==END_REMOVE) {
             CHECK_ACTIVE(!err && stage.state==LKPI_SPENT && !stage.remove_error);

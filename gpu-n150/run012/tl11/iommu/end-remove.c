@@ -11,6 +11,15 @@
 #include <stdlib.h>
 #include "check3_session.h"
 #include "end-remove.h"
+#include "receive.h"
+extern int lkpi_npe_snapshot_v1(struct drm_device *,
+    const struct n150_check3_frame *, int, int, int);
+struct lkpi_npe_stage;
+extern int lkpi_npe_receipt_v1(struct lkpi_npe_stage *, const void *, unsigned,
+    uint64_t, void *, size_t);
+#define lkpi_npe_snapshot_v1(d,m,p,c,t) (lkpi_npe_snapshot_v1)((d)->actual,m,p,c,t)
+static struct n150_check3_frame accepted;
+
 
 struct drm_device;
 struct pci_dev;
@@ -175,6 +184,7 @@ void start_end_case(struct drm_device *drm, struct pci_dev *pci, uint64_t gen, i
 	m.op = N150_C3_BEGIN;
 	m.ctx_id = 31;
 	assert(!dispatch(c, &m) && m.grant.generation == gen && snapshots == 1);
+	accepted = m;
 	assert(c->session.live && ctx.refs == 1 && !gpu.i915n.closed);
 }
 /* Called after submit returned, outside all PCI reservations. */
@@ -203,6 +213,7 @@ int retry_end_in_remove(struct drm_device *drm, struct pci_dev *pci, uint64_t ge
 	assert(c->session.live && c->session.cleanup == -EBUSY && ctx.refs == 1);
 	if (scenario == END_STALE) ++c->session.last.grant.generation;
 	int err = i915n_check3_cancel(&gpu);
+	i915n_snapshot_stop(c, err);
 	assert(!c->file && !c->lock && !c->stopping && snapshots == 1 && revokes == 1);
 	assert(c->session.cleanup == -EBUSY && !c->session.primary);
 	const struct n150_c3_stop *stop = &c->session.last.stop;
@@ -222,4 +233,38 @@ int retry_end_in_remove(struct drm_device *drm, struct pci_dev *pci, uint64_t ge
 			assert(i915n_check3_cancel(&gpu) == -EIO && halts == 1);
 	}
 	return err;
+}
+
+struct owner_channel { void *stage; const void *console; uint64_t serial; };
+static int read_terminal(void *arg, struct n150_receipt *io)
+{
+	struct owner_channel *q = arg;
+	return lkpi_npe_receipt_v1(q->stage, q->console, N150_TAKE, q->serial,
+	    io, sizeof(*io));
+}
+
+void receive_after_remove(void *stage, const void *console, int release)
+{
+	struct owner_channel q = {stage, console, 41};
+	struct n150_receipt r;
+	assert(n150_receive(&accepted, read_terminal, &q, &r) == EAGAIN);
+	int seal = lkpi_npe_receipt_v1(stage, console, N150_FINISH, q.serial,
+	    &release, sizeof(release));
+	if (scenario == END_STALE) {
+		assert(seal && n150_receive(&accepted, read_terminal, &q, &r));
+		return;
+	}
+	assert(!seal);
+	q.serial++;
+	assert(n150_receive(&accepted, read_terminal, &q, &r) == EPERM);
+	q.serial--;
+	assert(!n150_receive(&accepted, read_terminal, &q, &r));
+	assert(!r.primary && r.first_cleanup == EBUSY && r.release_error == release);
+	assert(r.frame.op == N150_C3_BEGIN && !r.frame.job.fence);
+	if (scenario == END_REMOVE)
+		assert(!release && !r.stop_error && n150_stop_valid(&r.frame, epoch));
+	else
+		assert(release && r.stop_error && !r.frame.stop.flags);
+	assert(n150_receive(&accepted, read_terminal, &q, &r) == EPERM);
+	assert(halts == 1 && revokes == 1);
 }

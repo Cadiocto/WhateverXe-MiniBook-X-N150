@@ -19,6 +19,7 @@ p=usr/src/uts/intel/io/vgatext/vgatext.c
 test "$(git hash-object "$p")" = b18a3707176034e42837f041bd0702fdf3ac3a65
 test "$(git hash-object usr/src/uts/intel/vgatext/Makefile)" = a5da63654f4df5982b5b9679b98efffd2dfc7cf2
 patch --batch -p1 --fuzz=0 < "$v/console.diff"
+patch --batch -p1 --fuzz=0 < "$v/../../tl12/owner/owner.diff"
 f=(-Werror -O1 -m64 -std=gnu11 -ffreestanding -fno-builtin -nostdinc
    -Ulinux -U__linux__ -U__linux -D_KERNEL -D_MACHDEP -D_DDI_STRICT
    -D__illumos__ -D__sun -D__SVR4 -D_ASM_INLINES -D_SYSCALL32
@@ -32,7 +33,7 @@ f+=(-DNPE_PCI_LIFETIME_AUDIT -DIMMU_PCI_CONTEXT_AUDIT -DIMMU_NPE_RETIRE
 gcc "${f[@]}" -c "$p" -o private.o
 gcc "${f[@]}" -E -P "$p" -o private.i
 nm -g private.o | grep -E 'lkpi_|npe_' > ownership
-diff -u <(printf '%s\n' lkpi_npe_accept lkpi_npe_cancel lkpi_npe_drain_command lkpi_npe_prepare npe_display_isolate vgatext_npe_transfer) \
+diff -u <(printf '%s\n' lkpi_npe_accept lkpi_npe_cancel lkpi_npe_data_alloc lkpi_npe_data_discard lkpi_npe_drain_command lkpi_npe_prepare lkpi_npe_probe_check3 lkpi_npe_receipt_v1 lkpi_npe_shutdown lkpi_npe_submit npe_display_isolate vgatext_npe_check3 vgatext_npe_transfer) \
     <(awk '{print $NF}' ownership | sort)
 nm -g "$t/npe.o" | grep ' T npe_display_isolate$'
 # Skip c893's module loader and unrelated ioctl dispatch. Retain the actual

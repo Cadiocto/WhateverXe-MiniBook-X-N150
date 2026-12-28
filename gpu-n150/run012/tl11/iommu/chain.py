@@ -217,7 +217,7 @@ int main(void)
         else CHECK(!e && returned==1 && posts==5 && !memory && frees==1);
     }
     outprint("PASS RAM held driver probe: 12 probe and 69 lifecycle cases including 2 real cancellations before BEGIN with mock driver and DRM\\n");
-    outprint("PASS RAM CHECK-3 END busy before remove, reserved cancel retry and 3 retained failures. Simulated GT, no GPU execution or client receipt.\\n");
+    outprint("PASS RAM CHECK-3 END busy before remove, reserved cancel retry and 3 retained failures. One client cancellation receipt, failures retained, simulated GT, no GPU execution.\\n");
     return 0;
 }
 '''

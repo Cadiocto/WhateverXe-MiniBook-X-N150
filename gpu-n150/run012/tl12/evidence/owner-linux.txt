@@ -1,0 +1,16 @@
+PASS A0 owner C signatures, offsets, grant and LinuxKPI declarations
+PASS A1 owner C signatures, offsets, grant and LinuxKPI declarations
+A0 592590bb50e66af48b5728c32e3413e30b894b1b
+PASS RAM vgatext -> NPE -> VT-d 39/48-bit -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes
+PASS RAM DDI wired pages: 39/48-bit, 19 failures including three changed translations, one terminal release on success
+PASS RAM LKPI CLAIM, private GEM visit, STOP and release: 11 cases with mock DRM and PCI
+PASS RAM held driver probe: 12 probe and 69 lifecycle cases including 2 real cancellations before BEGIN with mock driver and DRM
+PASS RAM CHECK-3 END busy before remove, reserved cancel retry and 3 retained failures. One client cancellation receipt, failures retained, simulated GT, no GPU execution.
+PASS 38 vgatext owner cases through NPE/Gate/LinuxKPI in RAM, mock driver, timer and receipt
+A1 592590bb50e66af48b5728c32e3413e30b894b1b
+PASS RAM vgatext -> NPE -> VT-d 39/48-bit -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes
+PASS RAM DDI wired pages: 39/48-bit, 19 failures including three changed translations, one terminal release on success
+PASS RAM LKPI CLAIM, private GEM visit, STOP and release: 11 cases with mock DRM and PCI
+PASS RAM held driver probe: 12 probe and 69 lifecycle cases including 2 real cancellations before BEGIN with mock driver and DRM
+PASS RAM CHECK-3 END busy before remove, reserved cancel retry and 3 retained failures. One client cancellation receipt, failures retained, simulated GT, no GPU execution.
+PASS 38 vgatext owner cases through NPE/Gate/LinuxKPI in RAM, mock driver, timer and receipt

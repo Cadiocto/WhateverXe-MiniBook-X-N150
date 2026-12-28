@@ -92,9 +92,10 @@ def verify(clean,pair,tests,providers,tmp):
         tables={n:l.symbols(providers/n) for n in ('unix','genunix','gfx_private')}
         tables.update(vgatext=l.symbols(obj),npe=l.symbols(t/'npe.o'))
         hostgfx=l.symbols(tmp/'gfx.o')
-        rows=tables['vgatext'].get('vgatext_npe_transfer')
-        l.require(l.old.strong_func(rows or set()) if paired else rows is None,
-                  name+' transfer definition')
+        for entry in ('vgatext_npe_transfer','vgatext_npe_check3'):
+            rows=tables['vgatext'].get(entry)
+            l.require(l.old.strong_func(rows or set()) if paired else rows is None,
+                      name+' '+entry+' definition')
         for label in ('A0','A1'):
             pci=l.symbols(tests/'gate'/label/'linuxkpi/uts/common/io/linuxkpi/src/lkpi_pci.o')
             bindings=l.console_bindings(tables,pci)

@@ -6,6 +6,7 @@
 #endif
 #include "policy.h"
 #include "check3_abi.h"
+#include "../../tl12/stop/client.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -33,7 +34,7 @@ static _Thread_local struct {
     struct first_ticket ticket;
     struct first_binding binding;
     struct n150_check3_frame last;
-    bool spent, live, failed;
+    bool spent, live, failed, pending;
 } client;
 
 static iris_probe *
@@ -266,6 +267,7 @@ first_npe_end(const struct first_id *n, struct first_stop *s)
         return EPERM;
     client.live = false;
     int err = exchange(N150_C3_END, 0);
+    client.pending = err == EBUSY && client.ticket.generation != 0;
     if (close(client.fd) && !err)
         err = errno;
     if (err)
@@ -280,4 +282,24 @@ first_npe_end(const struct first_id *n, struct first_stop *s)
         .safe_to_release = !!(stop->flags & N150_C3_CONSUMED)
     };
     return 0;
+}
+
+/* END has closed the DRM duplicate. A console transport can now return the
+ * last accepted frame and independent outcomes. No raw fd, session object
+ * or GL name is dereferenced. A delayed reply cannot turn an aborted
+ * first_check into a successful capture. */
+int
+first_npe_receive(const struct first_id *n, n150_reader *take, void *endpoint,
+    struct n150_receipt *out)
+{
+    if (!n || !take || !endpoint || !out)
+        return EINVAL;
+    if (!client.pending || client.live || client.pid != getpid() ||
+        memcmp(n->word, client.id.word, sizeof(n->word)))
+        return EPERM;
+    client.pending = false;
+    int err = n150_receive(&client.last, take, endpoint, out);
+    if (err == EAGAIN)
+        client.pending = true;
+    return err;
 }

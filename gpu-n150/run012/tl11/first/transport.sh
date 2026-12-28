@@ -7,7 +7,7 @@ here=$(dirname "$(realpath "$0")")
 src=$(realpath "$1")
 out=$(realpath -m "$2")
 mkdir "$out"
-cc=(gcc -std=gnu11 -Wall -Wextra -Werror -O2 -DCHECK3_QUALIFICATION -I"$src" -I"$here/../../tl06/display/rotate")
+cc=(gcc -std=gnu11 -Wall -Wextra -Werror -O2 -DCHECK3_QUALIFICATION -I"$src" -I"$here" -I"$here/../../tl06/display/rotate")
 gl=(-l:libEGL.so.1 -l:libGLESv2.so.2 -ldl)
 link=()
 direct=()
