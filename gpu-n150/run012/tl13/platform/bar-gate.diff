@@ -1,0 +1,45 @@
+diff --git a/usr/src/uts/common/sys/ddi_impldefs.h b/usr/src/uts/common/sys/ddi_impldefs.h
+index d0b60efc14379abcf3a6a0f1d5e3e8091cd609f9..271e9dc3653fdeecc304fd397ebae9bc1cbd9298 100644
+--- a/usr/src/uts/common/sys/ddi_impldefs.h
++++ b/usr/src/uts/common/sys/ddi_impldefs.h
+@@ -203,6 +203,7 @@ typedef struct npe_display {
+ 	const uint64_t *ggtt;
+ 	size_t pages;
+ 	npe_source_t engine, fabric;
++	uint32_t io_base; /* assigned BAR4, never an MMIO address */
+ } npe_display_t;
+ typedef int (*npe_recipient_t)(dev_info_t *, void *);
+ /*
+diff --git a/usr/src/uts/i86pc/io/immu_dvma.c b/usr/src/uts/i86pc/io/immu_dvma.c
+index d29f6b5f27d692d88fe1d82fdbda9b53ef9ba78e..ae0eeb20d97e65f65ec9ad6f0cf19810a328ed61 100644
+--- a/usr/src/uts/i86pc/io/immu_dvma.c
++++ b/usr/src/uts/i86pc/io/immu_dvma.c
+@@ -2498,6 +2498,8 @@ immu_console_valid(const npe_display_t *s)
+ 
+ 	if (!s || s->id != 0x46d48086 || s->subid != 0x80391e50 ||
+ 	    s->revision || s->bdf != 0x10 || s->command != s->command_after ||
++	    (s->io_base && (s->command != PCI_COMM_MAE ||
++	    s->io_base < 0xd00 || s->io_base > 0xffc0 || (s->io_base & 63))) ||
+ 	    s->command > 0xffff ||
+ 	    (s->command & (PCI_COMM_ME | PCI_COMM_MAE)) != PCI_COMM_MAE ||
+ 	    !s->screen || s->screen != s->next_screen ||
+@@ -2625,6 +2627,19 @@ i_ddi_npe_offer_v1(dev_info_t *pdip, dev_info_t *dip,
+ 		b->rnumber = i + 1;
+ 		r->nr_window.cpu[i * 2] = frozen.cpu[i];
+ 	}
++	/* Preserve the console's entire PCI image, including the three
++	 * fixed VGA aliases. Port decoding remains disabled. No CPU
++	 * translation is created for the I/O slot. The LinuxKPI receiver
++	 * compares this image with two fresh property reads. */
++	if (frozen.io_base) {
++		npe_slot_t *b = &r->nr_window.image.slot[4];
++
++		b->hi = r->nr_window.image.bdf | PCI_ADDR_IO | PCI_CONF_BASE4;
++		b->bus = frozen.io_base;
++		b->length = 64;
++		b->rnumber = 3;
++		r->nr_window.image.vga = 7;
++	}
+ 	r->nr_bar_image = &r->nr_window;
+ 	r->nr_bar_bytes = sizeof (r->nr_window);
+ 	r->nr_offer = &r->nr_token;

@@ -37,6 +37,7 @@ def stage(src, out):
                 if name=='gate':
                     git(d,'apply','--index','--whitespace=error-all',here/'iommu/drain.diff')
                     git(d,'apply','--index','--whitespace=error-all',here/'iommu/view-gate.diff')
+                    git(d,'apply','--index','--whitespace=error-all',here/'../tl13/platform/bar-gate.diff')
                 files=[]
                 if name!='gate':
                     target=Path('usr/src/contrib/linux/drivers/gpu/drm/i915')
@@ -102,6 +103,7 @@ def stage(src, out):
                     git(d,'apply','--cached','-R',here/'first/followup/exec.diff')
                     git(d,'rm','-q','-f','--cached','--',*files)
                 if name=='gate':
+                    git(d,'apply','--cached','-R',here/'../tl13/platform/bar-gate.diff')
                     git(d,'apply','--cached','-R',here/'iommu/view-gate.diff')
                     git(d,'apply','--cached','-R',here/'iommu/drain.diff')
                 git(d,'apply','--cached','-R',extra)

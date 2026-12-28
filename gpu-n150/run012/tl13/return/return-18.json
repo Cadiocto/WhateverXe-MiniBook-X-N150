@@ -1,0 +1,427 @@
+{
+  "receipt": {
+    "attempt": 1,
+    "boots": 8,
+    "candidate_installed": false,
+    "commit": "386e547ca52306a94b0b39ac4ec06bc897ed4d94",
+    "digest": "sha256:650bb08b7e14e766bf73533c626aa710d12b41b1566d0bd2b20de9473d6b6569",
+    "id": 18074228364,
+    "installable": false,
+    "parent": "16f8b59629fa017640f67bef5af0dca28ef9d8ad",
+    "physical_return": "UNVERIFIED",
+    "run": 52354483644,
+    "status": "OVMF_PERSISTENT_EFI_FROZEN_STOCK"
+  },
+  "report": {
+    "base_unchanged": true,
+    "candidate_installed": false,
+    "efi_partition": true,
+    "guest_dataset": "UNVERIFIED",
+    "image": "9cb3d5311f37ed4e0876f5b4b1af359bb521f5497c5c4e6ce8bf395681fc2d82",
+    "network": false,
+    "physical_gpu": false,
+    "physical_return": "UNVERIFIED",
+    "runs": [
+      {
+        "banner_probes": 13,
+        "banner_repeats": 75,
+        "boot_next_absent": true,
+        "boot_route": "92489720eda68ecd278642cc57f13339638e067d23279e92bf6f4af2dd02a6d4",
+        "confirmed_pre_ocr_pair": true,
+        "disk": "stock",
+        "excluded": true,
+        "firmware": "OVMF",
+        "flash_after": "749be344020c676f054c5ebac7730ae8cd78b1150733f3cabcc53a35ce001bcf",
+        "flash_before": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
+        "id": "stock-control",
+        "last_pair_ms": 456,
+        "live_first_frames": 1,
+        "mode": "cold",
+        "observations": [
+          "console-session",
+          "kernel",
+          "loader",
+          "os"
+        ],
+        "ok": true,
+        "pre_ocr_pairs": 1,
+        "protected_cold": true,
+        "raster_pairs": 1,
+        "running": true,
+        "screen": {
+          "earlier-login": 3,
+          "none": 5,
+          "pixel-shell": 2,
+          "retry-earlier-login": 3,
+          "retry-none": 5,
+          "stripe-cause-width": 1,
+          "stripe-unavailable": 1,
+          "tail-rejected-login-other": 3,
+          "tail1-other": 6,
+          "tail1-root-host-hash": 2,
+          "tail2-other": 6,
+          "tail2-root-host-hash": 2
+        },
+        "seconds": 28.4,
+        "session_frames": 2,
+        "shared_flash": true,
+        "single_overlay": true,
+        "stock_after": "6965fb064193785af94a8a9d4354c06be182a57870789726183f6db2b9e29c0b",
+        "stock_before": "6965fb064193785af94a8a9d4354c06be182a57870789726183f6db2b9e29c0b",
+        "stripe_last_unavailable": {
+          "background_permille": 960,
+          "height": 28,
+          "reason": "width",
+          "width": 14
+        },
+        "tail_classes": [
+          [
+            "system",
+            "history",
+            "system",
+            "system",
+            "system"
+          ],
+          [
+            "system",
+            "history",
+            "system",
+            "system",
+            "system"
+          ]
+        ],
+        "watch_frames": 141,
+        "watch_pairs": 1
+      },
+      {
+        "boot_next_absent": true,
+        "boot_route": "92489720eda68ecd278642cc57f13339638e067d23279e92bf6f4af2dd02a6d4",
+        "disk": "trial",
+        "excluded": true,
+        "firmware": "OVMF",
+        "flash_after": "749be344020c676f054c5ebac7730ae8cd78b1150733f3cabcc53a35ce001bcf",
+        "flash_before": "749be344020c676f054c5ebac7730ae8cd78b1150733f3cabcc53a35ce001bcf",
+        "id": "trial-0",
+        "mode": "early",
+        "observations": [],
+        "ok": true,
+        "protected_cold": true,
+        "running": true,
+        "seconds": 0.13,
+        "shared_flash": true,
+        "single_overlay": true,
+        "stock_after": "6965fb064193785af94a8a9d4354c06be182a57870789726183f6db2b9e29c0b",
+        "stock_before": "6965fb064193785af94a8a9d4354c06be182a57870789726183f6db2b9e29c0b"
+      },
+      {
+        "banner_probes": 13,
+        "banner_repeats": 47,
+        "boot_next_absent": true,
+        "boot_route": "92489720eda68ecd278642cc57f13339638e067d23279e92bf6f4af2dd02a6d4",
+        "confirmed_pre_ocr_pair": true,
+        "disk": "stock",
+        "excluded": true,
+        "firmware": "OVMF",
+        "flash_after": "266a9b228e752c988a7575ab89e17d83089b768aa0f8250964ed77f6890e0ac9",
+        "flash_before": "749be344020c676f054c5ebac7730ae8cd78b1150733f3cabcc53a35ce001bcf",
+        "id": "return-0",
+        "last_pair_ms": 457,
+        "live_first_frames": 1,
+        "mode": "cold",
+        "observations": [
+          "console-session",
+          "kernel",
+          "loader",
+          "os"
+        ],
+        "ok": true,
+        "pre_ocr_pairs": 1,
+        "protected_cold": true,
+        "raster_pairs": 1,
+        "running": true,
+        "screen": {
+          "earlier-login": 2,
+          "none": 6,
+          "pixel-shell": 2,
+          "retry-earlier-login": 2,
+          "retry-none": 6,
+          "tail-rejected-login-other": 2,
+          "tail1-other": 6,
+          "tail1-root-host-hash": 2,
+          "tail2-other": 6,
+          "tail2-root-host-hash": 2
+        },
+        "seconds": 22.51,
+        "session_frames": 2,
+        "shared_flash": true,
+        "single_overlay": true,
+        "stock_after": "6965fb064193785af94a8a9d4354c06be182a57870789726183f6db2b9e29c0b",
+        "stock_before": "6965fb064193785af94a8a9d4354c06be182a57870789726183f6db2b9e29c0b",
+        "tail_classes": [
+          [
+            "system",
+            "system",
+            "history",
+            "system",
+            "system"
+          ],
+          [
+            "system",
+            "system",
+            "history",
+            "system",
+            "system"
+          ]
+        ],
+        "watch_frames": 138,
+        "watch_pairs": 1
+      },
+      {
+        "boot_next_absent": true,
+        "boot_route": "92489720eda68ecd278642cc57f13339638e067d23279e92bf6f4af2dd02a6d4",
+        "disk": "trial",
+        "excluded": true,
+        "firmware": "OVMF",
+        "flash_after": "52751dc2c796ad493edc7fecf27f80a624b86d708cb29914ea831a1d2d828da3",
+        "flash_before": "266a9b228e752c988a7575ab89e17d83089b768aa0f8250964ed77f6890e0ac9",
+        "id": "trial-1",
+        "mode": "at-loader",
+        "observations": [
+          "loader",
+          "os"
+        ],
+        "ok": true,
+        "protected_cold": true,
+        "running": true,
+        "screen": {
+          "none": 1
+        },
+        "seconds": 1.15,
+        "shared_flash": true,
+        "single_overlay": true,
+        "stock_after": "6965fb064193785af94a8a9d4354c06be182a57870789726183f6db2b9e29c0b",
+        "stock_before": "6965fb064193785af94a8a9d4354c06be182a57870789726183f6db2b9e29c0b"
+      },
+      {
+        "banner_probes": 13,
+        "banner_repeats": 47,
+        "boot_next_absent": true,
+        "boot_route": "92489720eda68ecd278642cc57f13339638e067d23279e92bf6f4af2dd02a6d4",
+        "confirmed_pre_ocr_pair": true,
+        "disk": "stock",
+        "excluded": true,
+        "firmware": "OVMF",
+        "flash_after": "9d8853fa3cd5ce19f8eda992e1246b850a3d7e7186e3fdda38bd4c25dd71bddf",
+        "flash_before": "52751dc2c796ad493edc7fecf27f80a624b86d708cb29914ea831a1d2d828da3",
+        "id": "return-1",
+        "last_pair_ms": 456,
+        "live_first_frames": 1,
+        "mode": "cold",
+        "observations": [
+          "console-session",
+          "kernel",
+          "loader",
+          "os"
+        ],
+        "ok": true,
+        "pre_ocr_pairs": 1,
+        "protected_cold": true,
+        "raster_pairs": 1,
+        "running": true,
+        "screen": {
+          "earlier-login": 2,
+          "none": 5,
+          "pixel-shell": 2,
+          "retry-earlier-login": 2,
+          "retry-none": 5,
+          "tail-rejected-login-other": 2,
+          "tail1-other": 5,
+          "tail1-root-host-hash": 2,
+          "tail2-other": 5,
+          "tail2-root-host-hash": 2
+        },
+        "seconds": 22.48,
+        "session_frames": 2,
+        "shared_flash": true,
+        "single_overlay": true,
+        "stock_after": "6965fb064193785af94a8a9d4354c06be182a57870789726183f6db2b9e29c0b",
+        "stock_before": "6965fb064193785af94a8a9d4354c06be182a57870789726183f6db2b9e29c0b",
+        "tail_classes": [
+          [
+            "system",
+            "system",
+            "system",
+            "other",
+            "system"
+          ],
+          [
+            "system",
+            "system",
+            "system",
+            "other",
+            "system"
+          ]
+        ],
+        "watch_frames": 135,
+        "watch_pairs": 1
+      },
+      {
+        "boot_next_absent": true,
+        "boot_route": "92489720eda68ecd278642cc57f13339638e067d23279e92bf6f4af2dd02a6d4",
+        "disk": "trial",
+        "excluded": true,
+        "firmware": "OVMF",
+        "flash_after": "db17a53aa1cd21f7527c9bc5583884e29411af8848194659227992bb219ca4e8",
+        "flash_before": "9d8853fa3cd5ce19f8eda992e1246b850a3d7e7186e3fdda38bd4c25dd71bddf",
+        "id": "trial-2",
+        "mode": "after-kernel",
+        "observations": [
+          "kernel",
+          "loader",
+          "os"
+        ],
+        "ok": true,
+        "protected_cold": true,
+        "running": true,
+        "screen": {
+          "none": 9
+        },
+        "seconds": 11.45,
+        "shared_flash": true,
+        "single_overlay": true,
+        "stock_after": "6965fb064193785af94a8a9d4354c06be182a57870789726183f6db2b9e29c0b",
+        "stock_before": "6965fb064193785af94a8a9d4354c06be182a57870789726183f6db2b9e29c0b"
+      },
+      {
+        "banner_probes": 12,
+        "banner_repeats": 49,
+        "boot_next_absent": true,
+        "boot_route": "92489720eda68ecd278642cc57f13339638e067d23279e92bf6f4af2dd02a6d4",
+        "confirmed_pre_ocr_pair": true,
+        "disk": "stock",
+        "excluded": true,
+        "firmware": "OVMF",
+        "flash_after": "e026d8fe79da9b2ded404d6e8361c4042d6fc617e6044f47d507a6d044b9a939",
+        "flash_before": "db17a53aa1cd21f7527c9bc5583884e29411af8848194659227992bb219ca4e8",
+        "id": "return-2",
+        "last_pair_ms": 456,
+        "live_first_frames": 1,
+        "mode": "cold",
+        "observations": [
+          "console-session",
+          "kernel",
+          "loader",
+          "os"
+        ],
+        "ok": true,
+        "pre_ocr_pairs": 1,
+        "protected_cold": true,
+        "raster_pairs": 1,
+        "running": true,
+        "screen": {
+          "earlier-login": 2,
+          "none": 5,
+          "pixel-shell": 2,
+          "rejected-login": 1,
+          "retry-earlier-login": 2,
+          "retry-none": 5,
+          "tail-rejected-login-other": 2,
+          "tail1-other": 5,
+          "tail1-root-host-hash": 2,
+          "tail2-other": 5,
+          "tail2-root-host-hash": 2
+        },
+        "seconds": 22.57,
+        "session_frames": 2,
+        "shared_flash": true,
+        "single_overlay": true,
+        "stock_after": "6965fb064193785af94a8a9d4354c06be182a57870789726183f6db2b9e29c0b",
+        "stock_before": "6965fb064193785af94a8a9d4354c06be182a57870789726183f6db2b9e29c0b",
+        "tail_classes": [
+          [
+            "system",
+            "history",
+            "system",
+            "system",
+            "system"
+          ],
+          [
+            "system",
+            "history",
+            "system",
+            "system",
+            "system"
+          ]
+        ],
+        "watch_frames": 136,
+        "watch_pairs": 1
+      },
+      {
+        "banner_probes": 12,
+        "banner_repeats": 50,
+        "boot_next_absent": true,
+        "boot_route": "92489720eda68ecd278642cc57f13339638e067d23279e92bf6f4af2dd02a6d4",
+        "confirmed_pre_ocr_pair": true,
+        "disk": "stock",
+        "excluded": true,
+        "firmware": "OVMF",
+        "flash_after": "72f1c192e4ffa924ec54f9d1b78eb583babad68a30431ca723c58a995d3bec6c",
+        "flash_before": "e026d8fe79da9b2ded404d6e8361c4042d6fc617e6044f47d507a6d044b9a939",
+        "id": "repeat-cold",
+        "last_pair_ms": 457,
+        "live_first_frames": 1,
+        "mode": "cold",
+        "observations": [
+          "console-session",
+          "kernel",
+          "loader",
+          "os"
+        ],
+        "ok": true,
+        "pre_ocr_pairs": 1,
+        "protected_cold": true,
+        "raster_pairs": 1,
+        "running": true,
+        "screen": {
+          "earlier-login": 2,
+          "none": 5,
+          "pixel-shell": 2,
+          "retry-earlier-login": 2,
+          "retry-none": 5,
+          "tail-rejected-login-other": 2,
+          "tail1-other": 5,
+          "tail1-root-host-hash": 2,
+          "tail2-other": 5,
+          "tail2-root-host-hash": 2
+        },
+        "seconds": 22.57,
+        "session_frames": 2,
+        "shared_flash": true,
+        "single_overlay": true,
+        "stock_after": "6965fb064193785af94a8a9d4354c06be182a57870789726183f6db2b9e29c0b",
+        "stock_before": "6965fb064193785af94a8a9d4354c06be182a57870789726183f6db2b9e29c0b",
+        "tail_classes": [
+          [
+            "system",
+            "system",
+            "history",
+            "system",
+            "system"
+          ],
+          [
+            "system",
+            "system",
+            "history",
+            "system",
+            "system"
+          ]
+        ],
+        "watch_frames": 125,
+        "watch_pairs": 1
+      }
+    ],
+    "status": "OVMF_PERSISTENT_EFI_FROZEN_STOCK",
+    "trial_base_unchanged": true,
+    "uefi_path": true
+  }
+}

@@ -1,0 +1,250 @@
+--- a/present.h
++++ b/present.h
+@@ -3,6 +3,9 @@
+ #define N150_VIDEO_PRESENT_H
+ #include "composition.h"
+ #include "media.h"
++#ifdef N150_VIDEO_TRACE
++#include "timeline.h"
++#endif
+ 
+ /* Snapshot only the destination. Source FBOs and fences change every frame. */
+ struct n150_video_binding {
+@@ -49,6 +52,9 @@
+     uint64_t dropped_ready; /* after VPP and GL, before X takes ownership */
+     struct n150_video_binding bound;
+     bool sampling;
++#ifdef N150_VIDEO_TRACE
++    struct n150_timeline trace;
++#endif
+ };
+ 
+ /* Compare the addresses before dereferencing the caller's mutable frame.
+--- a/present.c
++++ b/present.c
+@@ -188,12 +188,18 @@
+ 
+ /* Idle can precede Complete for a copy. Only Idle permits reuse. Complete
+  * reports the outcome and the server clock, not a physical panel scan. */
++#ifdef N150_VIDEO_TRACE
++#include "timeline.inc"
++#endif
+ static int
+ observe(struct n150_screen *s, const void *event)
+ {
+     struct n150_frame *f=s->frame;
+     if (n150_idle(f,f->connection,s->opcode,event)) {
+         s->idle++;
++#ifdef N150_VIDEO_TRACE
++        record_event(s,NULL);
++#endif
+         return 1;
+     }
+     const xcb_present_complete_notify_event_t *e=event;
+@@ -216,6 +222,9 @@
+         s->last_msc=e->msc;
+     }
+     s->completed++;
++#ifdef N150_VIDEO_TRACE
++    record_event(s,e);
++#endif
+     return 1;
+ }
+ 
+@@ -266,6 +275,9 @@
+     s->bound=(struct n150_video_binding){0};
+     s->wall_us=now-s->wall_us;
+     s->cpu_us=cpu-s->cpu_us;
++#ifdef N150_VIDEO_TRACE
++    s->trace.finished=1;
++#endif
+     return 0;
+ }
+ 
+@@ -359,6 +371,9 @@
+     f->phase=N150_HOLD;
+     /* A rejected request still consumes this serial. Never reuse it. */
+     s->bound.serial=++f->serial;
++#ifdef N150_VIDEO_TRACE
++    int64_t begin=now_us();
++#endif
+     xcb_void_cookie_t cookie=xcb_present_pixmap_checked(c,f->window,f->pixmap,
+         f->serial,0,0,0,0,0,0,0,XCB_PRESENT_OPTION_COPY,0,0,0,0,NULL);
+     if (!cookie.sequence || xcb_connection_has_error(c))
+@@ -373,6 +388,9 @@
+         return -1;
+     s->last_pts=pts;
+     s->submitted++;
++#ifdef N150_VIDEO_TRACE
++    record_submit(s,begin,pts);
++#endif
+     return 0;
+ }
+ 
+--- a/process.c
++++ b/process.c
+@@ -4,7 +4,8 @@
+ #include "vpp.h"
+ #include <va/va_vpp.h>
+ #include <drm_fourcc.h>
+-#include <fcntl.h>
++#include <sys/types.h>
++#include <sys/stat.h>
+ #include <limits.h>
+ #include <stdio.h>
+ #include <stdlib.h>
+@@ -14,16 +15,21 @@
+ int
+ n150_output_valid(const VADRMPRIMESurfaceDescriptor *p)
+ {
++    struct stat st;
+     if (!p || p->fourcc != VA_FOURCC_BGRA || p->width != WIDTH ||
+         p->height != HEIGHT || p->num_objects != 1 || p->num_layers != 1 ||
+         p->layers[0].drm_format != DRM_FORMAT_ARGB8888 ||
+         p->layers[0].num_planes != 1 || p->layers[0].object_index[0] != 0 ||
+-        p->objects[0].fd < 0 || fcntl(p->objects[0].fd,F_GETFD) < 0 ||
++        p->objects[0].fd < 0 || fstat(p->objects[0].fd,&st) ||
++        st.st_size < 0 || (uint64_t)st.st_size < p->objects[0].size ||
+         p->objects[0].drm_format_modifier == DRM_FORMAT_MOD_INVALID)
+         return 0;
++    /* A PRIME descriptor reports the allocation extent. A live descriptor
++     * number alone says nothing about that extent. Keep modifier-aware EGL
++     * import mandatory even when the bounds agree. */
+     uint64_t pitch=p->layers[0].pitch[0], offset=p->layers[0].offset[0];
+     return pitch>=4*WIDTH && pitch<=INT_MAX && offset<=INT_MAX && !(pitch&3) && !(offset&3) &&
+-        offset+(HEIGHT-1)*pitch+4*WIDTH <= p->objects[0].size;
++        offset+HEIGHT*pitch <= p->objects[0].size;
+ }
+ 
+ #define VA(call) do { VAStatus _s=(call); if (_s!=VA_STATUS_SUCCESS) { \
+--- a/test.c
++++ b/test.c
+@@ -14,15 +14,24 @@
+ int
+ main(void)
+ {
+-    int fd[2];
+-    assert(pipe(fd)==0);
++    FILE *object=tmpfile();
++    assert(object);
++    int fd=fileno(object);
++    assert(fd>=0);
+     VADRMPRIMESurfaceDescriptor p={
+         .fourcc=VA_FOURCC_BGRA, .width=1920, .height=1200,
+         .num_objects=1, .num_layers=1,
+-        .objects={{.fd=fd[0],.size=1920*1200*4,.drm_format_modifier=DRM_FORMAT_MOD_LINEAR}},
++        .objects={{.fd=fd,.size=1920*1200*4,.drm_format_modifier=DRM_FORMAT_MOD_LINEAR}},
+         .layers={{.drm_format=DRM_FORMAT_ARGB8888,.num_planes=1,.pitch={7680}}}
+     };
+-    assert(n150_output_valid(&p));
++    int stream[2];
++    assert(!pipe(stream));
++    REJECT(objects[0].fd,stream[0]);
++    assert(!close(stream[0]) && !close(stream[1]));
++    assert(!n150_output_valid(&p));
++    assert(!ftruncate(fd,1920*1200*4-1) && !n150_output_valid(&p));
++    assert(!ftruncate(fd,1920*1200*4) && n150_output_valid(&p));
++    REJECT(objects[0].size,1920*1200*4+1);
+     assert(!n150_output_valid(NULL));
+     REJECT(fourcc,VA_FOURCC_RGBA);
+     REJECT(width,1200);
+@@ -41,16 +50,21 @@
+     REJECT(layers[0].offset[0],UINT32_MAX-3);
+     REJECT(layers[0].offset[0],4);
+     p.objects[0].size+=4096;
++    assert(!ftruncate(fd,p.objects[0].size));
+     REJECT(layers[0].offset[0],1);
+     REJECT(layers[0].pitch[0],7681);
+     p.layers[0].offset[0]=4096;
+     assert(n150_output_valid(&p));
++    p.layers[0].pitch[0]=8192;
++    p.objects[0].size=4096+1200*8192;
++    assert(!ftruncate(fd,p.objects[0].size) && n150_output_valid(&p));
++    REJECT(objects[0].size,4096+1200*8192-1);
+     struct n150_screen s={0};
+     assert(n150_video_begin(&s,NULL,NULL,NULL,NULL)==-1);
+     assert(n150_video_screen(&s,&p,0)==-1);
+     assert(n150_video_finish(&s)==-1);
+-    assert(n150_video_device(fd[0])==-1);
+-    assert(close(fd[0])==0 && close(fd[1])==0);
++    assert(n150_video_device(fd)==-1);
++    assert(!fclose(object));
+     assert(!n150_output_valid(&p));
+     VARectangle r;
+     assert(n150_output_rect(320,192,&r)==0 && !r.x && r.y==24 &&
+@@ -63,6 +77,6 @@
+     assert(n150_output_rect(1921,1200,&r)==-1);
+     assert(n150_output_rect(8192,2,&r)==-1);
+     assert(n150_output_rect(UINT32_MAX,UINT32_MAX,&r)==-1);
+-    puts("PRIME format, bounds, stale handles, absent context and aspect fit verified");
++    puts("PRIME format, pipe/empty/short/overstated exports, bounds, stale handles, absent context and aspect fit verified");
+     return 0;
+ }
+--- a/timing.c
++++ b/timing.c
+@@ -253,4 +253,5 @@
+     check_binding();
+     check_present();
+     puts("Simulated VFR, audio progress/stall, copy, resize, rejection, HOLD, Complete/Idle and skip verified");
++    return 0;
+ }
+--- a/vpp-state.c
++++ b/vpp-state.c
+@@ -1,6 +1,6 @@
+ // SPDX-License-Identifier: MIT
+ /* No GPU. Check VPP submission order, crop metadata, ownership and unwind
+- * under explicit call failures. A pipe models the lifetime of an export. */
++ * under explicit call failures. A sized file models the export. */
+ #include "vpp.h"
+ #include <assert.h>
+ #include <drm_fourcc.h>
+@@ -10,8 +10,8 @@
+ #include <errno.h>
+ 
+ enum step { OK, CONFIG, TARGET, CONTEXT, PARAMS, BEGIN, RENDER, END, SYNC, EXPORT,
+-            INVALID_DESC, CONSUMER, FREE_BUF, FREE_CTX, FREE_TARGET, FREE_CFG };
+-static int fail,alive,begun,rendered,synced,fd,producer[2],seen;
++            INVALID_DESC, TRUNCATED, CONSUMER, FREE_BUF, FREE_CTX, FREE_TARGET, FREE_CFG };
++static int fail,alive,begun,rendered,synced,fd,producer,seen;
+ 
+ static unsigned allocations[5];
+ static struct n150_vpp *active;
+@@ -99,7 +99,7 @@
+     assert(d && synced && target==TARGET && type==VA_SURFACE_ATTRIB_MEM_TYPE_DRM_PRIME_2);
+     assert(flags==(VA_EXPORT_SURFACE_READ_ONLY|VA_EXPORT_SURFACE_COMPOSED_LAYERS));
+     if(fail==EXPORT) return VA_STATUS_ERROR_OPERATION_FAILED;
+-    fd=dup(producer[0]);
++    fd=dup(producer);
+     assert(fd>=0);
+     VADRMPRIMESurfaceDescriptor *p=data;
+     *p=(VADRMPRIMESurfaceDescriptor){
+@@ -148,14 +148,18 @@
+ {
+     struct n150_source src={.surface=100,.width=1920,.height=1080,.left=8,.top=4,
+         .standard=VAProcColorStandardBT709,.range=VA_SOURCE_RANGE_REDUCED,.chroma_siting=6};
+-    assert(!pipe(producer));
++    FILE *object=tmpfile();
++    assert(object);
++    producer=fileno(object);
++    assert(producer>=0);
+     for(fail=OK;fail<=FREE_CFG;fail++) {
+         fd=-1;
+         seen=rendered=synced=0;
++        assert(!ftruncate(producer,1920*1200*4-(fail==TRUNCATED)));
+         int rc=n150_video_process(&src,&src,36000000000LL,take,NULL);
+         assert((rc==0)==(fail==OK));
+         assert(!alive && !begun && seen==(fail==OK || fail>=CONSUMER));
+-        assert(fcntl(producer[0],F_GETFD)>=0 && fcntl(producer[1],F_GETFD)>=0);
++        assert(fcntl(producer,F_GETFD)>=0);
+     }
+     struct n150_vpp v={0};
+     input=&src;
+@@ -182,6 +186,6 @@
+     assert(n150_vpp_frame(&v,input,input,0,take,NULL)<0);
+     puts("Simulated VPP session: 120 frames, 1 target/context/config, 120 parameter buffers, "
+          "reentry, invalid receiver and reuse after failure rejected");
+-    assert(!close(producer[0]) && !close(producer[1]));
+-    puts("Simulated VPP crop, matrix, order, export lifetime, one success and 15 failures verified");
++    assert(!fclose(object));
++    puts("Simulated VPP crop, matrix, order, export lifetime, one success and 16 failures including short export verified");
+ }

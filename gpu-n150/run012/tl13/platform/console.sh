@@ -14,7 +14,7 @@ h=usr/src/uts/common/sys/ddi_impldefs.h
 test "$(git hash-object "$c/$h")" == 2570fe877226fae9692f90b8190c0c3eb3abf2c5
 mkdir -p "$w/overlay/$(dirname "$h")" "$w/retire/generated"
 cp "$c/$h" "$w/overlay/$h"
-for f in ../../tl06/source/gate.diff ../../tl{09,10,11}/gate.diff "$v"/{gate,view-gate}.diff; do
+for f in ../../tl06/source/gate.diff ../../tl{09,10,11}/gate.diff "$v"/{gate,view-gate}.diff bar-gate.diff; do
     f=$(realpath "$f")
     (cd "$w/overlay"; git apply --whitespace=error-all --include="$h" "$f")
 done

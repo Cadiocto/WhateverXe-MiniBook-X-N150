@@ -3,7 +3,14 @@
 #include "lkpi_pci.c"
 static struct lkpi_pdev lp;
 static struct lkpi_npe_stage stage;
+#ifdef TL13_JOINED_BARS
+#include "adln-npe-properties.h"
+static pci_regspec_t regdata[7], addr[6];
+_Static_assert(sizeof (regdata) == sizeof (capture_regs), "reg cells");
+_Static_assert(sizeof (addr) == sizeof (capture_assigned), "assigned cells");
+#else
 static pci_regspec_t regdata[3], addr[2];
+#endif
 static unsigned calls;
 static int scenario;
 
@@ -14,7 +21,7 @@ int ddi_prop_lookup_int_array(dev_t dev, dev_info_t *dip, uint_t flags,
         return DDI_PROP_NOT_FOUND;
     if (++calls==4 && scenario==13) addr[1].pci_phys_low+=4096;
     *data=(int *)(void *)(name[0]=='r'? regdata:addr);
-    *n=name[0]=='r'?15:10;
+    *n=(name[0]=='r'?sizeof regdata:sizeof addr)/sizeof (int);
     return DDI_PROP_SUCCESS;
 }
 void ddi_prop_free(void *ignored){}
@@ -23,6 +30,12 @@ void *fixture(dev_info_t *dip, int test)
     uint_t bdf=PCI_REG_MAKE_BDFR(0,2,0,0);
     calls=0;
     scenario=test;
+#ifdef TL13_JOINED_BARS
+    /* Reuse the port and three fixed aliases. The joined RAM test
+     * sets its own lower addresses for both memory BARs below. */
+    __builtin_memcpy(regdata, capture_regs, sizeof regdata);
+    __builtin_memcpy(addr, capture_assigned, sizeof addr);
+#endif
     regdata[0]=(pci_regspec_t){.pci_phys_hi=bdf};
     for (unsigned i=0;i<2;++i) {
         regdata[i+1]=(pci_regspec_t){.pci_phys_hi=bdf|PCI_ADDR_MEM64|

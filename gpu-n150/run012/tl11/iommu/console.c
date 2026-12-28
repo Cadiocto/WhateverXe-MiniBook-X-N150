@@ -10,9 +10,9 @@ static struct vgatext_softc sc;
 static struct gfxp_fb_softc gfx;
 static struct dev_info dev, parent, root;
 static npe_panel_t panel;
-static uint32_t mmio[1024];
+static uint32_t mmio[1024], io_config = 0x3001U;
 static uint64_t ggtt[65536], shadow[2250], aux[128];
-static pci_regspec_t regs[3], assigned[2];
+static pci_regspec_t regs[7], assigned[6];
 static int refs, depth, lock, cfg, maps, props, fault, observe_calls;
 static uint64_t serial;
 static hrtime_t now;
@@ -25,6 +25,9 @@ fb_info_t fb_info;
 enum {
 	BAD_GFX = 1, BAD_FM, BAD_RANGE, BAD_CFG, BAD_PROPERTY, BAD_COMMAND,
 	BAD_VID, BAD_SUB, BAD_REV, BAD_HEADER, BAD_BAR0, BAD_BAR2, BAD_BAR4,
+	BAD_BAR4_ABSENT, BAD_BAR4_LATE, BAD_BAR5, BAD_IO_REG, BAD_IO_ASSIGN,
+	BAD_IO_LENGTH, BAD_IO_MID, BAD_IO_POLICY, BAD_IO_TRUNCATED,
+	BAD_VGA_REG, BAD_VGA_ASSIGN, BAD_VGA_DUP, BAD_VGA_LATE, BAD_MEM_HI,
 	BAD_MAP1, BAD_MAP2, BAD_HANDLE, BAD_FMA, BAD_PLANE, BAD_FRAME,
 	BAD_SERIAL, BAD_AUX, BAD_LATE_PITCH, BAD_FAST_FRAME, BAD_STALE,
 	BAD_LATE_MMIO, BAD_IDENTITY, BAD_GTT, BAD_MAPPED, BAD_ACTIVE,
@@ -79,6 +82,8 @@ int ddi_prop_lookup_int_array(dev_t d, dev_info_t *dip, uint_t flags,
 			return (-1);
 		*result = (int *)assigned;
 		*n = sizeof (assigned) / sizeof (int);
+		if (fault == BAD_IO_TRUNCATED)
+			*n = 10;
 	}
 	props++;
 	return (0);
@@ -130,9 +135,17 @@ uint32_t pci_config_get32(ddi_acc_handle_t h, off_t off)
 	switch (off) {
 	case 0: return (0x46d48086U ^ (fault == BAD_VID));
 	case 0x2c: return (0x80391e50U ^ (fault == BAD_SUB));
-	case 0x10: return (0x40000004U ^ (fault == BAD_BAR0));
-	case 0x18: return (0x8000000cU ^ (fault == BAD_BAR2));
-	case 0x20: return (fault == BAD_BAR4);
+	case 0x10: return (0x04U ^ (fault == BAD_BAR0));
+	case 0x14: return (0x60U ^ (fault == BAD_MEM_HI));
+	case 0x18: return (0x0cU ^ (fault == BAD_BAR2));
+	case 0x1c: return (0x40U);
+	case 0x20:
+		if (fault == BAD_BAR4_ABSENT)
+			return (0);
+		if (fault == BAD_BAR4_LATE && now)
+			return (0x3041U);
+		return (io_config ^ (fault == BAD_BAR4));
+	case 0x24: return (fault == BAD_BAR5);
 	}
 	return (0);
 }
@@ -185,6 +198,8 @@ void delay(clock_t ticks)
 		mmio[0x40/4] += fault == BAD_FAST_FRAME ? 5 : 1;
 	if (fault == BAD_LATE_MMIO)
 		mmio[0x188/4] = 0;
+	if (fault == BAD_VGA_LATE)
+		assigned[5].pci_size_low ^= 4096;
 	if (fault == BAD_LATE_PITCH)
 		fb_info.pitch++;
 	if (fault == BAD_LATE_LIVE)
@@ -215,6 +230,10 @@ int npe_display_isolate(dev_info_t *pdip, dev_info_t *dip, const npe_panel_t *p,
 		dev.devi_npe_audit.na_isolation = (void *)&sc;
 	return (fault == RETAIN_FAILED ? 5 : 0);
 }
+/* Saved prtconf cells, independent of the modelled config space above. */
+#include "adln-npe-properties.h"
+_Static_assert(sizeof (regs) == sizeof (capture_regs), "CHUWI reg");
+_Static_assert(sizeof (assigned) == sizeof (capture_assigned), "CHUWI assigned");
 static void setup(void)
 {
 	uint_t i;
@@ -226,22 +245,29 @@ static void setup(void)
 	panel = (npe_panel_t){ .observe = observer, .naux = 1,
 	    .aux = { { .ggtt = aux, .pages = 128, .offset = 0xff80000 } },
 	    .display = { .command = 2, .pages = 2250,
-	    .cpu = { 0x40000000, 0x80000000 }, .bus = { 0x40000000, 0x80000000 },
+	    .cpu = { 0x6000000000ULL, 0x4000000000ULL },
+	    .bus = { 0x6000000000ULL, 0x4000000000ULL }, .io_base = 0x3000,
 	    .size = { 0x1000000, 0x10000000 }, .ggtt = shadow,
 	    .aperture_offset = 4096 } };
 	fb_info = (fb_info_t){ .pitch = 4800, .depth = 32, .bpp = 4,
 	    .screen = { .x = 1200, .y = 1920 }, .fb_type = FB_TYPE_RGB,
 	    .fb_size = 2250 * 4096, .fb = buffers, .shadow_fb = buffers + 1,
 	    .rgb = { .red = { 16, 8 }, .green = { 8, 8 }, .blue = { 0, 8 } },
-	    .paddr = 0x80001000 };
-	regs[0].pci_phys_hi = 0x1000;
-	regs[1].pci_phys_hi = 0x03001010;
-	regs[2].pci_phys_hi = 0x43001018;
-	for (i = 0; i < 2; i++) {
-		regs[i + 1].pci_size_low = panel.display.size[i];
-		assigned[i] = regs[i + 1];
-		assigned[i].pci_phys_hi |= 0x80000000U;
-		assigned[i].pci_phys_low = panel.display.bus[i];
+	    .paddr = 0x4000001000ULL };
+	__builtin_memcpy(regs, capture_regs, sizeof (regs));
+	__builtin_memcpy(assigned, capture_assigned, sizeof (assigned));
+	switch (fault) {
+	case BAD_IO_REG: regs[3].pci_phys_hi ^= 4; break;
+	case BAD_IO_ASSIGN: assigned[2].pci_phys_low ^= 64; break;
+	case BAD_IO_LENGTH: assigned[2].pci_size_low = regs[3].pci_size_low = 32; break;
+	case BAD_IO_MID: assigned[2].pci_phys_mid = 1; break;
+	case BAD_IO_POLICY: panel.display.io_base ^= 64; break;
+	case BAD_VGA_REG: regs[4].pci_phys_low ^= 1; break;
+	case BAD_VGA_ASSIGN: assigned[4].pci_phys_low ^= 1; break;
+	case BAD_VGA_DUP:
+		regs[5] = regs[4];
+		assigned[4] = assigned[3];
+		break;
 	}
 	for (i = 0; i < 2250; i++)
 		ggtt[1 + i] = shadow[i] = 0x10000001 + i * 4096;
@@ -277,6 +303,44 @@ static void setup(void)
 int main(void)
 {
 	uint_t i;
+	fault = RETAIN_OK;
+	setup();
+	sc.npe_panel = &panel;
+	sc.npe_cfg = CFG;
+	cfg = 1;
+	CHECK(vgt_regs(DIP, &panel.display));
+#ifdef TL13_PRIOR
+	/* Prior console policy against the same captured property arrays.
+	 * Its configuration check required BAR4 to be zero. */
+	CHECK(!vgt_config(&sc));
+	io_config = 0;
+	CHECK(vgt_config(&sc));
+	CHECK(!maps && !props);
+	puts("PRIOR c893 RAM: properties accepted, matching BAR4 0x3001 refused, zero accepted");
+	return (0);
+#endif
+	CHECK(vgt_config(&sc));
+	/* Verify a non-default aligned assignment, then drift one bit at
+	 * a time in each independent source. No port operations. */
+	panel.display.io_base = assigned[2].pci_phys_low = 0x3040;
+	io_config = 0x3041;
+	CHECK(vgt_config(&sc));
+	for (i = 0; i < 32; ++i) {
+		uint32_t bit = 1U << i;
+		io_config ^= bit;
+		CHECK(!vgt_config(&sc));
+		io_config ^= bit;
+		assigned[2].pci_phys_low ^= bit;
+		CHECK(!vgt_config(&sc));
+		assigned[2].pci_phys_low ^= bit;
+		panel.display.io_base ^= bit;
+		CHECK(!vgt_config(&sc));
+		panel.display.io_base ^= bit;
+	}
+	CHECK(vgt_config(&sc) && !maps && !props);
+	io_config = 0x3001U;
+	cfg = 0;
+	puts("PASS c893 RAM: captured and moved BAR4, 96 single-bit changes refused");
 	for (fault = 1; fault <= RETAIN_OK; fault++) {
 		int error;
 		struct lkpi_npe_stage *stage = (void *)&panel;
@@ -311,6 +375,7 @@ int main(void)
 	CHECK(!vgt_ptes(&sc, 0x10000000, shadow, 1));
 	CHECK(!vgt_ptes(&sc, 1, shadow, 1));
 	CHECK(vgt_ptes(&sc, 4096, shadow, 2250));
-	puts("PASS c893 vgatext RAM transfer: 35 refusals, 2 retained, 2250 PTE mutations");
+	_Static_assert(RETAIN_FAILED == 50, "count console refusals");
+	puts("PASS c893 vgatext CHUWI RAM transfer: 49 refusals, 2 retained, 2250 PTE mutations");
 	return (0);
 }

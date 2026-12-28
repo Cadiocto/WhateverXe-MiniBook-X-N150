@@ -1,0 +1,68 @@
+diff --git a/usr/src/uts/intel/io/vgatext/vgatext.c b/usr/src/uts/intel/io/vgatext/vgatext.c
+index 3cb3e97278b87a11deb62f6af2f44de53635797c..43bb6314432e25f18f825c9236b60b21f7e443a5 100644
+--- a/usr/src/uts/intel/io/vgatext/vgatext.c
++++ b/usr/src/uts/intel/io/vgatext/vgatext.c
+@@ -298,7 +298,8 @@ vgt_regs(dev_info_t *dip, const npe_display_t *d)
+ 	if (ddi_prop_lookup_int_array(DDI_DEV_T_ANY, dip, DDI_PROP_DONTPASS,
+ 	    "assigned-addresses", (int **)&a, &na) != DDI_PROP_SUCCESS)
+ 		goto out;
+-	if (nr < 3 * one || nr > 11 * one || nr % one || na != nr - one ||
++	if (nr != 7 * one || na != 6 * one || d->io_base < 0xd00 ||
++	    d->io_base > 0xffc0 || (d->io_base & 63) ||
+ 	    r[0].pci_phys_hi != bdf || r[0].pci_phys_mid || r[0].pci_phys_low ||
+ 	    r[0].pci_size_hi || r[0].pci_size_low)
+ 		goto out;
+@@ -323,6 +324,34 @@ vgt_regs(dev_info_t *dip, const npe_display_t *d)
+ 		if (!found)
+ 			goto out;
+ 	}
++	/* ADL-N has an assigned but disabled 64-byte I/O BAR at
++	 * rnumber 3 and fixed legacy VGA decodes. Keep the high halves
++	 * of the two MEM64 BARs out of the rnumber count. Match each
++	 * assignment exactly once, independent of property ordering. */
++	for (i = 3; i < 7; i++) {
++		uint_t hi = bdf | PCI_ADDR_IO | PCI_CONF_BASE4;
++		uint_t low = 0, len = 64, j, found = 0;
++
++		if (i != 3) {
++			hi = bdf | PCI_RELOCAT_B | PCI_ALIAS_B |
++			    (i == 6 ? PCI_ADDR_MEM32 : PCI_ADDR_IO);
++			low = i == 4 ? 0x3b0 : i == 5 ? 0x3c0 : 0xa0000;
++			len = i == 4 ? 12 : i == 5 ? 32 : 0x20000;
++		}
++		if (r[i].pci_phys_hi != hi || r[i].pci_phys_mid ||
++		    r[i].pci_phys_low != low || r[i].pci_size_hi ||
++		    r[i].pci_size_low != len)
++			goto out;
++		if (i == 3)
++			low = d->io_base;
++		for (j = 0; j < na / one; j++)
++			if (a[j].pci_phys_hi == (hi | PCI_RELOCAT_B) &&
++			    !a[j].pci_phys_mid && a[j].pci_phys_low == low &&
++			    !a[j].pci_size_hi && a[j].pci_size_low == len)
++				found++;
++		if (found != 1)
++			goto out;
++	}
+ 	ok = B_TRUE;
+ out:
+ 	if (a)
+@@ -331,7 +360,7 @@ out:
+ 	return (ok);
+ }
+ 
+-/* Exact two-BAR, direct x86 host window. Refuse non-identity windows
++/* Two memory BARs plus disabled I/O. Refuse non-identity windows
+  * until a matching rootnex translation source is available. */
+ static boolean_t
+ vgt_config(struct vgatext_softc *s)
+@@ -365,7 +394,8 @@ vgt_config(struct vgatext_softc *s)
+ 	    !vgt_clean(h) ||
+ 	    pci_config_get32(h, PCI_CONF_BASE2) != ((uint32_t)d->bus[1] | 12) ||
+ 	    !vgt_clean(h) || pci_config_get32(h, PCI_CONF_BASE3) != d->bus[1] >> 32 ||
+-	    !vgt_clean(h) || pci_config_get32(h, PCI_CONF_BASE4) != 0 ||
++	    !vgt_clean(h) || pci_config_get32(h, PCI_CONF_BASE4) !=
++	    (d->io_base | PCI_BASE_SPACE_IO) ||
+ 	    !vgt_clean(h) || pci_config_get32(h, PCI_CONF_BASE5) != 0 ||
+ 	    !vgt_clean(h) || pci_config_get16(h, PCI_CONF_COMM) != command)
+ 		return (B_FALSE);

@@ -26,8 +26,12 @@ f = f[:f.index('struct dev_ops *ddi_get_driver(')] + f[f.index('void *ddi_get_dr
 f = f[:f.index('int ddi_prop_lookup_int_array(')] + f[f.index('int ddi_dev_regsize('):]
 f = f[:f.index('hrtime_t gethrtime(')] + f[f.index('clock_t drv_usectohz('):]
 f = f[:f.index('int lkpi_npe_accept(')]
-f = replace(f, '0x40000004U', '0x10000004U')
-f = replace(f, '0x8000000cU', '0x2000000cU')
+# Preserve this joined fixture's translated memory ranges. BAR4 and VGA
+# properties match the saved profile, unlike the old two-resource image.
+f = replace(f, '0x04U ^ (fault == BAD_BAR0)', '0x10000004U ^ (fault == BAD_BAR0)')
+f = replace(f, '0x0cU ^ (fault == BAD_BAR2)', '0x2000000cU ^ (fault == BAD_BAR2)')
+f = replace(f, '0x60U ^ (fault == BAD_MEM_HI)', '0')
+f = replace(f, 'case 0x1c: return (0x40U);', 'case 0x1c: return (0);')
 c += f + '''
 int video(npe_panel_t *p, struct lkpi_npe_stage *stage, struct lkpi_npe_stage **result)
 {
@@ -95,6 +99,7 @@ g = g[:g.index('    switch(test) {')] + '''
     retained = 0;
     panel.driver = 0;
     panel.display.aperture_offset = 4096;
+    panel.display.io_base = 0x3000;
     for (int i=0;i<2;i++) panel.display.cpu[i] = panel.display.bus[i];
     return video(&panel, fixture((void*)&dev,0), &retained);
 }

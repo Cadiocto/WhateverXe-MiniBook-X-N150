@@ -1,0 +1,15 @@
+A0
+CHUWI Gate vs LinuxKPI: old mismatch, new byte match, 1408 changed bits and port-as-MMIO rejected. RAM only.
+A1
+CHUWI Gate vs LinuxKPI: old mismatch, new byte match, 1408 changed bits and port-as-MMIO rejected. RAM only.
+patching file usr/src/uts/intel/io/vgatext/vgatext.c
+patching file usr/src/uts/intel/vgatext/Makefile
+patching file usr/src/uts/intel/io/vgatext/vgatext.c
+patching file usr/src/uts/intel/io/vgatext/vgatext.c
+0000000000001820 T npe_display_isolate
+PRIOR c893 RAM: properties accepted, matching BAR4 0x3001 refused, zero accepted
+PASS c893 RAM: captured and moved BAR4, 96 single-bit changes refused
+PASS c893 vgatext CHUWI RAM transfer: 49 refusals, 2 retained, 2250 PTE mutations
+stock 0beedb729f845ebf4b281dfb9a4cc91f91928756afc8300b86c9b83d10090216 0 static Linux sites
+private b102fc781096d1d4e2162faef7b5b5716f571c525ef2b27aa310122581fe9c78 10 static Linux sites
+policy b656c8f6f5267b5c01fe78e098e61a6aef6104f17ac86dd8d8f2415bc7968c74 10 static Linux sites
