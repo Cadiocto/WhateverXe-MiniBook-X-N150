@@ -13,8 +13,9 @@ FONTS=(12,14,16,18,20,22,24,28,32)
 
 def fonts(base):
     for h in FONTS:
-        for style in ('n','b'):
-            data=(base/f'ter-u{h}{style}.bdf').read_text('latin1')
+        for style in ('n','b') + (('v',) if h in (14,16) else ('g',) if h==22 else ()):
+            filename='Gallant19.bdf' if style=='g' else f'ter-u{h}{style}.bdf'
+            data=(base/filename).read_text('latin1')
             w=int(re.search(r'^FONTBOUNDINGBOX (\d+) ',data,re.M)[1])
             glyphs={}
             for c in set(''.join(PROMPTS)):
@@ -38,7 +39,7 @@ def signatures(base):
     return rows
 
 
-def match(ppm):
+def raster(ppm):
     try:
         raw=Path(ppm).read_bytes()
     except OSError:
@@ -49,19 +50,61 @@ def match(ppm):
     width,height=map(int,header.groups())
     if not (0<width<=2048 and 0<height<=1536 and len(raw)-header.end()==width*height*3):
         return False
-    # The boot fonts are monochrome. Reject colored output as a receipt.
-    red=raw[header.end()::3]
-    if red!=raw[header.end()+1::3] or red!=raw[header.end()+2::3]:
+    # On a color console, use the exact majority RGB background.
+    # Treat any differing channel as ink. Never threshold away a dim line.
+    one=bytes([1])*256
+    bits=0
+    for ch in range(3):
+        values=raw[header.end()+ch::3]
+        hist=values[::31]
+        bg=max(set(hist),key=hist.count)
+        table=one[:bg]+bytes(1)+one[bg+1:]
+        bits|=int.from_bytes(values.translate(table),'little')
+    bits=bits.to_bytes(width*height,'little')
+    if bits.count(1)*2>=len(bits):
         return False
-    threshold=bytes([0]*128+[1]*128)
-    bits=red.translate(threshold)
-    if bits.count(1)>len(bits)//2:
-        bits=bits.translate(bytes([1,0])+bytes(range(2,256)))
+    return [bits[i:i+width] for i in range(0,len(bits),width)]
+
+
+def bottom_row(lines):
+    """Magnify the last complete stripe. Preserve every non-background pixel."""
+    if not lines:
+        return None
+    ink=[i for i,row in enumerate(lines) if 1 in row]
+    if not ink:
+        return None
+    last=first=ink[-1]
+    while first>0 and 1 in lines[first-1]:
+        first-=1
+    height=last-first+1
+    if not 6<=height<=32:
+        return None
+    rows=lines[first:last+1]
+    x=min(row.index(1) for row in rows)
+    right=max(row.rindex(1) for row in rows)+1
+    if not 80<=right-x<=480:
+        return None
+    # Add a white border but never crop between visible characters.
+    w=4*(right-x)+40
+    edge=bytes([255])*20
+    blank=bytes([255])*(20*w)
+    raw=bytearray(f'P5\n{w} {height*4+40}\n255\n'.encode()+blank)
+    lut=(bytes([255])*4,bytes(4))
+    for row in rows:
+        raw.extend((edge+b''.join(lut[v] for v in row[x:right])+edge)*4)
+    return bytes(raw)+blank
+
+
+def match(ppm):
+    lines=raster(ppm)
+    if not lines:
+        return False
+    width,height=len(lines[0]),len(lines)
+    bits=b''.join(lines)
     last=bits.rfind(b'\x01')
     if last<0:
         return False
     bottom=last//width
-    lines=[bits[i:i+width] for i in range(0,len(bits),width)]
     for w,h,span,left,digest in json.loads(TABLE.read_bytes()):
         if span>width or h>height:
             continue

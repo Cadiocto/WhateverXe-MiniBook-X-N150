@@ -10,6 +10,31 @@ import return_vm as vm
 
 
 class Disk(unittest.TestCase):
+    def test_color_console(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/'frame.ppm'
+            bg,fg=b'\x08\x08\x11',b'\x08\x08\x23'
+            header=b'P6\n200 36\n255\n'
+            row=bg*40+fg*105+bg*55
+            p.write_bytes(header+bg*4000+row*10+bg*1200)
+            rows=vm.console_pixels.raster(p)
+            self.assertEqual(sum(r.count(1) for r in rows),1050)
+            self.assertIsNotNone(vm.console_pixels.bottom_row(rows))
+            self.assertFalse(vm.console_pixels.match(p))
+            # Even a single dim mark below the observed line is significant.
+            p.write_bytes(p.read_bytes()[:-3]+fg)
+            self.assertIsNone(vm.console_pixels.bottom_row(vm.console_pixels.raster(p)))
+            self.assertFalse(vm.console_pixels.match(p))
+        data={'mode':'cold','single_overlay':True}
+        original='OpenIndiana\nSunOS Release 5.11\nLast login: Wed Dec 27\nunknown'
+        with patch.object(vm,'ocr',side_effect=[original,original,'root@openindiana:~#']*2), \
+                patch.object(vm,'magnify',return_value=b'frame'), \
+                patch.object(vm.console_pixels,'bottom_row',return_value=b'stripe'):
+            for _ in range(2):
+                self.assertFalse(vm.goal('cold',vm.screen_markers('image',data,True)))
+        self.assertEqual(data['screen']['stripe-shell'],2)
+        self.assertNotIn('session_frames',data)
+
     def test_pixel_observation(self):
         boot='OpenIndiana\nSunOS Release 5.11\nLast login: previous\nprivate text'
         with patch.object(vm,'ocr',return_value=boot),patch.object(vm,'magnify',return_value=b'frame'), \

@@ -139,9 +139,9 @@ def magnify(ppm):
     return bytes(enlarged)
 
 
-def ocr(ppm, pixels=None):
+def ocr(ppm, pixels=None, mode=6):
     try:
-        result=sp.run(['tesseract',ppm if pixels is None else 'stdin','stdout','--psm','6'],
+        result=sp.run(['tesseract',ppm if pixels is None else 'stdin','stdout','--psm',str(mode)],
                       env=dict(os.environ,OMP_THREAD_LIMIT='1',OMP_NUM_THREADS='1'),
                       input=pixels,capture_output=True,timeout=4)
         if result.returncode==0:
@@ -218,6 +218,13 @@ def observe_session(data,found,streak,text,other,ppm):
     if 'shell' not in forms and console_pixels.match(ppm):
         forms.append('shell')
         stats['pixel-shell']=stats.get('pixel-shell',0)+1
+    elif 'shell' not in forms and 'history' in data['tail_classes'][0]:
+        # A cropped line can only explain a failure. Never grant a receipt
+        # on this output, even if it happens to contain a full prompt.
+        stripe=console_pixels.bottom_row(console_pixels.raster(ppm))
+        detail=ocr(ppm,stripe,7) if stripe else None
+        stats_key='stripe-'+(session(detail) if detail else 'unavailable')
+        stats[stats_key]=stats.get(stats_key,0)+1
     # A previous login notice, bare # or OS name cannot confirm a session.
     # Require the anchored stock prompt on distinct fresh full screenshots.
     if 'panic' in found or 'shell' not in forms or 'diagnostic' in forms:
