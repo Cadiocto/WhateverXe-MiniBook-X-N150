@@ -11,7 +11,7 @@ enum {
     POST_CLAIM, DISPLAY_CHANGED, NO_IDLE, BAD_FABRIC,
     STALE_IDLE, STALE_DRAIN, CACHED_IDLE, CACHED_DRAIN, WRONG_IDLE, WRONG_DRAIN,
     SHARED_DOMAIN, COMPETITOR, NOT_UNITY, UNITY_LOST, ALIAS_SOURCES,
-    LAST_OWNER_CASE
+    JOIN_CANCEL, JOIN_EXPIRED, JOIN_CLOSE, LAST_OWNER_CASE
 };
 int owner_case;
 static int opened, finalized, clients, seen, stamp;
@@ -20,6 +20,11 @@ static struct vgt_check3_result report;
 extern void owner_setup(int, const struct i915n_check3_owner *);
 extern int owner_visit(struct dma_resv *, uint64_t, size_t);
 extern int owner_removed(void);
+extern void owner_end(void);
+extern int owner_receipt(struct lkpi_npe_stage *, const void *, unsigned,
+    uint64_t, void *, size_t);
+extern void verify_owner_reply(void *, const void *, int, int);
+
 
 timeout_id_t timeout(void (*fn)(void *), void *arg, clock_t ticks)
 {
@@ -33,7 +38,7 @@ clock_t untimeout(timeout_id_t id)
 {
     npe_retire_t *r = &dev.devi_npe_audit.na_retire;
     CHECK(id == &callout && callout);
-    if (owner_case == LATE_RELEASE) callout(NULL);
+    if (owner_case == LATE_RELEASE || owner_case == JOIN_EXPIRED) callout(NULL);
     if (owner_case == STALE_EPOCH) r->nr_token.generation++;
     if (owner_case == NO_STAMP) r->nr_idle_serial = 0;
     if (owner_case == LOST_QI) r->nr_qi_gen++;
@@ -47,6 +52,8 @@ int mock_vgt_receipt(struct lkpi_npe_stage *stage, const void *s, unsigned op,
         stage == sc.npe_stage && serial == 112233 && report.generation);
     if (op == 1) {
         CHECK(!data && !size && !opened++ && !clients && !owner_removed());
+        if (owner_case >= JOIN_CANCEL)
+            return owner_receipt(stage,s,op,serial,data,size);
         if (owner_case == OPEN_EXPIRED) callout(NULL);
         return (owner_case == OPEN_FAIL ? 1 : 0);
     }
@@ -54,6 +61,8 @@ int mock_vgt_receipt(struct lkpi_npe_stage *stage, const void *s, unsigned op,
         !finalized++ && owner_removed() && !vgt_owner.live);
     stamp = *(int *)data;
     CHECK(stamp >= 0);
+    if (owner_case >= JOIN_CANCEL)
+        return owner_receipt(stage,s,op,serial,data,size);
     return (owner_case == FINAL_FAIL ? 1 : 0);
 }
 
@@ -101,6 +110,12 @@ static int client(void *arg, struct dma_resv *r, uint64_t bus, size_t count)
     struct n150_c3_grant g = {0};
     CHECK(arg && !clients++ && opened && !finalized && callout);
     CHECK(!owner_visit(r, bus, count));
+    if (owner_case >= JOIN_CANCEL) {
+        owner_end();
+        if (owner_case == JOIN_CLOSE)
+            CHECK(!owner_receipt(report.stage,report.console,4,112233,NULL,0));
+        return 0;
+    }
     /* Mutate the caller's table after the pinned copy was taken. */
     __builtin_memset(arg, 0, sizeof (*ops));
     if (owner_case == LOST_FD) return 1;
@@ -153,6 +168,7 @@ static int owner_run(npe_panel_t *p, struct lkpi_npe_stage *stage)
     __builtin_memset(&vgt_owner, 0, sizeof (vgt_owner));
     opened = finalized = clients = seen = stamp = 0;
     for (unsigned i=0; i<3072; ++i) words[i] = i*131U ^ 173U;
+    if (id >= JOIN_CANCEL) which = 81;
     owner_setup(which, &vgt_callbacks);
     hrtime_t deadline = gethrtime()+1000000000;
     if (id == PRECHECK) {
@@ -164,6 +180,16 @@ static int owner_run(npe_panel_t *p, struct lkpi_npe_stage *stage)
     int e = vgatext_npe_check3(DIP,p,3,&ops,client,&ops,words,3072,112233,deadline,&report);
     CHECK(!callout && !vgt_owner.live && !vgt_valid(NULL, NULL));
     CHECK((!e) == (id == GOOD || id == BUSY_ONCE));
+    if (id >= JOIN_CANCEL) {
+        CHECK(clients == 1 && opened == 1 && finalized == 1 && owner_removed() == 1);
+        CHECK(report.stage == stage && report.console == &sc && report.operation);
+        CHECK(!report.cleanup && (!!report.expired == (id == JOIN_EXPIRED)));
+        CHECK(!!report.receipt == (id == JOIN_CLOSE));
+        CHECK(!!stamp == (id == JOIN_EXPIRED));
+        verify_owner_reply(stage,report.console,stamp,id == JOIN_CLOSE);
+        for (unsigned i=0;i<3072;i++) CHECK(words[i] == (i*131U ^ 173U));
+        return e;
+    }
     CHECK((!vgt_owner.taken) == (id == PRECHECK));
     if (id == EARLY_TIMER || id == NO_TIMER || id == PRECHECK || id == NO_TRANSFER || id >= SHARED_DOMAIN ||
         id == NO_DRIVER || id == POST_CLAIM) {

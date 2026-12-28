@@ -21,7 +21,7 @@ CALLERS = {'i915_driver_probe', 'i915_driver_probe_reserved',
            'i915_driver_register', 'i915n_private_register'}
 
 
-def analyze(data):
+def analyze(data, *, external=(OWNER,), internal=(RESERVE,)):
     """Match amd64 E8 rel32 instructions, relocation targets and enclosing functions."""
     require(len(data)>=64 and data[:7]==b'\x7fELF\x02\x01\x01' and
             struct.unpack_from('<HHI',data,16)==(1,62,1),'amd64 ET_REL required')
@@ -75,15 +75,15 @@ def analyze(data):
             idx=info>>32
             require(idx<len(symbols),'text symbol index')
             fn,kind,ndx,_,_=symbols[idx]
-            if fn not in (RESERVE,OWNER):
+            if fn not in external and fn not in internal:
                 continue
             require(shift not in seen,'duplicate relocation')
             seen.add(shift)
             if info&0xffffffff not in (2,4) or addend!=-4 or shift-1 not in decoded:
                 continue
             require(0<shift<=len(code)-4 and code[shift-1]==0xe8,'direct branch')
-            require((fn==RESERVE and kind==0x12 and ndx==text) or
-                    (fn==OWNER and kind in (0x10,0x12) and not ndx),'callee role')
+            require((fn in internal and kind==0x12 and ndx==text) or
+                    (fn in external and kind in (0x10,0x12) and not ndx),'callee role')
             parents=[sym for sym,lo,hi in funcs if lo<=shift-1 and shift+4<=hi]
             require(len(parents)==1,'ambiguous caller')
             calls.append({'caller':parents[0],'target':fn,'offset':hex(shift-1)})

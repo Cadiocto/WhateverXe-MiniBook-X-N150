@@ -23,6 +23,14 @@ int owner_visit(struct dma_resv *r, uint64_t bus, size_t count) {
     return consume(&drm, r, bus, count);
 }
 int owner_removed(void) { return removed; }
+void owner_end(void) {
+    CHECK_ACTIVE(end_before_remove(&drm,stage.gen)==-EBUSY);
+    CHECK_ACTIVE(!removed && stage.submit_gate==3 && !stage.reported);
+}
+int owner_receipt(struct lkpi_npe_stage *s, const void *console, unsigned op,
+    uint64_t serial, void *io, size_t size) {
+    return lkpi_npe_receipt_v1(s,console,op,serial,io,size);
+}
 '''
 (out/'peer.c').write_text(peer)
 
@@ -65,3 +73,8 @@ test = change(test, '    if (scenario == 13 && kind == 1) --s->completed;',
 a = test.rindex('    return 0;\n}')
 test = test[:a] + (base/'cases.inc').read_text() + test[a:]
 (out/'test.c').write_text(test)
+
+# A receiver after owner return, independent of the now removed DRM file.
+for label in ('A0','A1'):
+    with (out/label/'end-remove.c').open('a') as f:
+        f.write((base/'owner-receive.inc').read_text())

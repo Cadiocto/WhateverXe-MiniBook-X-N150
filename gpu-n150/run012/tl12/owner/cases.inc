@@ -4,4 +4,4 @@
         (void)start(ram_route());
         CHECK(!depth && !refs && !rw && !locks && !handles);
     }
-    outprint("PASS %d vgatext owner cases through NPE/Gate/LinuxKPI in RAM, mock driver, timer and receipt\n", ram_count());
+    outprint("PASS %d vgatext owner cases through NPE/Gate/LinuxKPI in RAM, mock driver and timer, 3 joined receipt cases\n", ram_count());

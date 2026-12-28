@@ -1,0 +1,7 @@
+A0 paired console imports resolved 77
+A0 77 omitted provider controls passed
+A1 paired console imports resolved 77
+A1 77 omitted provider controls passed
+A0 stock console imports resolved 31
+A1 stock console imports resolved 31
+Partial symbols only, native modules and GPU execution not evaluated.
