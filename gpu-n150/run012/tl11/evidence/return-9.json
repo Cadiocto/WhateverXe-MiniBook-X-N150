@@ -1,0 +1,92 @@
+{
+  "base_unchanged": true,
+  "candidate_installed": false,
+  "efi_partition": true,
+  "image": "9cb3d5311f37ed4e0876f5b4b1af359bb521f5497c5c4e6ce8bf395681fc2d82",
+  "network": false,
+  "physical_gpu": false,
+  "runs": [
+    {
+      "firmware": "OVMF",
+      "id": "stock-control",
+      "mode": "cold",
+      "observations": [
+        "kernel",
+        "loader",
+        "os"
+      ],
+      "ok": false,
+      "screen": {
+        "blank": 1,
+        "earlier-login": 21,
+        "none": 10,
+        "retry-earlier-login": 21,
+        "retry-none": 3,
+        "stripe-unavailable": 21,
+        "tail-rejected-login-other": 21,
+        "tail1-other": 24,
+        "tail2-other": 24
+      },
+      "seconds": 125.21,
+      "single_overlay": true,
+      "tail_classes": [
+        [
+          "history",
+          "system",
+          "system",
+          "system",
+          "shell"
+        ],
+        [
+          "history",
+          "system",
+          "system",
+          "system",
+          "shell"
+        ]
+      ]
+    },
+    {
+      "firmware": "SeaBIOS",
+      "id": "stock-legacy-control",
+      "mode": "cold",
+      "observations": [
+        "kernel",
+        "loader",
+        "os"
+      ],
+      "ok": false,
+      "screen": {
+        "earlier-login": 21,
+        "none": 13,
+        "retry-earlier-login": 21,
+        "retry-none": 2,
+        "stripe-unavailable": 21,
+        "tail-rejected-login-diagnostic": 21,
+        "tail1-diagnostic": 21,
+        "tail1-other": 2,
+        "tail2-diagnostic": 21,
+        "tail2-other": 2
+      },
+      "seconds": 126.41,
+      "single_overlay": true,
+      "tail_classes": [
+        [
+          "history",
+          "system",
+          "system",
+          "other",
+          "error"
+        ],
+        [
+          "history",
+          "system",
+          "system",
+          "other",
+          "error"
+        ]
+      ]
+    }
+  ],
+  "status": "incomplete"
+}

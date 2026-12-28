@@ -22,7 +22,7 @@ def fixture():
 class ReturnProof(unittest.TestCase):
     def test_artifacts_without_proof(self):
         for p in (HERE/'recovery/preflight/evidence/return.json',
-                  *(HERE/f'evidence/return-{n}.json' for n in (4,5,6,7,8))):
+                  *(HERE/f'evidence/return-{n}.json' for n in (4,5,6,7,8,9))):
             with self.subTest(p=p),self.assertRaises(ValueError):
                 rr.check(rr.rv.obj(p.read_bytes()))
 
