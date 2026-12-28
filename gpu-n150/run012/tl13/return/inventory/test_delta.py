@@ -88,11 +88,30 @@ class Test(unittest.TestCase):
         boot=b'illumos:bootonce'
         mark=bytes(8)+boot+bytes(8192-8-len(boot))
         with patch.object(d.c,'run',return_value=rows),patch.object(
-                d,'inspect_leaf',side_effect=[(base,base,base,mark),PermissionError()]):
+                d,'inspect_leaf',side_effect=[[(b,i) for i,b in enumerate((base,base,base,mark))],PermissionError()]):
             clean,_=d.labels('mypool/ROOT/stock')
-            self.assertEqual(clean['leaves'][0][3],'bootonce-marker')
+            self.assertEqual(clean['leaves'][0][3]['signature'],'bootonce-marker')
             self.assertEqual(clean['equal_body'],d.UNKNOWN)
             self.assertNotIn('c0t0',json.dumps(clean))
+
+    def test_label(self):
+        for endian in ('<','>'):
+            head=bytes([1,1])+bytes(9)+bytes([1])
+            name=b'illumos:bootonce'
+            pair=struct.pack('>III',44,48,16)+name+struct.pack('>III',9,1,3)+b'abc\0'
+            self.assertEqual(d.keys(head+pair+bytes(8)),{name})
+            for bad in (head+pair+pair+bytes(8),head+pair,head+pair[:30],bytes(64)):
+                with self.assertRaises(ValueError):
+                    d.keys(bad)
+            body=(struct.pack('>Q',1)+head+pair).ljust(8192-40,b'\0')
+            before=body+struct.pack(endian+'Q',0x210da7ab10c7a11)
+            buf=before+struct.pack(endian+'Q',8192)+bytes(24)
+            digest=d.hashlib.sha256(buf).digest()
+            if endian=='<':
+                digest=b''.join(digest[i:i+8][::-1] for i in range(0,32,8))
+            block=before+digest
+            self.assertEqual(d.inspect_block(block,8192)['key'],'PENDING')
+            self.assertFalse(d.inspect_block(block,8192+262144)['checksum'])
 
     def test_host_refusal(self):
         with patch.object(d.sys,'platform','linux'),patch.object(d,'snapshot') as sample:

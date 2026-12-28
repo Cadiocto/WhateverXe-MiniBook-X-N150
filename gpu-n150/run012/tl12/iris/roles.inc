@@ -13,17 +13,23 @@
          const struct drm_i915_gem_exec_object2 *o = &validation_list[j];
          bool target = o->handle == batch->ice->check3.gem;
          bool fine = o->handle == fbo->gem_handle;
+         bool wa = o->handle == screen->workaround_bo->gem_handle;
          bool write = (o->flags & EXEC_OBJECT_WRITE) != 0;
-         if (write != (target || fine) || (target && fine) ||
+         if (write != (target || fine || wa) || (target && fine) ||
+             (wa && (target || fine || screen->workaround_bo->size != 4096 ||
+                     screen->workaround_address.bo != screen->workaround_bo ||
+                     screen->workaround_address.offset > 4088)) ||
              (fine && (fbo->size != 4096 || batch->fine_fences.ref.offset > 4092)))
             abort();
          if (write) {
+            if (wa) fprintf(stderr, "TL13_WA index=%u offset=%u\n", j,
+                            (unsigned)screen->workaround_address.offset);
             if (fine) fprintf(stderr, "TL13_FINE index=%u offset=%u\n", j, (unsigned)batch->fine_fences.ref.offset);
             fprintf(stderr, "CPU writer index=%u role=%s\n", j,
-                    target ? "target" : "fine-fence");
+                    target ? "target" : wa ? "workaround" : "fine-fence");
             found++;
          }
       }
-      if (found != 2)
+      if (found != 3)
          abort();
    }

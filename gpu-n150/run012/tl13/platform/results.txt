@@ -75,3 +75,5 @@ Status pages: masks before PTE rollback, no MMIO in terminal cleanup, foreign ma
 PTE rollback: 31 refusals, preserved foreign PTEs, full TLB mask, retry without writes, timer/forcewake and uncore release. RAM only.
 VMA final release: GGTT and PPGTT, 25 refusals, retained on fence or epoch failure. RAM only.
 GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, 3 lease losses, 3 wrong kmap pages, fence and read errors passed
+PCI -> probe -> create -> Gen12 ENODEV, display removed once, PCI disabled once, params and drvdata cleared. 12 earlier failures. RAM only.
+PCI -> probe -> create -> Gen12 ENODEV, display removed once, PCI disabled once, params and drvdata cleared. 12 earlier failures. RAM only.

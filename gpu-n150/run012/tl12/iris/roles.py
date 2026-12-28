@@ -7,7 +7,7 @@ import sys
 
 
 def trace(src):
-    if hashlib.sha256(src).hexdigest() != 'd64818ddbf5865e93a070d47cd394710328d10e89ae9df8dc63994449720a107':
+    if hashlib.sha256(src).hexdigest() != '4f25600b38dd375cff9a7833a4efaec1d53911757df336f8f3589733a2d58e15':
         raise ValueError('unexpected Iris backend')
     text = src.decode().replace('#include "iris/iris_context.h"',
         '#include "iris/iris_context.h"\n#include "iris/iris_resource.h"')

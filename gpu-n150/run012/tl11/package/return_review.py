@@ -83,7 +83,7 @@ def read_archive(repo,folder,head,run,attempt):
         report=rv.obj(rv.read(archive,'return.json'))
     return {'run':run,'attempt':attempt,'commit':head,'parent':parent,'id':item['id'],
             'digest':item['digest'],'physical_return':'UNVERIFIED',
-            'installable':False,'candidate_installed':False,'boots':len(ORDER)}, report
+            'installable':False,'candidate_installed':False,'boots':len(report['runs'])}, report
 
 
 def verify(repo,folder,head,run,attempt):

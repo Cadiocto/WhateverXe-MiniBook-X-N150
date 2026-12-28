@@ -33,6 +33,7 @@ bash "$v/first/noop/check.sh" "$work/private" "$work/control" "$pair" "$work/rol
 cmp "$work/replay/observed.bin" "$work/roles/observed.bin"
 test "$(grep -c '^CPU writer .* role=target$' "$work/writers.log")" = 2
 test "$(grep -c '^CPU writer .* role=fine-fence$' "$work/writers.log")" = 2
-echo 'CPU replay byte match. Both writers identified. No GPU execution.'
+test "$(grep -c '^CPU writer .* role=workaround$' "$work/writers.log")" = 2
+echo "CPU replay byte match. All three writers identified. No GPU execution."
 # Synthetic record with zeroed userspace pointers.
 printf 'TL13_RECORD %s\n' "$(base64 -w0 "$work/replay/observed.bin")"

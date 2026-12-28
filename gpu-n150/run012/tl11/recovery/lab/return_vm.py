@@ -488,6 +488,57 @@ def rejected_control(proc, ppm, data):
         geometry['bands'].append({'gap':end-bottom,'height':bottom-i,'width':right-left+1})
 
 
+def kernel_probe(frame):
+    # This worker never touches QMP. A prompt, previous login or bare OS
+    # name cannot attest the kernel. Keep the existing marker vocabulary.
+    seen=set()
+    for mode in (6,11):
+        text=ocr(str(frame),mode=mode)
+        if text is not None:
+            seen.update(markers(text,True))
+        if seen.intersection(('kernel','panic')):
+            break
+    return seen.intersection(('os','loader','kernel','panic'))
+
+
+def watch_kernel(proc,d,data,seen,deadline):
+    """For persistent OVMF, sample the short banner independently of OCR."""
+    pending={}
+    last=None
+    count=0
+    data['banner_probes']=0
+    data['banner_repeats']=0
+    end=min(deadline, time.monotonic()+45)
+    def harvest(jobs):
+        for job in jobs:
+            seen.update(job.result())
+            pending.pop(job).unlink()
+    with cf.ThreadPoolExecutor(2) as pool:
+        while time.monotonic()<end:
+            harvest([job for job in pending if job.done()])
+            if 'panic' in seen or {'kernel','os'}<=seen:
+                break
+            if not live_guest(proc):
+                return False
+            if len(pending)<6:
+                frame=d/('boot-%d.ppm'%count)
+                qmp(proc,'screendump',filename=str(frame))
+                count+=1
+                digest=sha(frame)
+                if digest!=last:
+                    pending[pool.submit(kernel_probe,frame)]=frame
+                    data['banner_probes']+=1
+                    last=digest
+                else:
+                    frame.unlink()
+                    data['banner_repeats']+=1
+            time.sleep(.16)
+        harvest(list(pending))
+    # A worker may have observed a panic after the kernel. Drain every
+    # result, then require a fresh double prompt from the existing sampler.
+    return 'panic' not in seen and live_guest(proc) and time.monotonic()<deadline
+
+
 def run_vm(root, tag, mode, uefi, *, media=None):
     d=root/tag
     d.mkdir()
@@ -530,6 +581,8 @@ def run_vm(root, tag, mode, uefi, *, media=None):
             else:
                 last=-5
                 deadline=start+(125 if mode=='cold' else 65)
+                if media is not None and mode=='cold':
+                    check(watch_kernel(p,d,data,seen,deadline),'persistent kernel observation failed')
                 while time.monotonic()<deadline:
                     if p.poll() is not None:
                         break

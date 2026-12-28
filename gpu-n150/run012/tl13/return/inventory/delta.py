@@ -2,6 +2,7 @@
 """OpenIndiana c893. Lab inventory only. All identifiers remain in memory."""
 import ctypes
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -156,6 +157,66 @@ def classify(block):
     return 'raw-or-unknown'
 
 
+def label_checksum(block,offset):
+    require(len(block)==PAD)
+    # c893 label verifier uses the byte offset inside each leaf, including
+    # vl_pad1. Convert digest words to the byte order identified by zec_magic.
+    for endian in ('<','>'):
+        if block[-40:-32]!=struct.pack(endian+'Q',0x210da7ab10c7a11):
+            continue
+        verifier=struct.pack(endian+'4Q',offset,0,0,0)
+        digest=hashlib.sha256(block[:-32]+verifier).digest()
+        return struct.pack(endian+'4Q',*struct.unpack('>4Q',digest))==block[-32:]
+    return False
+
+
+def keys(body):
+    """Bounded top-level check of the c893 loader's XDR string choices."""
+    require(len(body)>=20 and body[0]==1 and body[1] in (0,1)
+            and body[2:12]==bytes(9)+b'\1')
+    pos=12
+    names=set()
+    while pos+8<=len(body):
+        size,decoded=struct.unpack_from('>II',body,pos)
+        if size==decoded==0:
+            return names
+        end=pos+size
+        require(24<=size and size%4==0 and 16<=decoded<=65536 and end<=len(body))
+        length=struct.unpack_from('>I',body,pos+8)[0]
+        require(0<length<=size-20)
+        name=body[pos+12:pos+12+length]
+        require(b'\0' not in name and name not in names)
+        names.add(name)
+        value=pos+12+((length+3)&~3)
+        kind,count=struct.unpack_from('>II',body,value)
+        value+=8
+        if name in (b'illumos:bootonce',b'freebsd:bootonce'):
+            require(kind==9 and count==1 and end>=value+4)
+            n=struct.unpack_from('>I',body,value)[0]
+            require(n>0 and value+4+((n+3)&~3)==end
+                    and b'\0' not in body[value+4:value+4+n])
+        pos=end
+    raise ValueError('truncated label')
+
+
+def inspect_block(block,offset):
+    fallback=classify(block)
+    result={'signature':fallback,'checksum':label_checksum(block,offset),'key':UNKNOWN}
+    if not result['checksum'] or int.from_bytes(block[:8],'big')!=1:
+        return result
+    try:
+        names=keys(block[8:-40])
+        if names & {b'illumos:bootonce',b'freebsd:bootonce'}:
+            result['key']='PENDING'
+        elif names & {b'illumos:nvstore',b'freebsd:nvstore',b'grub:envmap'}:
+            result['key']='review-overrides'
+        else:
+            result['key']='no-top-level-bootonce'
+    except ValueError:
+        pass
+    return result
+
+
 def inspect_leaf(name):
     require(LEAF.fullmatch('/dev/dsk/'+name))
     fd=os.open('/dev/rdsk/'+name,os.O_RDONLY|os.O_NONBLOCK)
@@ -164,7 +225,8 @@ def inspect_leaf(name):
         require(stat.S_ISCHR(st.st_mode))
         size=st.st_size//LABEL*LABEL
         require(size>=4*LABEL)
-        return tuple(os.pread(fd,PAD,i+PAD) for i in (0,LABEL,size-2*LABEL,size-LABEL))
+        return tuple((os.pread(fd,PAD,i+PAD),i+PAD)
+                     for i in (0,LABEL,size-2*LABEL,size-LABEL))
     finally:
         os.close(fd)
 
@@ -182,15 +244,15 @@ def labels(root):
     for name in names:
         try:
             blocks=inspect_leaf(name)
-            rows.append([classify(b) for b in blocks])
+            rows.append([inspect_block(b,offset) for b,offset in blocks])
             values.append(blocks)
         except (OSError,ValueError):
             rows.append([UNKNOWN]*4)
             values.append(None)
     same=UNKNOWN
     if all(values):
-        same=len({block[:-40] for row in values for block in row})==1
-    return dict(leaves=rows, equal_body=same,checksums_and_keys=UNKNOWN),(names,values)
+        same=len({block[:-40] for row in values for block,offset in row})==1
+    return dict(leaves=rows, equal_body=same,full_import=UNKNOWN),(names,values)
 
 
 def overrides(path):
