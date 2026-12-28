@@ -33,14 +33,20 @@ def snapshot(data, expected):
     return info
 
 
-def service(data, paired):
+def service(data, paired, *, watched=False):
     info = calls.analyze(data, external=SERVICE, internal=(TRANSFER,))
     rows = info['calls']
     require({c['target'] for c in rows} == (SERVICE|{TRANSFER} if paired else set()),
             'console call set')
-    require(all(c['caller'].split('.')[0] == OWNER for c in rows), 'console caller')
-    require(sum(c['target']=='lkpi_npe_receipt_v1' for c in rows) >= 2*int(paired),
-            'OPEN and FINISH call sites')
+    receipt = 'lkpi_npe_receipt_v1'
+    controls = {'vgt_expire', 'vgt_live'} if watched and paired else set()
+    for c in rows:
+        caller = c['caller'].split('.')[0]
+        require(caller == OWNER or (caller in controls and c['target'] == receipt),
+                'console caller')
+    readers = [c['caller'].split('.')[0] for c in rows if c['target'] == receipt]
+    require(readers.count(OWNER) >= 2*int(paired), 'OPEN and FINISH call sites')
+    require(all(readers.count(c) == 1 for c in controls), 'watchdog call sites')
     return info
 
 
@@ -50,6 +56,9 @@ def check(archives, review, digest):
     repo = HERE.parents[2]
     actual, _ = rv.source(repo, src['commit'], src['review_commit'])
     require(src == actual and SNAP in src['lkpi_exports'], 'TL12 source')
+    # Source identity is verified above. Preserve the accepted TL12 build
+    # without allowing the new candidate to omit the watchdog call sites.
+    watched = src['commit'] != 'f7736daf4cb38e95ff26b3ae130e4a4591bbbb12'
     index = rv.obj((archives/'artifacts.json').read_bytes())
     records = rv.lookup(index, archives, src, meta['run'], meta['attempt'])
     require(records == meta['artifacts'], 'archive identities')
@@ -71,7 +80,7 @@ def check(archives, review, digest):
             require(rv.read(evidence, 'steps-a01.tsv').splitlines().count(
                 b'check3-client\t0') == 1, 'guest client step')
             row = {'client':client.verify(read),
-                   'console':service(rv.read(native,'shared/sdk/providers/vgatext'),paired)}
+                   'console':service(rv.read(native,'shared/sdk/providers/vgatext'),paired,watched=watched)}
             for label in rv.LABELS:
                 for kind in ('headless','display'):
                     prefix = f'{label}/i915n/{kind}64/'

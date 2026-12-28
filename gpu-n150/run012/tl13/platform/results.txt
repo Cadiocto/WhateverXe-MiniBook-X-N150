@@ -1,0 +1,77 @@
+Baseline 0cff44dd
+stalled disconnect: gate=1 live=1 operation=0 shutdown=1 held=1
+stalled timeout: gate=1 live=0 operation=5 shutdown=1 held=1
+TL13
+stalled disconnect: gate=3 live=0 operation=5 shutdown=1 held=1
+stalled timeout: gate=3 live=0 operation=5 shutdown=1 held=1
+512 races against close, no replay or release
+512 races against timer, no replay or release
+PASS Linux stream good, END once, simulated GPU
+PASS Linux stream timeout, END once, simulated GPU
+PASS Linux stream disconnect, END once, simulated GPU
+PASS Linux stream idle, END once, simulated GPU
+PASS Linux stream drain, END once, simulated GPU
+PASS Linux stream missing, END once, simulated GPU
+PASS Linux stream reopen, END once, simulated GPU
+PASS Linux stream wrong, END once, simulated GPU
+PASS Linux stream fork, END once, simulated GPU
+PASS Linux stream deadline, END once, simulated GPU
+PASS Linux stream stale, END once, simulated GPU
+PASS Linux stream job, END once, simulated GPU
+PASS Linux stream early_eof, END once, simulated GPU
+PASS Linux stream short, END once, simulated GPU
+PASS Linux stream extra, END once, simulated GPU
+PASS Linux stream reserved, END once, simulated GPU
+PASS Linux stream status, END once, simulated GPU
+PASS Linux stream retry_data, END once, simulated GPU
+PASS Linux stream no_eof, END once, simulated GPU
+PASS Linux stream cancel, END once, simulated GPU
+patching file usr/src/uts/intel/io/vgatext/vgatext.c
+patching file usr/src/uts/intel/vgatext/Makefile
+patching file usr/src/uts/intel/io/vgatext/vgatext.c
+0000000000001820 T npe_display_isolate
+PASS c893 vgatext RAM transfer: 35 refusals, 2 retained, 2250 PTE mutations
+stock 0beedb729f845ebf4b281dfb9a4cc91f91928756afc8300b86c9b83d10090216 0 static Linux sites
+private 92d83ea7b2042a45feac6da76b7fcceb3056f8f8ef67ab9db6e317d5d1c57273 10 static Linux sites
+policy 6ed813f12e2c6162929d7aeec9a70e90ac8a5622aa6be3bf0de59507d54b06fa 10 static Linux sites
+Intermediate A0 6e0d90aea7e213de199434705122f0b398723a66 A1 7d738e120d9861218667c4a2309c1cf447271156
+A0 1e3aa359ba42a1e41bfff4b140cd1d97590ff65ab6fbea021726b7fadc6497ac i915_driver.c 1416
+8086:46D4 -> ADLN -> adl_p_info -> Gen12. Probe predicate rejects before private_prepare (-ENODEV). 20 CPU predicate cases. No hardware.
+A1 1e3aa359ba42a1e41bfff4b140cd1d97590ff65ab6fbea021726b7fadc6497ac i915_driver.c 1416
+8086:46D4 -> ADLN -> adl_p_info -> Gen12. Probe predicate rejects before private_prepare (-ENODEV). 20 CPU predicate cases. No hardware.
+A0
+Private role: public control, 21 prepare and 38 register refusals, one owner snapshot, no replay. No device.
+Guarded irq_work. STOP before, during detach and in notification, pending HWSP, late replay passed.
+Auxiliary GuC: late G2H before reset, after reset and on retry rejected, stale RUNNING rejected. RAM only.
+Headless GT: 3 streamers, two observations, retry without new STOP, 67 refusals, wake references balanced. RAM only.
+Watchdog: immediate admission cutoff, no BEGIN, contended lock, STOP retry, stale and incomplete release rejected
+Partial arm retained, ticket, revoke and owner busy, exactly one release
+late=1 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=2 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=3 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=4 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=5 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=6 retry=-5 stops=1 pins=1 refs=1 contexts=1
+Private remove: MSI, INTx, block MSI, 72 refusals, retry before STOP, no repeated DDI release, GT/GGTT/scratch/MMIO order, detach only after success. RAM only.
+Status pages: masks before PTE rollback, no MMIO in terminal cleanup, foreign mask retained. RAM only.
+PTE rollback: 31 refusals, preserved foreign PTEs, full TLB mask, retry without writes, timer/forcewake and uncore release. RAM only.
+VMA final release: GGTT and PPGTT, 25 refusals, retained on fence or epoch failure. RAM only.
+GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, 3 lease losses, 3 wrong kmap pages, fence and read errors passed
+A1
+Private role: public control, 21 prepare and 38 register refusals, one owner snapshot, no replay. No device.
+Guarded irq_work. STOP before, during detach and in notification, pending HWSP, late replay passed.
+Auxiliary GuC: late G2H before reset, after reset and on retry rejected, stale RUNNING rejected. RAM only.
+Headless GT: 3 streamers, two observations, retry without new STOP, 67 refusals, wake references balanced. RAM only.
+Watchdog: immediate admission cutoff, no BEGIN, contended lock, STOP retry, stale and incomplete release rejected
+Partial arm retained, ticket, revoke and owner busy, exactly one release
+late=1 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=2 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=3 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=4 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=5 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=6 retry=-5 stops=1 pins=1 refs=1 contexts=1
+Private remove: MSI, INTx, block MSI, 72 refusals, retry before STOP, no repeated DDI release, GT/GGTT/scratch/MMIO order, detach only after success. RAM only.
+Status pages: masks before PTE rollback, no MMIO in terminal cleanup, foreign mask retained. RAM only.
+PTE rollback: 31 refusals, preserved foreign PTEs, full TLB mask, retry without writes, timer/forcewake and uncore release. RAM only.
+VMA final release: GGTT and PPGTT, 25 refusals, retained on fence or epoch failure. RAM only.
+GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, 3 lease losses, 3 wrong kmap pages, fence and read errors passed

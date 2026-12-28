@@ -9,10 +9,12 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 import qualify as q
 
 
-def object_code(caller, names):
+def object_code(caller, names, controls=()):
     text = 'void vgatext_npe_transfer(void) {}\n'
     text += ''.join('extern void '+n+'(void);\n' for n in sorted(set(names)))
     text += 'void '+caller+'(void) { ' + ' '.join(n+'();' for n in names) + ' }'
+    for label, fn in controls:
+        text += '\nvoid '+label+'(void) { ' + fn + '(); }'
     with tempfile.TemporaryDirectory() as td:
         obj = Path(td)/'control.o'
         sp.run(['cc','-m64','-O0','-c','-x','c','-','-o',obj], input=text.encode(), check=True)
@@ -30,6 +32,19 @@ class Check(unittest.TestCase):
             q.service(object_code('other',names),True)
         with self.assertRaises(ValueError):
             q.service(object_code(q.OWNER,names),False)
+
+    def test_watched(self):
+        names = sorted(q.SERVICE)+[q.TRANSFER, 'lkpi_npe_receipt_v1']
+        a, b = [(f,'lkpi_npe_receipt_v1') for f in ('vgt_expire','vgt_live')]
+        q.service(object_code(q.OWNER,names,[a,b]), True, watched=True)
+        for controls in ([], [a], [b], [a,('other',b[1])],
+                         [a,(b[0],'lkpi_npe_shutdown')]):
+            with self.assertRaises(ValueError):
+                q.service(object_code(q.OWNER,names,controls), True, watched=True)
+        with self.assertRaises(ValueError):
+            q.service(object_code(q.OWNER,names,[a,b]),True,watched=False)
+        with self.assertRaises(ValueError):
+            q.service(object_code(q.OWNER,names[:-1],[a,b]),True,watched=True)
 
     def test_remove(self):
         good = object_code('i915_driver_remove',[q.SNAP])

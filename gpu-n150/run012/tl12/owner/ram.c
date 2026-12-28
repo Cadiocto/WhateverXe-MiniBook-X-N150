@@ -50,6 +50,12 @@ int mock_vgt_receipt(struct lkpi_npe_stage *stage, const void *s, unsigned op,
 {
     CHECK(stage == report.stage && s == report.console && s == &sc &&
         stage == sc.npe_stage && serial == 112233 && report.generation);
+    if (op == 5 || op == 6) {
+        CHECK(!data && !size && opened && !finalized);
+        if (owner_case >= JOIN_CANCEL)
+            return owner_receipt(stage,s,op,serial,data,size);
+        return 0;
+    }
     if (op == 1) {
         CHECK(!data && !size && !opened++ && !clients && !owner_removed());
         if (owner_case >= JOIN_CANCEL)

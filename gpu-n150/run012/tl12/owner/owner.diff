@@ -1,6 +1,6 @@
 --- a/usr/src/uts/intel/io/vgatext/vgatext.c
 +++ b/usr/src/uts/intel/io/vgatext/vgatext.c
-@@ -807 +807,327 @@
+@@ -807 +807,346 @@
  }
 +
 +#ifdef NPE_VGATEXT_OWNER
@@ -57,7 +57,10 @@
 + * this slot, even if an old callback survives failed teardown. Only
 + * boot-pinned platform functions are retained; no fd, task or client. */
 +static struct {
-+	volatile uint_t taken, live, expired;
++	volatile uint_t taken, live, expired, watching;
++	struct lkpi_npe_stage *stage;
++	const void *console;
++	uint64_t serial;
 +	hrtime_t deadline;
 +	dev_info_t *dip;
 +	const void *domain;
@@ -86,11 +89,19 @@
 +}
 +
 +/* Callout context: close admission only. No driver locks or removal. */
-+static void
++static void __attribute__((noinline))
 +vgt_expire(void *unused)
 +{
 +	(void) unused;
 +	vgt_flag_write(&vgt_owner.expired, 1);
++	/* The service publishes only immutable, boot-pinned state after
++	 * OPEN. An earlier timeout is rechecked by the publishing thread.
++	 * Do not wait for the visitor or call shutdown from the callout. */
++	if (vgt_flag_read(&vgt_owner.watching) == 1 &&
++	    atomic_cas_uint(&vgt_owner.watching, 1, 2) == 1 &&
++	    lkpi_npe_receipt_v1(vgt_owner.stage, vgt_owner.console, 5,
++	    vgt_owner.serial, NULL, 0) != 0)
++		vgt_flag_write(&vgt_owner.watching, 3);
 +}
 +
 +static boolean_t
@@ -119,11 +130,13 @@
 +	    !i_ddi_npe_quarantined(dip));
 +}
 +
-+static boolean_t
++static boolean_t __attribute__((noinline))
 +vgt_live(void)
 +{
 +	return (vgt_flag_read(&vgt_owner.live) &&
-+	    vgt_epoch() && !vgt_late());
++	    vgt_epoch() && !vgt_late() &&
++	    lkpi_npe_receipt_v1(vgt_owner.stage, vgt_owner.console, 6,
++	    vgt_owner.serial, NULL, 0) == 0);
 +}
 +
 +static int
@@ -288,6 +301,12 @@
 +		error = receipt;
 +	}
 +	if (opened) {
++		vgt_owner.stage = stage;
++		vgt_owner.console = s;
++		vgt_owner.serial = serial;
++		vgt_flag_write(&vgt_owner.watching, 1);
++		if (vgt_late())
++			vgt_expire(NULL);
 +		vgt_flag_write(&vgt_owner.live, 1);
 +		error = vgt_live() ?
 +		    lkpi_npe_submit(stage, dip, vgt_visit, &job) : EIO;

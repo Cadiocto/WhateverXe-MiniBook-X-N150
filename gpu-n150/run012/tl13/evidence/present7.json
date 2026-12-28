@@ -1,0 +1,101 @@
+{
+  "client": {
+    "submitted": 300,
+    "modes": {
+      "Copy": 300,
+      "Flip": 0,
+      "SuboptimalCopy": 0,
+      "Skip": 0
+    },
+    "completed_non_skip": 300,
+    "submit_to_complete_us": {
+      "p50": 16112,
+      "p95": 22215,
+      "p99": 22265,
+      "minimum": 9120,
+      "maximum": 23306,
+      "samples": 300
+    },
+    "submit_to_idle_us": {
+      "p50": 16112,
+      "p95": 22214,
+      "p99": 22265,
+      "minimum": 9120,
+      "maximum": 23306,
+      "samples": 300
+    },
+    "non_skip_interval_ust_us": {
+      "p50": 34003,
+      "p95": 50069,
+      "p99": 51080,
+      "minimum": 31904,
+      "maximum": 51094,
+      "samples": 299
+    },
+    "lateness_msc": null,
+    "audio_minus_video_us": null,
+    "absolute_av_us": null,
+    "hardware": "UNVERIFIED",
+    "scanout": "UNVERIFIED",
+    "longest_skip_sequence": 0,
+    "repeats_msc_non_skip": 0,
+    "repeats_ust_non_skip": 0,
+    "interval_count": 299,
+    "early_idle": 78,
+    "trace_sha256": "8bbae3cea54ce80c4f97c9ee032ce8ba6acefba1347f0334e1a343cc2d65c60d"
+  },
+  "composite": {
+    "submitted": 300,
+    "modes": {
+      "Copy": 300,
+      "Flip": 0,
+      "SuboptimalCopy": 0,
+      "Skip": 0
+    },
+    "completed_non_skip": 300,
+    "submit_to_complete_us": {
+      "p50": 16255,
+      "p95": 17259,
+      "p99": 18209,
+      "minimum": 14192,
+      "maximum": 18221,
+      "samples": 300
+    },
+    "submit_to_idle_us": {
+      "p50": 16254,
+      "p95": 17258,
+      "p99": 18209,
+      "minimum": 14192,
+      "maximum": 18221,
+      "samples": 300
+    },
+    "non_skip_interval_ust_us": {
+      "p50": 33955,
+      "p95": 50156,
+      "p99": 51073,
+      "minimum": 31919,
+      "maximum": 51124,
+      "samples": 299
+    },
+    "lateness_msc": null,
+    "audio_minus_video_us": null,
+    "absolute_av_us": null,
+    "hardware": "UNVERIFIED",
+    "scanout": "UNVERIFIED",
+    "longest_skip_sequence": 0,
+    "repeats_msc_non_skip": 0,
+    "repeats_ust_non_skip": 0,
+    "interval_count": 299,
+    "early_idle": 77,
+    "trace_sha256": "dd33a84d57450fc9ebc66ac9dc390dcd273a506e9ad24b17115c439c385cc32d"
+  },
+  "input_submit_to_output_complete_us": {
+    "p50": 32377,
+    "p95": 39429,
+    "p99": 39516,
+    "minimum": 24427,
+    "maximum": 40358,
+    "samples": 300
+  },
+  "scope": "one X connection, two windows, no physical scanout or audio"
+}

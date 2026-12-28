@@ -43,7 +43,6 @@ index 2d19c4b88d88ca54f35932620c9ebdea7f25943c..2a28c087ccdf6833d82a0d3b4dba9bda
  extern void lkpi_npe_remove_result(struct drm_device *, int);
  extern int lkpi_npe_quiesce(struct drm_device *, uint64_t, uint64_t *,
 diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
-index 3b1261f936e97d7205b58382307b09d43dbe10bc..592590bb50e66af48b5728c32e3413e30b894b1b 100644
 --- a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
 +++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
 @@ -2521,4 +2521,5 @@ busy:
@@ -52,13 +51,14 @@ index 3b1261f936e97d7205b58382307b09d43dbe10bc..592590bb50e66af48b5728c32e3413e3
 +#include "receipt.h"
  struct lkpi_npe_stage {
  	struct lkpi_pci_pending pending;
-@@ -2542,4 +2543,5 @@ struct lkpi_npe_stage {
+@@ -2542,4 +2543,6 @@ struct lkpi_npe_stage {
  	int remove_error;
  	unsigned int last;
 +	struct n150_channel terminal;
++	unsigned int timer_expired;
  };
  enum { LKPI_STAGED, LKPI_TAKING, LKPI_RETAINED,
-@@ -3448,4 +3450,72 @@ lkpi_npe_submit(struct lkpi_npe_stage *s, dev_info_t *dip,
+@@ -3448,4 +3451,91 @@ lkpi_npe_submit(struct lkpi_npe_stage *s, dev_info_t *dip,
  }
  
 +/*
@@ -77,11 +77,28 @@ index 3b1261f936e97d7205b58382307b09d43dbe10bc..592590bb50e66af48b5728c32e3413e3
 +	int err;
 +
 +	if (!s || !console || s->console != console || !serial ||
-+	    servicing_interrupt())
++	    (op != 5 && servicing_interrupt()))
 +		return (EPERM);
 +	q = &s->terminal;
-+	if (op == N150_DISCONNECT && !io && !bytes)
-+		return (n150_disconnect(q, serial, s->gen));
++	/*
++	 * 5: timeout, 6: owner liveness. Only access the pinned stage
++	 * here. No PCI/DRM dereference, sleep, mutex, release or STOP.
++	 * OR races submission's 0 -> 1 CAS. Either way admission closes,
++	 * including while the visitor still owns lp_busy_thread. Timeout
++	 * retains the diagnostic channel through the serialized FINISH.
++	 */
++	if (op == N150_DISCONNECT || op == 5 || op == 6) {
++		if (io || bytes || !n150_peer(q, serial, s->gen))
++			return (EPERM);
++		if (op == 6)
++			return (n150_phase(q) == N150_WAIT &&
++			    !(__atomic_load_n(&s->submit_gate,
++			    __ATOMIC_ACQUIRE) & 2U) ? 0 : EIO);
++		if (op == 5)
++			__atomic_store_n(&s->timer_expired, 1, __ATOMIC_RELEASE);
++		(void) __atomic_fetch_or(&s->submit_gate, 2U, __ATOMIC_ACQ_REL);
++		return (op == 5 ? 0 : n150_disconnect(q, serial, s->gen));
++	}
 +	if (op == N150_TAKE && io && bytes == sizeof (struct n150_receipt))
 +		return (n150_take(q, serial, s->gen, io));
 +	state = __atomic_load_n(&s->state, __ATOMIC_ACQUIRE);
@@ -101,6 +118,8 @@ index 3b1261f936e97d7205b58382307b09d43dbe10bc..592590bb50e66af48b5728c32e3413e3
 +	    lp->lp_cmd_thread || (state != LKPI_SPENT && state != LKPI_HELD))
 +		return (EBUSY);
 +	err = *(int *)io;
++	if (!err && __atomic_load_n(&s->timer_expired, __ATOMIC_ACQUIRE))
++		err = ETIMEDOUT;
 +	if (!err && (state != LKPI_SPENT || !s->reported || s->remove_error ||
 +	    s->bus || !s->gen || lp->lp_idle_done != s->gen ||
 +	    lp->lp_drain_done != s->gen || !lkpi_pci_io_closed(&lp->lp_pdev)))
