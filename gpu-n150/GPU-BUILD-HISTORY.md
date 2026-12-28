@@ -1,3 +1,11 @@
+## GPU-RUN012 · TL11 · 2026-12-28T12:36:01+05:00 · Полный прогон Linux прошёл, нативная №7 запущена
+
+Проверены [изменения 8e278d84](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/8e278d846fb32f959e8388840f5d824227809122) на обеих [зафиксированных версиях](run012/tl11/trees.txt). Полный 05-LINUX.sh full завершился с кодом 0. [Выдержка](run012/tl11/evidence/linux-81-full.txt) включает программное сравнение четырёх видеокодеков. Выполнение на Intel не подтверждено.
+
+- [Linux №17](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52248993299/job/161575591855) на ff032266a5c4db0c817e1331ae5bc8996f706c0b проверяет все четыре профиля.
+- [OpenIndiana №7](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52249025280) на e97fa251ed8081ab628eb98e92a61dd110886005, попытка 1. [Paired](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52249025280/job/161575699771) работает, [Stock](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52249025280/job/161575699191) ожидает. Предыдущая №6 подтверждена отдельно. Других нативных запусков нет.
+- [Возврат №5](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52248434400/job/161573802529) ещё выполняется. Следующий шаг — сверить результаты, соответствие исходников и фактические вызовы в нативных ELF. [MASTER SNAPSHOT](run012/tl11/evidence/master-openindiana-7-RU.md) содержит порядок проверки после перезапуска среды. Ноутбук остаётся HOLD.
+
 ## GPU-RUN012 · TL11 · 2026-12-28T12:34:03+05:00 · CHECK-3 · Однократная регистрация владельца и два отказа без BEGIN
 
 На [3d96607a](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/3d96607a9349823354da763154033ca46e940894) восстановлены A0 94e5a0a0f1025391c4472618874600f55892bc6e и A1 bccbc209dc7930d7bc4a69f5530c51aba0e7f268. Обе контрольные суммы деревьев совпали с результатом до смены среды. Воспроизведено нарушение в private.c, случай 34. При потере поколения в конце регистрации оставались c->owner и c->i915. Теперь регистрация однократная, оба указателя устанавливаются после заключительной сверки. Заимствованная таблица остаётся только в LinuxKPI на срок вызова. Разделены чтение, проверка и подтверждение. Пропущенное подтверждение блокирует ACTIVE.

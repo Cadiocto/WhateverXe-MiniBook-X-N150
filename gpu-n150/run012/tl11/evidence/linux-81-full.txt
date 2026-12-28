@@ -1,0 +1,24 @@
+Host only. 05-LINUX.sh full. Exit 0. No load or hardware execution.
+Full transcript SHA-256 (includes local paths and timing, retained on host only)
+f049773f3a8270ae13470db4fbbc32bc186590b20bb9aed41e343ccc7ebfeffb
+A0 4a09de2cdd492ca6c5162f2742d4a4aa599b7125 94e5a0a0f1025391c4472618874600f55892bc6e
+A1 73c772f1ecd2ce11f83e189a019b65c2c656e4f9 bccbc209dc7930d7bc4a69f5530c51aba0e7f268
+gate 15556d2c473c5f14c04c66e71a2742301573b7be 7b2d6fe241bde941308ef2b6fa922129e6807490
+ddi a11e5592f13e2ec7975a7a5e804fefe023836494 a11e5592f13e2ec7975a7a5e804fefe023836494
+GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, 3 lease losses, 3 wrong kmap pages, fence and read errors passed
+GL_FRONT map/unmap, array loader TL09 case=0 gets=1 puts=1 overwritten=0/10
+GL_FRONT map/unmap, array loader upstream case=0 gets=11 puts=0 overwritten=10/10
+PASS Iris: multi-batch export/merge, fd 0, deferred/signalled, FD imports, OOM, handle cleanup
+PASS Iris: private and external busy errors preserve dependencies, OOM, overflow, implicit sync cleanup
+PASS TL09 Linux host only
+PASS c893 devmap_unload normal/large to HAT fixture, AS writer and exact piece, 16 refusals including contention, softlock and unload error
+Private remove: MSI, INTx, block MSI, 72 refusals, retry before STOP, no repeated DDI release, GT/GGTT/scratch/MMIO order, detach only after success. RAM only.
+Private role: public control, 21 prepare and 38 register refusals, one owner snapshot, no replay. No device.
+RAM only: UNITY -> owned XLATE -> NPE -> LKPI -> private 12 KiB -> STOP, 5 distinct WAIT addresses
+TL11 Linux-only tests complete. HOLD.
+TL11 desktop Linux CPU-only regressions PASS
+Watchdog: immediate admission cutoff, no BEGIN, contended lock, STOP retry, stale and incomplete release rejected
+av1 Main CPU YUV420p = NV12 after deinterleave 12 frames, unique hashes in display order, 40 ms PTS spacing
+h264 High CPU YUV420p = NV12 after deinterleave 12 frames, unique hashes in display order, 40 ms PTS spacing
+hevc Main CPU YUV420p = NV12 after deinterleave 12 frames, unique hashes in display order, 40 ms PTS spacing
+vp9 Profile 0 CPU YUV420p = NV12 after deinterleave 12 frames, unique hashes in display order, 40 ms PTS spacing
