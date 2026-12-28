@@ -6,6 +6,7 @@
 #include <X11/Xutil.h>
 #include <assert.h>
 #include <errno.h>
+#include <inttypes.h>
 #include <stdio.h>
 #include <time.h>
 #include <stdlib.h>
@@ -97,7 +98,15 @@ static int compare(const void *a,const void *b)
 /* Exercise the copy path and compositor queue in two visible windows on
  * the same X screen. Serial numbers deliberately coincide across windows.
  * Both stages request Copy so that each frame can be read back in isolation. */
+struct stamp {
+    uint64_t submit,complete,idle,ust,msc;
+    uint32_t serial;
+    Pixmap pixmap;
+};
+enum { LONG_FRAMES=300 };
+
 struct stage {
+    struct stamp log[LONG_FRAMES];
     struct n150_present_pair q;
     Window window;
     XID eid;
@@ -108,7 +117,11 @@ struct stage {
 static uint64_t copy_frame(Display *d,int op,struct stage *s,unsigned b,unsigned index)
 {
     uint32_t seq=n150_reserve(&s->q,b,s->pixmap[b]);
-    assert(seq==index+1);
+    assert(seq==index+1 && index<LONG_FRAMES);
+    struct stamp *t=&s->log[index];
+    t->serial=seq;
+    t->pixmap=s->pixmap[b];
+    t->submit=usec(CLOCK_MONOTONIC);
     XPresentPixmap(d,s->window,s->pixmap[b],seq,None,None,0,0,None,None,None,
                    PresentOptionCopy,0,0,0,NULL,0);
     XFlush(d);
@@ -122,9 +135,12 @@ static uint64_t copy_frame(Display *d,int op,struct stage *s,unsigned b,unsigned
             XPresentCompleteNotifyEvent *c=ev.xcookie.data;
             assert(n150_complete(&s->q,s->eid,s->window,c));
             assert(c->mode==PresentCompleteModeCopy);
-            ust=c->ust;
+            t->complete=usec(CLOCK_MONOTONIC);
+            t->ust=ust=c->ust;
+            t->msc=c->msc;
         } else if(ev.xcookie.evtype==PresentIdleNotify) {
             assert(n150_idle_pixmap(&s->q,s->eid,s->window,ev.xcookie.data));
+            t->idle=usec(CLOCK_MONOTONIC);
         }
         XFreeEventData(d,&ev.xcookie);
     }
@@ -137,9 +153,29 @@ static unsigned rgb(const uint8_t *raw,int x,int y)
     return ((unsigned)p[0]<<16)|((unsigned)p[1]<<8)|p[2];
 }
 
-static void movie(Display *d,int op,int screen,XRenderPictFormat *fmt,FILE *frames)
+/* The two streams share an X connection. Dump after the timed loop so
+ * filesystem latency and the CSV exporter cannot perturb the samples. */
+static void dump_trace(const struct stage *s,unsigned count,const char *name)
 {
-    enum { W=320,H=192,N=36 };
+    FILE *out=fopen(name,"wx");
+    assert(out);
+    fputs("window,selector,pixmap,serial,mode,submit_us,complete_us,idle_us,"
+          "ust_us,msc,target_msc,video_pts_us,audio_pts_us\n",out);
+    for(unsigned j=0;j<count;j++) {
+        const struct stamp *t=&s->log[j];
+        assert(t->serial==j+1 && t->complete>=t->submit && t->idle>=t->submit);
+        fprintf(out,"%lu,%lu,%lu,%" PRIu32 ",Copy,%" PRIu64 ",%" PRIu64 ",%" PRIu64
+                ",%" PRIu64 ",%" PRIu64 ",0,,\n",s->window,s->eid,t->pixmap,t->serial,
+                t->submit,t->complete,t->idle,t->ust,t->msc);
+    }
+    assert(!ferror(out) && !fclose(out));
+}
+
+static void movie(Display *d,int op,int screen,XRenderPictFormat *fmt,FILE *frames,int timed)
+{
+    enum { W=320,H=192 };
+    unsigned N=timed ? LONG_FRAMES : 36;
+    assert(!timed || frames);
     struct stage s[2]={0};
     for(unsigned k=0;k<2;k++) {
         s[k].window=XCreateSimpleWindow(d,RootWindow(d,screen),k*W,0,W,H,0,0,0);
@@ -200,6 +236,7 @@ static void movie(Display *d,int op,int screen,XRenderPictFormat *fmt,FILE *fram
         uint64_t output=copy_frame(d,op,&s[1],b,j);
         delay[j]=usec(CLOCK_MONOTONIC)-goal;
         if(input && output>=input) ust_delta[valid++]=output-input;
+        if(timed) continue;
         XImage *image=XGetImage(d,s[1].window,0,0,W,H,~0UL,ZPixmap);
         assert(image);
         for(int y=0;y<H;y++) for(int x=0;x<W;x++) {
@@ -211,27 +248,38 @@ static void movie(Display *d,int op,int screen,XRenderPictFormat *fmt,FILE *fram
         }
         XDestroyImage(image);
     }
+    uint64_t cpu_us=usec(CLOCK_PROCESS_CPUTIME_ID)-cpu,wall_us=usec(CLOCK_MONOTONIC)-start;
     if(frames) {
         assert(fgetc(frames)==EOF && !ferror(frames));
-        printf("CPU-decoded H.264, XRender scroll, moving viewport, resize, 2211840 pixels, "
-               "client_cpu_us=%llu wall_us=%llu (includes readback)\n",
-               (unsigned long long)(usec(CLOCK_PROCESS_CPUTIME_ID)-cpu),
-               (unsigned long long)(usec(CLOCK_MONOTONIC)-start));
+        if(timed) {
+            dump_trace(s,N,"client.csv");
+            dump_trace(s+1,N,"composite.csv");
+            printf("Xvfb timed H.264 RGB upload and moving XRender viewport, %u frames, "
+                   "client_cpu_us=%" PRIu64 " wall_us=%" PRIu64
+                   " (no readback, decode and X server CPU excluded)\n",N,cpu_us,wall_us);
+        } else {
+            printf("CPU-decoded H.264, XRender scroll, moving viewport, resize, 2211840 pixels, "
+                   "client_cpu_us=%llu wall_us=%llu (includes readback)\n",
+                   (unsigned long long)(usec(CLOCK_PROCESS_CPUTIME_ID)-cpu),
+                   (unsigned long long)(usec(CLOCK_MONOTONIC)-start));
+        }
         XDestroyImage(upload);
         XFreeGC(d,gc);
     }
-    qsort(delay,N,sizeof(delay[0]),compare);
-    printf("25 fps PTS, two X windows, 72 Copy Complete and 72 Idle, 36 RGB frames verified. "
-           "PTS-to-output-event us p50=%llu p95=%llu p99=%llu\n",
-           (unsigned long long)delay[17],(unsigned long long)delay[34],
-           (unsigned long long)delay[35]);
-    if(valid==N) {
-        qsort(ust_delta,N,sizeof(ust_delta[0]),compare);
-        printf("X server input-to-output UST delta us p50=%llu p95=%llu p99=%llu\n",
-               (unsigned long long)ust_delta[17],(unsigned long long)ust_delta[34],
-               (unsigned long long)ust_delta[35]);
-    } else {
-        puts("X server UST unavailable or nonmonotonic");
+    if(!timed) {
+        qsort(delay,N,sizeof(delay[0]),compare);
+        printf("25 fps PTS, two X windows, 72 Copy Complete and 72 Idle, 36 RGB frames verified. "
+               "PTS-to-output-event us p50=%llu p95=%llu p99=%llu\n",
+               (unsigned long long)delay[17],(unsigned long long)delay[34],
+               (unsigned long long)delay[35]);
+        if(valid==N) {
+            qsort(ust_delta,N,sizeof(ust_delta[0]),compare);
+            printf("X server input-to-output UST delta us p50=%llu p95=%llu p99=%llu\n",
+                   (unsigned long long)ust_delta[17],(unsigned long long)ust_delta[34],
+                   (unsigned long long)ust_delta[35]);
+        } else {
+            puts("X server UST unavailable or nonmonotonic");
+        }
     }
     XRenderFreePicture(d,source);
     for(unsigned k=0;k<2;k++) {
@@ -252,7 +300,7 @@ int main(int argc, char **argv)
     skip_after_flip(1);
     puts("Flip, three skips, retained old scanout, late/early Idle and recovery PASS");
     if(argc==1) return 0;
-    assert((argc==2 || argc==3) && !strcmp(argv[1],"--private-x"));
+    assert((argc==2 || argc==3 || argc==4) && !strcmp(argv[1],"--private-x"));
     Display *d=XOpenDisplay(NULL);
     int op,base,err,major,minor,screen;
     assert(d && XPresentQueryExtension(d,&op,&base,&err));
@@ -350,11 +398,11 @@ int main(int argc, char **argv)
     XPresentFreeInput(d,w,eid);
     for(unsigned b=0;b<2;b++) { XRenderFreePicture(d,pict[b]); XFreePixmap(d,p[b]); }
     XDestroyWindow(d,w);
-    movie(d,op,screen,fmt,NULL);
-    if(argc==3) {
-        FILE *frames=fopen(argv[2],"rb");
+    movie(d,op,screen,fmt,NULL,0);
+    for(int k=2;k<argc;k++) {
+        FILE *frames=fopen(argv[k],"rb");
         assert(frames);
-        movie(d,op,screen,fmt,frames);
+        movie(d,op,screen,fmt,frames,k==3);
         assert(!fclose(frames));
     }
     XCloseDisplay(d);

@@ -24,4 +24,20 @@ ffmpeg -v error -nostdin -xerror -f lavfi -i 'testsrc2=size=320x192:rate=25:dura
 ffmpeg -v error -nostdin -xerror -hwaccel none -c:v h264 -i "$out/movie.mkv" \
     -pix_fmt rgb24 -threads 1 -f rawvideo -n "$out/movie.rgb"
 test "$(wc -c < "$out/movie.rgb")" -eq 6635520
-DISPLAY=:$id timeout 120 "$out/run" --private-x "$out/movie.rgb"
+# Timed pass uses a separate 12 s stream and no XGetImage per frame.
+ffmpeg -v error -nostdin -xerror -f lavfi -i 'testsrc2=size=320x192:rate=25:duration=12' \
+    -c:v libx264 -pix_fmt yuv420p -g 12 -bf 2 -threads 1 -n "$out/timed.mkv"
+ffmpeg -v error -nostdin -xerror -hwaccel none -c:v h264 -i "$out/timed.mkv" \
+    -pix_fmt rgb24 -threads 1 -f rawvideo -n "$out/timed.rgb"
+test "$(wc -c < "$out/timed.rgb")" -eq 55296000
+(
+    cd "$out"
+    DISPLAY=:$id timeout 120 ./run --private-x movie.rgb timed.rgb
+    for trace in client.csv composite.csv; do
+        # The existing workflow archives this log. Keep each CSV recoverable.
+        echo "BEGIN $trace"
+        cat "$trace"
+        echo "END $trace"
+    done
+    python3 -IB "$v/../../tl13/graphics/join.py" client.csv composite.csv
+)

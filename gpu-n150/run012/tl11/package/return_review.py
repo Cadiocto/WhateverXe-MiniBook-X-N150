@@ -17,12 +17,12 @@ ORDER=(('stock-control','cold'),('trial-0','early'),('return-0','cold'),
        ('return-2','cold'),('repeat-cold','cold'))
 
 
-def check(report):
+def check_phases(report, expected_status):
     for field in ('efi_partition','uefi_path','base_unchanged'):
         require(report.get(field) is True,field)
     for field in ('network','candidate_installed','physical_gpu'):
         require(report.get(field) is False,field)
-    require(report.get('image')==IMAGE and report.get('status')=='independent-disk rehearsal only',
+    require(report.get('image')==IMAGE and report.get('status')==expected_status,
             'pinned image and terminal status')
     rows=report['runs']
     require(len(rows)==len(ORDER),'expected eight boots')
@@ -51,10 +51,14 @@ def check(report):
                 require(type(frames)==int and frames>=2 and
                         all(type(x)==int and x>=0 for x in counts) and
                         sum(counts)>=frames,'two fresh prompts '+tag)
+
+
+def check(report):
+    check_phases(report,'independent-disk rehearsal only')
     return 'OVMF_STOCK_ONLY'
 
 
-def verify(repo,folder,head,run,attempt):
+def read_archive(repo,folder,head,run,attempt):
     require(re.fullmatch('[0-9a-f]{40}',head) and run>0 and attempt>0,'trigger identity')
     name=f'TL11-return-{run}-{attempt}'
     items=[x for x in rv.obj((folder/'artifacts.json').read_bytes())['artifacts'] if x['name']==name]
@@ -78,8 +82,13 @@ def verify(repo,folder,head,run,attempt):
         require(rv.read(archive,'input.txt')==pin,'Git receipt')
         report=rv.obj(rv.read(archive,'return.json'))
     return {'run':run,'attempt':attempt,'commit':head,'parent':parent,'id':item['id'],
-            'digest':item['digest'],'status':check(report),'physical_return':'UNVERIFIED',
-            'installable':False,'candidate_installed':False,'boots':len(ORDER)}
+            'digest':item['digest'],'physical_return':'UNVERIFIED',
+            'installable':False,'candidate_installed':False,'boots':len(ORDER)}, report
+
+
+def verify(repo,folder,head,run,attempt):
+    meta,report=read_archive(repo,folder,head,run,attempt)
+    return dict(meta,status=check(report))
 
 
 if __name__=='__main__':

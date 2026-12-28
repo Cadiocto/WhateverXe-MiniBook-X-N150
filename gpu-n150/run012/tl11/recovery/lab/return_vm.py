@@ -488,13 +488,17 @@ def rejected_control(proc, ppm, data):
         geometry['bands'].append({'gap':end-bottom,'height':bottom-i,'width':right-left+1})
 
 
-def run_vm(root, tag, mode, uefi):
+def run_vm(root, tag, mode, uefi, *, media=None):
     d=root/tag
     d.mkdir()
-    if uefi:
-        shutil.copyfile('/usr/share/OVMF/OVMF_VARS_4M.fd',d/'vars.fd')
-    sp.run(['qemu-img','create','-q','-f','qcow2','-F','qcow2',
-            '-b',root/IMAGE,d/'copy.qcow2'],check=True)
+    if media is not None:
+        check(uefi, 'persistent lab requires OVMF')
+        media.attach(d, mode)
+    else:
+        if uefi:
+            shutil.copyfile('/usr/share/OVMF/OVMF_VARS_4M.fd',d/'vars.fd')
+        sp.run(['qemu-img','create','-q','-f','qcow2','-F','qcow2',
+                '-b',root/IMAGE,d/'copy.qcow2'],check=True)
     data={'id':tag,'mode':mode,'firmware':'OVMF' if uefi else 'SeaBIOS','ok':False}
     STATE['runs'].append(data)
     record()
@@ -515,6 +519,8 @@ def run_vm(root, tag, mode, uefi):
             disks=[disk['inserted']['file'] for disk in qmp(p,'query-block')
                    if disk.get('inserted',{}).get('drv')=='qcow2']
             check(disks==[str(d/'copy.qcow2')], 'only the dedicated VM overlay may be attached')
+            if media is not None:
+                media.confirm(d, mode, qmp(p, 'query-block'), data)
             data['single_overlay']=True
             qmp(p,'cont')
             if mode=='early':
@@ -609,7 +615,12 @@ if __name__=='__main__':
           and os.environ.get('GITHUB_REF')=='refs/heads/agent/oi-intel-n150-gpu','isolated CI only')
     root=Path(os.environ['RUNNER_TEMP']).resolve(strict=True)/'tl11-disk-test'
     try:
-        {'stage':stage,'test':test}[sys.argv[1]](root)
+        if sys.argv[1]=='test':
+            sys.path.insert(0,str(Path(__file__).resolve().parents[3]/'tl13'/'return'))
+            import persistent
+            persistent.rehearse(root, sys.modules[__name__])
+        else:
+            {'stage':stage}[sys.argv[1]](root)
     except Exception:
         record(status='incomplete')
         raise
