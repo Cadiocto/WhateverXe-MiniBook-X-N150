@@ -1,5 +1,5 @@
 diff --git a/usr/src/uts/intel/io/vgatext/vgatext.c b/usr/src/uts/intel/io/vgatext/vgatext.c
-index 3cb3e97278b87a11deb62f6af2f44de53635797c..43bb6314432e25f18f825c9236b60b21f7e443a5 100644
+index 1ffa5fd2a04ea9ae6f19d1468bb545b22d226244..0d187a86b618472d9fba1e42d5580c01fa8c148b 100644
 --- a/usr/src/uts/intel/io/vgatext/vgatext.c
 +++ b/usr/src/uts/intel/io/vgatext/vgatext.c
 @@ -298,7 +298,8 @@ vgt_regs(dev_info_t *dip, const npe_display_t *d)
@@ -47,16 +47,61 @@ index 3cb3e97278b87a11deb62f6af2f44de53635797c..43bb6314432e25f18f825c9236b60b21
  	ok = B_TRUE;
  out:
  	if (a)
-@@ -331,7 +360,7 @@ out:
+@@ -331,7 +360,43 @@ out:
  	return (ok);
  }
  
 -/* Exact two-BAR, direct x86 host window. Refuse non-identity windows
++/*
++ * The NPE snapshot is an assertion by the panel owner. Compare its
++ * carve-out to the live Gen11+ 64-bit BSM and GMS under the existing
++ * FMA handle. The Gen6-9 stolen resource at 0x5c is not this device.
++ * No range is published to GEM by this check.
++ */
++static boolean_t
++vgt_stolen(ddi_acc_handle_t h, const npe_display_t *d)
++{
++	uint16_t ggc;
++	uint32_t lo, hi;
++	uint64_t gms, start, bytes, span = 2250ULL << 12;
++
++	if (!vgt_clean(h))
++		return (B_FALSE);
++	ggc = pci_config_get16(h, 0x50);
++	if (!vgt_clean(h) || ggc == 0xffff)
++		return (B_FALSE);
++	hi = pci_config_get32(h, 0xc4);
++	if (!vgt_clean(h) || hi == 0xffffffffU)
++		return (B_FALSE);
++	lo = pci_config_get32(h, 0xc0);
++	if (!vgt_clean(h) || lo == 0xffffffffU ||
++	    pci_config_get32(h, 0xc4) != hi || !vgt_clean(h) ||
++	    pci_config_get32(h, 0xc0) != lo || !vgt_clean(h) ||
++	    pci_config_get16(h, 0x50) != ggc || !vgt_clean(h))
++		return (B_FALSE);
++	gms = ggc >> 8;
++	bytes = (gms < 0xf0 ? gms * 32 : (gms - 0xef) * 4) << 20;
++	start = ((uint64_t)hi << 32) | (lo & 0xfff00000U);
++	return (start && start == d->stolen && bytes == d->stolen_bytes &&
++	    bytes >= span && start <= (1ULL << 46) - bytes &&
++	    d->pages == 2250 && !(d->fb & 4095) && d->fb >= start &&
++	    d->fb - start <= bytes - span);
++}
++
 +/* Two memory BARs plus disabled I/O. Refuse non-identity windows
   * until a matching rootnex translation source is available. */
  static boolean_t
  vgt_config(struct vgatext_softc *s)
-@@ -365,7 +394,8 @@ vgt_config(struct vgatext_softc *s)
+@@ -351,7 +416,7 @@ vgt_config(struct vgatext_softc *s)
+ 	    command != (PCI_COMM_MAE | PCI_COMM_ME))))
+ 		return (B_FALSE);
+ 	if (!(ddi_fm_capable(s->devi) & DDI_FM_ACCCHK_CAPABLE) ||
+-	    !vgt_regs(s->devi, d) || !vgt_clean(h) || d->command != PCI_COMM_MAE ||
++	    !vgt_regs(s->devi, d) || !vgt_stolen(h, d) || d->command != PCI_COMM_MAE ||
+ 	    d->cpu[0] != d->bus[0] || d->cpu[1] != d->bus[1] ||
+ 	    d->size[0] != 0x1000000 || d->size[1] != 0x10000000 ||
+ 	    pci_config_get16(h, PCI_CONF_COMM) != command ||
+@@ -365,7 +430,8 @@ vgt_config(struct vgatext_softc *s)
  	    !vgt_clean(h) ||
  	    pci_config_get32(h, PCI_CONF_BASE2) != ((uint32_t)d->bus[1] | 12) ||
  	    !vgt_clean(h) || pci_config_get32(h, PCI_CONF_BASE3) != d->bus[1] >> 32 ||

@@ -1,0 +1,68 @@
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_stolen.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_stolen.c
+index 3e8657c8d747ea3f2c8caac0cbefa7a1681565e5..e400bcf3f04f0ace39c4478688d1593a84283270 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_stolen.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_stolen.c
+@@ -1023,17 +1023,58 @@ i915_gem_stolen_lmem_setup(struct drm_i915_private *i915, u16 type,
+ 	return mem;
+ }
+ 
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE) && !defined(I915N_DISPLAY)
++/* Keep an empty region for legacy callers. Ownership of the entire
++ * ADL-N carve-out stays with the console, including after STOP. Never
++ * inherit a global resource from another PCI device or create a DSM
++ * allocator. Pair the lock lifetime with the region, not the epoch. */
++static int check3_stolen_init(struct intel_memory_region *mem)
++{
++	mutex_init(&mem->i915->mm.stolen_lock);
++	return 0;
++}
++
++static int check3_stolen_release(struct intel_memory_region *mem)
++{
++	mutex_destroy(&mem->i915->mm.stolen_lock);
++	return 0;
++}
++
++static int check3_stolen_refuse(struct intel_memory_region *mem,
++				struct drm_i915_gem_object *obj,
++				resource_size_t offset, resource_size_t size,
++				resource_size_t page_size, unsigned int flags)
++{
++	return -ENODEV;
++}
++
++static const struct intel_memory_region_ops check3_stolen_ops = {
++	.init = check3_stolen_init,
++	.release = check3_stolen_release,
++	.init_object = check3_stolen_refuse,
++};
++#endif
++
+ struct intel_memory_region*
+ i915_gem_stolen_smem_setup(struct drm_i915_private *i915, u16 type,
+ 			   u16 instance)
+ {
+ 	struct intel_memory_region *mem;
+ 
+-	mem = intel_memory_region_create(i915,
+-					 intel_graphics_stolen_res.start,
+-					 resource_size(&intel_graphics_stolen_res),
+-					 PAGE_SIZE, 0, 0, type, instance,
+-					 &i915_region_stolen_smem_ops);
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE) && !defined(I915N_DISPLAY)
++	if (i915->i915n.check3.private_epoch) {
++		mem = intel_memory_region_create(i915, 0, 0, PAGE_SIZE,
++						 0, 0, type, instance,
++						 &check3_stolen_ops);
++	} else
++#endif
++	{
++		mem = intel_memory_region_create(i915,
++						 intel_graphics_stolen_res.start,
++						 resource_size(&intel_graphics_stolen_res),
++						 PAGE_SIZE, 0, 0, type, instance,
++						 &i915_region_stolen_smem_ops);
++	}
+ 	if (IS_ERR(mem))
+ 		return mem;
+ 

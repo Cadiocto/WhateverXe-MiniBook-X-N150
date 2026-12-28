@@ -10,6 +10,9 @@ static struct vgatext_softc sc;
 static struct gfxp_fb_softc gfx;
 static struct dev_info dev, parent, root;
 static npe_panel_t panel;
+static uint32_t bsm_lo = 0x80000000U, bsm_hi;
+static uint16_t ggc_value = 0x0100;
+static int dsm_reads, mismatch_at, fma_at;
 static uint32_t mmio[1024], io_config = 0x3001U;
 static uint64_t ggtt[65536], shadow[2250], aux[128];
 static pci_regspec_t regs[7], assigned[6];
@@ -117,7 +120,8 @@ int ddi_check_acc_handle(ddi_acc_handle_t h)
 void ddi_fm_acc_err_get(ddi_acc_handle_t h, ddi_fm_error_t *e, int version)
 {
 	CHECK(version == 1);
-	e->fme_status = fault == BAD_FMA && h == GTT ? -1 : 0;
+	e->fme_status = ((fault == BAD_FMA && h == GTT) ||
+	    (fma_at && h == CFG && dsm_reads == fma_at)) ? -1 : 0;
 }
 uint8_t pci_config_get8(ddi_acc_handle_t h, off_t off)
 {
@@ -126,6 +130,8 @@ uint8_t pci_config_get8(ddi_acc_handle_t h, off_t off)
 }
 uint16_t pci_config_get16(ddi_acc_handle_t h, off_t off)
 {
+	if (h == CFG && off == 0x50)
+		return (ggc_value ^ (++dsm_reads == mismatch_at));
 	CHECK(h == CFG && off == 4);
 	return (fault == BAD_COMMAND ? 6 : 2);
 }
@@ -133,6 +139,8 @@ uint32_t pci_config_get32(ddi_acc_handle_t h, off_t off)
 {
 	CHECK(h == CFG);
 	switch (off) {
+	case 0xc0: return (bsm_lo ^ (++dsm_reads == mismatch_at));
+	case 0xc4: return (bsm_hi ^ (++dsm_reads == mismatch_at));
 	case 0: return (0x46d48086U ^ (fault == BAD_VID));
 	case 0x2c: return (0x80391e50U ^ (fault == BAD_SUB));
 	case 0x10: return (0x04U ^ (fault == BAD_BAR0));
@@ -244,7 +252,8 @@ static void setup(void)
 	    .fb_type = GFXP_BITMAP, .console = (union gfx_console *)&fb_info };
 	panel = (npe_panel_t){ .observe = observer, .naux = 1,
 	    .aux = { { .ggtt = aux, .pages = 128, .offset = 0xff80000 } },
-	    .display = { .command = 2, .pages = 2250,
+	    .display = { .command = 2, .pages = 2250, .fb = 0x80100000,
+	    .stolen = 0x80000000, .stolen_bytes = 0x2000000,
 	    .cpu = { 0x6000000000ULL, 0x4000000000ULL },
 	    .bus = { 0x6000000000ULL, 0x4000000000ULL }, .io_base = 0x3000,
 	    .size = { 0x1000000, 0x10000000 }, .ggtt = shadow,
@@ -270,9 +279,9 @@ static void setup(void)
 		break;
 	}
 	for (i = 0; i < 2250; i++)
-		ggtt[1 + i] = shadow[i] = 0x10000001 + i * 4096;
+		ggtt[1 + i] = shadow[i] = 0x80100001U + i * 4096;
 	for (i = 0; i < 128; i++)
-		ggtt[65408 + i] = aux[i] = 0x20000001 + i * 4096;
+		ggtt[65408 + i] = aux[i] = 0x81000001U + i * 4096;
 	mmio[0x180/4] = 0x84000000U;
 	mmio[0x188/4] = 75;
 	mmio[0x190/4] = (1919U << 16) | 1199U;
@@ -316,10 +325,51 @@ int main(void)
 	io_config = 0;
 	CHECK(vgt_config(&sc));
 	CHECK(!maps && !props);
+	panel.display.stolen += 1ULL << 32;
+	CHECK(vgt_config(&sc));
+	puts("PRIOR owner accepted mismatched upper 32 bits of stolen base");
 	puts("PRIOR c893 RAM: properties accepted, matching BAR4 0x3001 refused, zero accepted");
 	return (0);
 #endif
 	CHECK(vgt_config(&sc));
+	/* DDI and the panel owner are independent inputs. */
+	for (i = 1; i <= 6; i++) {
+		dsm_reads = 0;
+		mismatch_at = i;
+		CHECK(!vgt_config(&sc));
+		mismatch_at = 0;
+		dsm_reads = 0;
+		fma_at = i;
+		CHECK(!vgt_config(&sc));
+		fma_at = 0;
+	}
+	for (i = 0; i < 256; i++) {
+		ggc_value = i << 8;
+		panel.display.stolen_bytes =
+		    (i < 240 ? i * 32ULL : (i - 239) * 4ULL) << 20;
+		CHECK(!!vgt_config(&sc) == !!(i && i != 240 && i != 241));
+		panel.display.stolen_bytes ^= 4096;
+		CHECK(!vgt_config(&sc));
+	}
+	ggc_value = 0x100;
+	panel.display.stolen_bytes = 0x2000000;
+	bsm_hi = 1;
+	CHECK(!vgt_config(&sc));
+	panel.display.stolen += 1ULL << 32;
+	CHECK(!vgt_config(&sc));
+	panel.display.fb += 1ULL << 32;
+	CHECK(vgt_config(&sc));
+	panel.display.fb = panel.display.stolen + 0x2000000 - 2250 * 4096;
+	CHECK(vgt_config(&sc));
+	panel.display.fb += 4096;
+	CHECK(!vgt_config(&sc));
+	panel.display.fb = panel.display.stolen - 4096;
+	CHECK(!vgt_config(&sc));
+	bsm_hi = 0;
+	panel.display.stolen = 0x80000000U;
+	panel.display.fb = 0x80100000U;
+	CHECK(vgt_config(&sc));
+	puts("PASS c893 live DSM: 256 GMS, 256 mismatches, 6 torn reads, 6 FMA, 64-bit bounds");
 	/* Verify a non-default aligned assignment, then drift one bit at
 	 * a time in each independent source. No port operations. */
 	panel.display.io_base = assigned[2].pci_phys_low = 0x3040;

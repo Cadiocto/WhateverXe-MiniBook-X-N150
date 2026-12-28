@@ -78,11 +78,11 @@ def stage(src, out):
                     require(wire.count('#define DRM_IOCTL_I915_N150_CHECK3')==1,'wire definitions')
                     (d/headers[1]).write_text(wire.split('#define DRM_IOCTL_I915_N150_CHECK3')[0]+'#endif\n')
                     git(d,'add','-f','--',*headers)
-                    for path in ('iris/release.diff','stop/route.diff','../tl13/vm/pins.diff','../tl13/gen12/classify.diff','../tl13/gen12/gse.diff'):
+                    for path in ('iris/release.diff','stop/route.diff','../tl13/vm/pins.diff','../tl13/gen12/classify.diff','../tl13/gen12/gse.diff','../tl13/gen12/reserve.diff'):
                         git(d,'apply','--index','--whitespace=error-all',tw/path)
                 require(git(d,'write-tree')==new,name+' index')
                 if files:
-                    for path in ('../tl13/gen12/gse.diff','../tl13/gen12/classify.diff','../tl13/vm/pins.diff','stop/route.diff','iris/release.diff'):
+                    for path in ('../tl13/gen12/reserve.diff','../tl13/gen12/gse.diff','../tl13/gen12/classify.diff','../tl13/vm/pins.diff','stop/route.diff','iris/release.diff'):
                         git(d,'apply','--cached','-R',tw/path)
                     git(d,'rm','-q','-f','--cached','--',*headers)
                     git(d,'apply','--cached','-R',here/'iommu/collect.diff')
