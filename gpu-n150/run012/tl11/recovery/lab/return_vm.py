@@ -330,6 +330,24 @@ def qmp(proc,name=None,**args):
         return row['return']
 
 
+def sample_delay(mode,seen,elapsed,frames):
+    # During the transition to a console, two full prompts can fit in a
+    # single old 5 s gap. Sample more often, never infer a missed prompt.
+    if mode=='cold' and {'kernel','os'}<=seen and (frames or elapsed<60):
+        return .45
+    return 1.2 if elapsed<18 else 5
+
+
+def check_first_frame(proc,data):
+    if data.get('session_frames')!=1:
+        return
+    if proc.poll() is not None or not running(qmp(proc,'query-status')):
+        data.pop('session_frames')
+        data['inactive_frames']=data.get('inactive_frames',0)+1
+        return
+    data['live_first_frames']=data.get('live_first_frames',0)+1
+
+
 def rejected_control(proc, ppm, data):
     """Sample a rejected control before QEMU exits. No effect on boot decisions."""
     data['running']=proc.poll() is None and running(qmp(proc,'query-status'))
@@ -404,12 +422,17 @@ def run_vm(root, tag, mode, uefi):
                     s=(d/'guest.txt').read_bytes()[-262144:].decode(errors='replace')
                     seen.update(markers(s))
                     elapsed=time.monotonic()-start
-                    if not goal(mode,seen) and elapsed-last > (1.2 if elapsed<18 else 5):
+                    delay=sample_delay(mode,seen,elapsed,data.get('session_frames',0))
+                    if not goal(mode,seen) and elapsed-last > delay:
                         last=elapsed
                         ppm=str(d/'visible.ppm')
                         qmp(p,'screendump',filename=ppm)
                         seen.update(screen_markers(ppm,data,
                             retry=mode=='cold' and {'kernel','os'}<=seen))
+                        check_first_frame(p,data)
+                        if data.get('session_frames')==1:
+                            # Separate screenshots in time even when OCR is slow.
+                            last=time.monotonic()-start
                     if 'panic' in seen:
                         break
                     if goal(mode,seen):

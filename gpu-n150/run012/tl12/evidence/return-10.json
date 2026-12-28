@@ -1,0 +1,458 @@
+{
+  "base_unchanged": true,
+  "candidate_installed": false,
+  "efi_partition": true,
+  "image": "9cb3d5311f37ed4e0876f5b4b1af359bb521f5497c5c4e6ce8bf395681fc2d82",
+  "network": false,
+  "physical_gpu": false,
+  "runs": [
+    {
+      "firmware": "OVMF",
+      "id": "stock-control",
+      "last_geometry": {
+        "bands": [
+          {
+            "gap": 8,
+            "height": 28,
+            "width": 14
+          },
+          {
+            "gap": 1,
+            "height": 23,
+            "width": 610
+          },
+          {
+            "gap": 5,
+            "height": 25,
+            "width": 1257
+          },
+          {
+            "gap": 3,
+            "height": 23,
+            "width": 851
+          },
+          {
+            "gap": 5,
+            "height": 23,
+            "width": 809
+          }
+        ],
+        "height": 800,
+        "width": 1280
+      },
+      "mode": "cold",
+      "observations": [
+        "kernel",
+        "loader",
+        "os"
+      ],
+      "ok": false,
+      "running": true,
+      "screen": {
+        "blank": 1,
+        "earlier-login": 21,
+        "none": 11,
+        "pixel-shell": 1,
+        "retry-earlier-login": 21,
+        "retry-none": 4,
+        "stripe-cause-width": 20,
+        "stripe-unavailable": 20,
+        "tail-rejected-login-other": 21,
+        "tail1-other": 24,
+        "tail1-root-host-hash": 1,
+        "tail2-other": 24,
+        "tail2-root-host-hash": 1
+      },
+      "seconds": 125.05,
+      "single_overlay": true,
+      "stripe_last_unavailable": {
+        "background_permille": 957,
+        "height": 28,
+        "reason": "width",
+        "width": 14
+      },
+      "tail_classes": [
+        [
+          "history",
+          "system",
+          "system",
+          "system",
+          "shell"
+        ],
+        [
+          "history",
+          "system",
+          "system",
+          "system",
+          "shell"
+        ]
+      ]
+    },
+    {
+      "firmware": "SeaBIOS",
+      "id": "stock-legacy-control",
+      "mode": "cold",
+      "observations": [
+        "console-session",
+        "kernel",
+        "loader",
+        "os"
+      ],
+      "ok": true,
+      "running": true,
+      "screen": {
+        "earlier-login": 2,
+        "none": 14,
+        "pixel-shell": 2,
+        "retry-earlier-login": 2,
+        "retry-none": 3,
+        "tail-rejected-login-other": 2,
+        "tail1-other": 3,
+        "tail1-root-host-hash": 2,
+        "tail2-other": 3,
+        "tail2-root-host-hash": 2
+      },
+      "seconds": 29.75,
+      "session_frames": 2,
+      "single_overlay": true,
+      "tail_classes": [
+        [
+          "system",
+          "history",
+          "system",
+          "system",
+          "system"
+        ],
+        [
+          "system",
+          "history",
+          "system",
+          "system",
+          "system"
+        ]
+      ]
+    },
+    {
+      "firmware": "SeaBIOS",
+      "id": "trial-0",
+      "mode": "early",
+      "observations": [],
+      "ok": true,
+      "running": true,
+      "seconds": 0.11,
+      "single_overlay": true
+    },
+    {
+      "firmware": "SeaBIOS",
+      "id": "return-0",
+      "last_geometry": {
+        "bands": [
+          {
+            "gap": 15,
+            "height": 22,
+            "width": 11
+          },
+          {
+            "gap": 5,
+            "height": 14,
+            "width": 217
+          },
+          {
+            "gap": 4,
+            "height": 20,
+            "width": 1262
+          },
+          {
+            "gap": 2,
+            "height": 18,
+            "width": 668
+          },
+          {
+            "gap": 4,
+            "height": 18,
+            "width": 635
+          }
+        ],
+        "height": 800,
+        "width": 1280
+      },
+      "mode": "cold",
+      "observations": [
+        "kernel",
+        "loader",
+        "os"
+      ],
+      "ok": false,
+      "running": true,
+      "screen": {
+        "earlier-login": 21,
+        "none": 14,
+        "retry-earlier-login": 21,
+        "retry-none": 2,
+        "stripe-cause-width": 21,
+        "stripe-unavailable": 21,
+        "tail-rejected-login-other": 21,
+        "tail1-other": 23,
+        "tail2-other": 23
+      },
+      "seconds": 126.15,
+      "single_overlay": true,
+      "stripe_last_unavailable": {
+        "background_permille": 977,
+        "height": 22,
+        "reason": "width",
+        "width": 11
+      },
+      "tail_classes": [
+        [
+          "history",
+          "system",
+          "system",
+          "system",
+          "other"
+        ],
+        [
+          "history",
+          "system",
+          "system",
+          "system",
+          "other"
+        ]
+      ]
+    },
+    {
+      "firmware": "SeaBIOS",
+      "id": "trial-1",
+      "mode": "at-loader",
+      "observations": [
+        "loader",
+        "os"
+      ],
+      "ok": true,
+      "running": true,
+      "screen": {
+        "none": 6
+      },
+      "seconds": 7.02,
+      "single_overlay": true
+    },
+    {
+      "firmware": "SeaBIOS",
+      "id": "return-1",
+      "mode": "cold",
+      "observations": [
+        "console-session",
+        "kernel",
+        "loader",
+        "os"
+      ],
+      "ok": true,
+      "running": true,
+      "screen": {
+        "earlier-login": 2,
+        "none": 13,
+        "pixel-shell": 2,
+        "retry-earlier-login": 2,
+        "retry-none": 2,
+        "tail-rejected-login-other": 2,
+        "tail1-other": 2,
+        "tail1-root-host-hash": 2,
+        "tail2-other": 2,
+        "tail2-root-host-hash": 2
+      },
+      "seconds": 28.5,
+      "session_frames": 2,
+      "single_overlay": true,
+      "tail_classes": [
+        [
+          "history",
+          "system",
+          "system",
+          "system",
+          "system"
+        ],
+        [
+          "history",
+          "system",
+          "system",
+          "system",
+          "system"
+        ]
+      ]
+    },
+    {
+      "firmware": "SeaBIOS",
+      "id": "trial-2",
+      "mode": "after-kernel",
+      "observations": [
+        "kernel",
+        "loader",
+        "os"
+      ],
+      "ok": true,
+      "running": true,
+      "screen": {
+        "none": 11
+      },
+      "seconds": 13.91,
+      "single_overlay": true
+    },
+    {
+      "firmware": "SeaBIOS",
+      "id": "return-2",
+      "last_geometry": {
+        "bands": [
+          {
+            "gap": 15,
+            "height": 22,
+            "width": 11
+          },
+          {
+            "gap": 5,
+            "height": 14,
+            "width": 217
+          },
+          {
+            "gap": 4,
+            "height": 20,
+            "width": 1262
+          },
+          {
+            "gap": 2,
+            "height": 18,
+            "width": 668
+          },
+          {
+            "gap": 4,
+            "height": 18,
+            "width": 635
+          }
+        ],
+        "height": 800,
+        "width": 1280
+      },
+      "mode": "cold",
+      "observations": [
+        "kernel",
+        "loader",
+        "os"
+      ],
+      "ok": false,
+      "running": true,
+      "screen": {
+        "earlier-login": 20,
+        "none": 14,
+        "retry-earlier-login": 20,
+        "retry-none": 3,
+        "stripe-cause-width": 20,
+        "stripe-unavailable": 20,
+        "tail-rejected-login-other": 20,
+        "tail1-other": 23,
+        "tail2-other": 23
+      },
+      "seconds": 125.21,
+      "single_overlay": true,
+      "stripe_last_unavailable": {
+        "background_permille": 977,
+        "height": 22,
+        "reason": "width",
+        "width": 11
+      },
+      "tail_classes": [
+        [
+          "history",
+          "system",
+          "system",
+          "system",
+          "other"
+        ],
+        [
+          "history",
+          "system",
+          "system",
+          "system",
+          "other"
+        ]
+      ]
+    },
+    {
+      "firmware": "SeaBIOS",
+      "id": "repeat-cold",
+      "last_geometry": {
+        "bands": [
+          {
+            "gap": 15,
+            "height": 22,
+            "width": 11
+          },
+          {
+            "gap": 5,
+            "height": 14,
+            "width": 217
+          },
+          {
+            "gap": 4,
+            "height": 20,
+            "width": 1262
+          },
+          {
+            "gap": 2,
+            "height": 18,
+            "width": 668
+          },
+          {
+            "gap": 4,
+            "height": 18,
+            "width": 635
+          }
+        ],
+        "height": 800,
+        "width": 1280
+      },
+      "mode": "cold",
+      "observations": [
+        "kernel",
+        "loader",
+        "os"
+      ],
+      "ok": false,
+      "running": true,
+      "screen": {
+        "earlier-login": 21,
+        "none": 14,
+        "retry-earlier-login": 21,
+        "retry-none": 2,
+        "stripe-cause-width": 21,
+        "stripe-unavailable": 21,
+        "tail-rejected-login-other": 21,
+        "tail1-other": 23,
+        "tail2-other": 23
+      },
+      "seconds": 126.46,
+      "single_overlay": true,
+      "stripe_last_unavailable": {
+        "background_permille": 977,
+        "height": 22,
+        "reason": "width",
+        "width": 11
+      },
+      "tail_classes": [
+        [
+          "history",
+          "system",
+          "system",
+          "system",
+          "other"
+        ],
+        [
+          "history",
+          "system",
+          "system",
+          "system",
+          "other"
+        ]
+      ]
+    }
+  ],
+  "status": "incomplete"
+}

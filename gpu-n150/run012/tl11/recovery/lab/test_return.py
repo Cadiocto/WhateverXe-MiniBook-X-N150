@@ -10,6 +10,64 @@ import return_vm as vm
 
 
 class Disk(unittest.TestCase):
+    def test_short_prompt_window(self):
+        class Guest:
+            def poll(self):
+                return None
+        guest=Guest()
+        live={'running':True,'status':'running'}
+        boot='OpenIndiana\nSunOS Release 5.11\nLast login: previous\n'
+        prompt=boot+'root@openindiana:~#'
+        # The first full prompt arrives just before an old poll. The second
+        # can only be seen by taking a separate screenshot before the cursor.
+        def observe(fast, paused=False):
+            seen={'kernel','os'}
+            data={'mode':'cold','single_overlay':True}
+            first=now=24
+            samples=0
+            while now<32:
+                current=prompt if now<26 else boot+'_'
+                with patch.object(vm,'ocr',return_value=current), \
+                        patch.object(vm,'magnify',return_value=b'frame'), \
+                        patch.object(vm,'qmp',return_value=(
+                            {'running':False,'status':'paused'} if paused else live)):
+                    found=vm.screen_markers('image',data,True)
+                    vm.check_first_frame(guest,data)
+                samples+=1
+                if vm.goal('cold',seen|found):
+                    self.assertGreater(now,first)
+                    self.assertEqual(samples,2)
+                    self.assertEqual(data.get('live_first_frames'),1)
+                    return True
+                now+=vm.sample_delay('cold',seen,now,data.get('session_frames',0)) if fast else 5
+            return False
+        self.assertFalse(observe(False))
+        self.assertTrue(observe(True))
+        self.assertFalse(observe(True,True))
+        self.assertLess(vm.sample_delay('cold',{'os','kernel'},99,1),1)
+        self.assertEqual(vm.sample_delay('cold',{'os','kernel'},99,0),5)
+        self.assertEqual(vm.sample_delay('after-kernel',{'os','kernel'},22,1),5)
+
+    def test_width14_is_never_a_prompt(self):
+        boot='OpenIndiana\nSunOS Release 5.11\nLast login: previous\n'
+        prompt=boot+'root@openindiana:~#'
+        data={'mode':'cold','single_overlay':True}
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/'frame.ppm'
+            bg,fg=b'\0'*3,b'\xff'*3
+            # One rectangular cell on a separate row below older output.
+            p.write_bytes(b'P6\n640 72\n255\n'+bg*640*5+(fg*610+bg*30)*23+
+                          bg*640+(fg*14+bg*626)*28+bg*640*15)
+            with patch.object(vm,'ocr',return_value=prompt):
+                self.assertFalse(vm.goal('cold',vm.screen_markers(p,data,True)))
+            with patch.object(vm,'ocr',return_value=prompt+'\n_'):
+                for _ in range(20):
+                    self.assertFalse(vm.goal('cold',vm.screen_markers(p,data,True)))
+                    self.assertNotIn('session_frames',data)
+            self.assertEqual(data['screen']['stripe-cause-width'],20)
+            self.assertEqual(data['stripe_last_unavailable']['width'],14)
+            self.assertEqual(data['stripe_last_unavailable']['height'],28)
+
     def test_control_diagnostics(self):
         class Guest:
             def __init__(self,result):

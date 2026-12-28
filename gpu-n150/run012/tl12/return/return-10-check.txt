@@ -1,0 +1,27 @@
+TL12 return 10, stock image. Run 52271012157 attempt 1, job 161647759736.
+Input 2a9e7dca2c9dcb6b8f41f4c96b2f5e3e4064ee8a, parent and tree checked.
+Artifact 18041760184 SHA256 8790c6fd13908b88db1883944eaae207c98550bf5cad8044fa004eb3f8f16f0d
+OVMF 125.05 s, QMP running True unavailable 20 accounted 20 [('width', 20)]
+SeaBIOS 29.75 s, QMP running True unavailable 0 accounted 0 []
+SeaBIOS 0.11 s, QMP running True unavailable 0 accounted 0 []
+SeaBIOS 126.15 s, QMP running True unavailable 21 accounted 21 [('width', 21)]
+SeaBIOS 7.02 s, QMP running True unavailable 0 accounted 0 []
+SeaBIOS 28.5 s, QMP running True unavailable 0 accounted 0 []
+SeaBIOS 13.91 s, QMP running True unavailable 0 accounted 0 []
+SeaBIOS 125.21 s, QMP running True unavailable 20 accounted 20 [('width', 20)]
+SeaBIOS 126.46 s, QMP running True unavailable 21 accounted 21 [('width', 21)]
+Accounting only. No readiness decision. Physical return HOLD.
+Proposed sampling correction. Linux synthetic hosts only.
+test_stripe_causes_are_diagnostic_only (__main__.Disk.test_stripe_causes_are_diagnostic_only) ... ok
+test_timeout_does_not_confirm_kernel (__main__.Disk.test_timeout_does_not_confirm_kernel) ... ok
+test_width14_is_never_a_prompt (__main__.Disk.test_width14_is_never_a_prompt) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.183s
+
+OK
+Ran 3 tests in 1.304s
+
+OK
+882 synthetic full-screen console checks passed
+52 frame inputs, 936 two-frame cases, 312 positive, 624 negative, zero changes to prior decisions and counters
