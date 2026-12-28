@@ -220,6 +220,13 @@ static int observe(struct i915_request *rq, struct drm_i915_gem_object *o,
 }
 #define __illumos__ 1
 #define IMMU_NPE_RETIRE 1
+#ifndef CHECK3_QUALIFICATION
+#define i915_gem_object_is_shmem(o) true
+#define i915_gem_object_is_userptr(o) false
+#define i915_gem_object_has_struct_page(o) true
+/* This two-BO unit never supplies indirect state. */
+#define i915_gem_object_read_from_page(o,off,dst,n) (abort(), -EIO)
+#endif
 #include "extracted.h"
 #include "record.h"
 

@@ -8,11 +8,12 @@ here=$(dirname "$(realpath "$0")")
 tl11=$(realpath "$here/../../tl11")
 src=$(realpath -e "${1:?pass staged A0 or A1}")
 i="$src/usr/src/contrib/linux/drivers/gpu/drm/i915"
-[[ $(uname -sm) == 'Linux x86_64' && $# -le 3 ]]
+[[ $(uname -sm) == 'Linux x86_64' && ( $# -le 2 || $# == 4 ) ]]
 flags=()
-if [[ $# == 3 ]]; then
+if [[ $# == 4 ]]; then
     old=$(realpath -e "$2")
     new=$(realpath -e "$3")
+    six=$(realpath -e "$4")
     flags=(-DTL13_SHAPE)
 fi
 t=$(mktemp -d)
@@ -32,10 +33,14 @@ gcc "${flags[@]}" -std=gnu11 -O1 -g -Wall -Wextra -Werror -fno-omit-frame-pointe
     -DCHECK3_LINK_IRIS -Wl,--wrap=ioctl -I. -Iclient -I"$i" \
     -I"$src/usr/src/contrib/linux/include/uapi/drm" \
     "$tl11/first/providers.c" "$here/flow.c" -o flow
-if [[ $# == 3 ]]; then
+if [[ $# == 4 ]]; then
     python3 -IB "$here/../../tl13/iris/replay.py" "$old" "$new" .
+    python3 -IB "$here/../../tl13/iris/reference.py" "$six" .
+    cmp "$i/i915n_iris_ref.inc" i915n_iris_ref.inc
+    python3 -IB "$here/../../tl13/iris/test_indirect.py" new
     timeout 10s ./flow old old
-    for test in raw fixture no-fine alias straddle outside wrong-word readonly extra \
+    for test in raw fixture all-bits bad-code read-fail late-program late-descriptor late-write \
+            no-fine alias straddle outside wrong-word readonly extra \
             foreign-device same-resv foreign-target late-sg late-resv late-unpin late-object \
             swapped-fence duplicate reset during-read stale-result missing-store low-canary \
             high-canary bad-generation blocked missing-drain; do

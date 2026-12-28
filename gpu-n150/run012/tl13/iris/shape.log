@@ -1,9 +1,42 @@
+CPU shim Iris admission matched 9 objects, 768 bytes, one signal. Wrong access and duplicate refused. No execution.
+CPU shim matched 9 pinned VMA ranges, 768 bytes. Emission refused.
+16 CHECK-3 range and VMA changes refused before verification
+CHECK-3 visitor, DMA and VMA identity: changes in valid on all 3 pages and duplicate emission refused
+CHECK-3 rejected changes in observe and final valid on all 3 pages, no publication
+CHECK-3 host: 27 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+RAM fixture reads=192 drops=5 stale=0 detached=0 stop_errno=0
+RAM foreign reads=192 drops=5 stale=0 detached=0 stop_errno=0
+RAM wrong-ctx reads=0 drops=1 stale=0 detached=0 stop_errno=0
+RAM wrong-handle reads=96 drops=5 stale=0 detached=0 stop_errno=0
+RAM same-size reads=96 drops=3 stale=0 detached=0 stop_errno=0
+RAM bad-page reads=0 drops=3 stale=0 detached=0 stop_errno=0
+RAM prewritten reads=96 drops=3 stale=0 detached=0 stop_errno=0
+RAM swapped-fence reads=96 drops=5 stale=0 detached=0 stop_errno=0
+RAM no-observer reads=96 drops=5 stale=0 detached=0 stop_errno=0
+RAM duplicate reads=192 drops=5 stale=0 detached=0 stop_errno=0
+RAM reset reads=96 drops=5 stale=0 detached=0 stop_errno=0
+RAM during-read reads=192 drops=5 stale=0 detached=0 stop_errno=0
+RAM stale-result reads=192 drops=5 stale=0 detached=0 stop_errno=0
+RAM missing-store reads=192 drops=5 stale=0 detached=0 stop_errno=0
+RAM low-canary reads=192 drops=5 stale=0 detached=0 stop_errno=0
+RAM high-canary reads=192 drops=5 stale=0 detached=0 stop_errno=0
+RAM bad-generation reads=192 drops=0 stale=0 detached=0 stop_errno=5
+RAM blocked reads=192 drops=0 stale=0 detached=0 stop_errno=5
+RAM missing-drain reads=192 drops=0 stale=0 detached=0 stop_errno=110
 NOOP ef6efbf921a82c177595c6003cc9d9cc2f385483cdc225c659b870422fe49057 725 pages, writes [3, 8]
 NOOP 18d21866c4d46f737d36005b61dba92768c45ebed5e3745567271bdaa54602fd 725 pages, writes [1, 3, 8]
 NOOP byte 164 d8 -> dc. Four identical batches b084f3193824cbe9c894f10c660c336795b3df3417dbd5d943120a54ea8e978b
+CPU #6 matches #5. SIMD8 BTI0, offset 2044, XOR, EOT. EU 112 SHA-256 72c1038c686b0ac9e3a0de1a00b399718ba5bd6734d61c96c674f8f9dc2eca6d
+Indirect fixture only. One reference and seven rejected changes.
 CPU-only old count=9 WA=1 fine=8 target=3 capture=-5 RAM old reads=96 drops=3 stale=0 detached=0 stop_errno=0
 CPU-only raw count=9 WA=1 fine=8 target=3 capture=-61 RAM raw reads=96 drops=3 stale=0 detached=0 stop_errno=0
 CPU-only fixture count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM fixture reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only all-bits count=9 WA=1 fine=8 target=3 capture=0 bit-rejections=8576 preemit=0 RAM all-bits reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only bad-code count=9 WA=1 fine=8 target=3 capture=-5 RAM bad-code reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only read-fail count=9 WA=1 fine=8 target=3 capture=-5 RAM read-fail reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only late-program count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-program reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-descriptor count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-descriptor reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-write count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-write reads=96 drops=5 stale=0 detached=0 stop_errno=0
 CPU-only no-fine count=9 WA=1 fine=8 target=3 capture=-5 RAM no-fine reads=96 drops=3 stale=0 detached=0 stop_errno=0
 CPU-only alias count=9 WA=1 fine=8 target=3 capture=-5 RAM alias reads=96 drops=3 stale=0 detached=0 stop_errno=0
 CPU-only straddle count=9 WA=1 fine=8 target=3 capture=-5 RAM straddle reads=96 drops=3 stale=0 detached=0 stop_errno=0

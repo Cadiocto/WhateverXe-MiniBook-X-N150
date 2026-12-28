@@ -44,9 +44,15 @@ static int i915_gem_object_pin_pages_unlocked(struct drm_i915_gem_object *o)
 	o->pins++;
 	return 0;
 }
+#ifdef TL13_SHAPE
+static int read_window(struct drm_i915_gem_object *,size_t,void *,size_t);
+#endif
 static int i915_gem_object_read_from_page(struct drm_i915_gem_object *o, size_t off,
     void *block, size_t len)
 {
+#ifdef TL13_SHAPE
+	if (o != &obj) return read_window(o, off, block, len);
+#endif
 	assert(locks == 1 && o == &obj && o->pins == 1 && o->base.resv->held);
 	assert(len == 128 && off == (reads % 96) * len && off + len <= sizeof(words));
 	memcpy(block, (char *)words + off, len);

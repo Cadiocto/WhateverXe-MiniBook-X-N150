@@ -14,6 +14,42 @@ static struct dma_resv reservations[LIMIT_BO];
 static struct sg_table tables[LIMIT_BO];
 static u32 commands[192], wa, fine, dest;
 
+static struct sample {
+	u32 index, offset, length;
+	unsigned char data[768];
+} samples[6];
+
+static int read_window(struct drm_i915_gem_object *o, size_t off, void *block, size_t len)
+{
+	assert(o->pins && o->refs && len <= 64 && off + len <= o->base.size);
+	if (scenario("read-fail")) return -EIO;
+	for (unsigned j = 0; j < 6; j++) {
+		struct sample *s = &samples[j];
+		if (&model[s->index] != o || off < s->offset ||
+		    off + len > s->offset + s->length) continue;
+		memcpy(block, s->data + (off - s->offset), len);
+		return 0;
+	}
+	return -ENODATA;
+}
+
+static void test_bits(void)
+{
+	unsigned rejected = 0;
+	for (unsigned j = 0; j < 6; j++) {
+		struct sample *s = &samples[j];
+		unsigned bytes = j == 3 ? 112 : s->length;
+		for (unsigned k = 0; k < bytes * 8; ++k) {
+			s->data[k/8] ^= 1U << (k%8);
+			assert(!i915n_iris_reference(state));
+			s->data[k/8] ^= 1U << (k%8);
+			rejected++;
+		}
+	}
+	assert(i915n_iris_reference(state));
+	printf("bit-rejections=%u ",rejected);
+}
+
 static u32 service_at(u32 pos, u32 value)
 {
 	assert(pos <= sizeof(commands)-24 && !(pos % 4));
@@ -91,6 +127,20 @@ static void load_shape(const char *path, struct i915_execbuffer *eb)
 		    .pages=o->mm.pages };
 		evs[j] = (struct eb_vma){ &views[j], &bos[j], bos[j].flags };
 	}
+	samples[0].length = sizeof(commands);
+	memcpy(samples[0].data, commands, sizeof(commands));
+	fp = fopen("windows", "rb");
+	assert(fp);
+	for (u32 j = 1; j < 6; j++) {
+		struct sample *s = &samples[j];
+		assert(fread(&s->index, 4, 1, fp) == 1 && s->index < shape.buffer_count);
+		assert(fread(&s->offset, 4, 1, fp) == 1);
+		assert(fread(&s->length, 4, 1, fp) == 1 && s->length <= sizeof(s->data));
+		assert((u64)s->offset + s->length <= sizes[s->index]);
+		assert(fread(s->data, s->length, 1, fp) == 1);
+	}
+	assert(fgetc(fp) == EOF && !ferror(fp) && !fclose(fp));
+	if (scenario("bad-code")) samples[3].data[76] ^= 1;
 	wa = service_at(64, 0);
 	assert(wa == service_at(200, 0) && wa == service_at(404, 0) &&
 	    wa == service_at(452, 0));
@@ -121,7 +171,7 @@ static bool replay_shape(struct i915_execbuffer *eb, struct i915_request *rq)
 	    scenario("old") || scenario("no-fine") || scenario("alias") ||
 	    scenario("straddle") || scenario("outside") || scenario("wrong-word") ||
 	    scenario("readonly") || scenario("extra") || scenario("foreign-device") ||
-	    scenario("same-resv") ? -EIO : 0;
+	    scenario("same-resv") || scenario("bad-code") || scenario("read-fail") ? -EIO : 0;
 	printf("CPU-only %s count=%u WA=%u fine=%u target=%u capture=%d ",
 	    test, shape.buffer_count, wa, fine, dest, ret);
 	assert(ret == expected);
@@ -130,6 +180,10 @@ static bool replay_shape(struct i915_execbuffer *eb, struct i915_request *rq)
 		return false;
 	}
 	verifications++;
+	if (scenario("all-bits")) test_bits();
+	if (scenario("late-program")) samples[3].data[12] ^= 1;
+	if (scenario("late-descriptor")) samples[2].data[16] ^= 1;
+	if (scenario("late-write")) samples[0].data[744] ^= 8;
 	if (scenario("late-sg")) views[wa].pages = &tables[0];
 	if (scenario("late-resv")) model[fine].base.resv = &reservations[0];
 	if (scenario("late-unpin")) views[0].pinned = false;

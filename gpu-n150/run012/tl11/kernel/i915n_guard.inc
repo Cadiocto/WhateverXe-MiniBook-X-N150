@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "i915n_binding.inc"
+#include "i915n_iris.inc"
 
 /* Under the execbuffer locks, between request construction and BB_START.
  * A VMA is only borrowed until eb drops the pins. Never dereference a
@@ -96,7 +97,16 @@ static bool i915n_check3_match(struct i915_execbuffer *eb, struct i915_request *
 			return false;
 		targets++;
 	}
-	return targets == 1 && service == (c->fine.handle ? 2U : 0U) &&
+	if (targets != 1 || service != (c->fine.handle ? 2U : 0U))
+		return false;
+	/* Reject an incomplete Iris report even when both service flags
+	 * were missing. The owner still verifies non-Iris requests. */
+	if ((service || c->batch_bytes == sizeof(c3_ref_batch)) &&
+	    (!service || !i915n_iris_reference(c)))
+		return false;
+	return !READ_ONCE(rq->fence.error) && !READ_ONCE(rq->engine->gt->reset.flags) &&
+	       c->reset == i915_reset_count(error) &&
+	       c->engine_reset == i915_reset_engine_count(error, rq->engine) &&
 	       !i915n_memory_closed(eb->i915);
 }
 

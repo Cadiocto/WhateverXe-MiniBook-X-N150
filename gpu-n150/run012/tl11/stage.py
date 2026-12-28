@@ -42,7 +42,8 @@ def stage(src, out):
                 if name!='gate':
                     target=Path('usr/src/contrib/linux/drivers/gpu/drm/i915')
                     for f in ('kernel/i915n_guard.inc','kernel/i915n_binding.inc','kernel/i915n_check3.h','kernel/i915n_check3.inc',
-                              'kernel/i915n_exec.inc','first/check3_abi.h','first/check3_session.h'):
+                              'kernel/i915n_exec.inc','kernel/i915n_iris.inc','kernel/i915n_iris_ref.inc',
+                              'first/check3_abi.h','first/check3_session.h'):
                         rel=target/Path(f).name
                         require(not (d/rel).exists(), 'unexpected file '+str(rel))
                         shutil.copyfile(here/f,d/rel)

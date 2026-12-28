@@ -27,7 +27,7 @@ _Static_assert(__GENMASK(15,0) == 65535 && __GENMASK_ULL(63,32) == 0xffffffff000
 #endif
 HDR
 fi
-cp "$src/$i"/{i915n_binding.inc,i915n_guard.inc,i915n_check3.h,i915n_check3.inc,i915n_exec.inc,check3_abi.h,check3_session.h} "$i/"
+cp "$src/$i"/{i915n_binding.inc,i915n_guard.inc,i915n_iris.inc,i915n_iris_ref.inc,i915n_check3.h,i915n_check3.inc,i915n_exec.inc,check3_abi.h,check3_session.h} "$i/"
 cp "$src/$i/gem/i915_gem_execbuffer.c" "$i/gem/"
 if ! git apply -R --check "$here/exec.diff" 2>/dev/null; then
     git apply --whitespace=error-all "$here/exec.diff"

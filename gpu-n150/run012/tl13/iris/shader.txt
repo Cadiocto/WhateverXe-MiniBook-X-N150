@@ -1,0 +1,9 @@
+Native code for unnamed compute shader GLSL2 (src_hash 0x000000008f552476) (blake3 53d1d5ec9899ba40bbe4109c0bb403c83e9f425ac8843e70c66326d93e393557)
+SIMD8 shader: 6 instructions. 0 loops. 130 cycles. 0:0 spills:fills, 3 sends, scheduled with mode top-down. Promoted 0 constants. GRF registers: 128. Non-SSA regs (after NIR): 2. Compacted 112 to 112 bytes (0%)
+        mov (8)                   r2:d          2044:d
+(W)     mov (8)                   r127          r0
+(W)     sync.nop (1)                            null                              {@1}
+        send.hdc1 (8)             r0      r2     null    0x00000000  0x02106E00   {$0}  // wr:1+0, rd:1; untyped_read:x simd8 (8) bti(0)
+        xor (8)                   r1            r0                0x9e3779b9      {$0.dst}
+        send.hdc1 (8)             null    r2     r1      0x00000040  0x02026E00   {@1,$1}  // wr:1+1, rd:0; untyped_write:x simd8 (8) bti(0)
+(W)     send.ts (8)               null    r127   null    0x00000000  0x02000000   {EOT,@1}
