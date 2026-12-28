@@ -298,6 +298,15 @@ int main(int argc, char **argv)
 	source = (struct drm_gem_object){ &d.drm, 12288, &resv };
 	obj.base = source;
 	obj.mm.pages = &st;
+	struct dma_resv code_resv = {0};
+	struct sg_table code_pages = {0};
+	struct i915_vma_resource code_resource = {
+		.vm=&ctx, .vma_size=65536, .bi.pages=&code_pages
+	};
+	code.base.dev = &d.drm;
+	code.base.resv = &code_resv;
+	code.mm.pages = vma[0].pages = &code_pages;
+	vma[0].resource = &code_resource;
 	vma[1].resource = &resource;
 	vma[1].pages = &st;
 	assert(i915n_check3_backing(c, true));

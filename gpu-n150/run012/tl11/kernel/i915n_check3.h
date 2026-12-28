@@ -28,8 +28,16 @@ struct i915n_check3_span {
 
 /* verify returns the effective byte address decoded from the command
  * and its indirect data. Do not copy the desired result into this field. */
+/* Auxiliary writes come from the trusted decoder, never from ioctl data.
+ * Both service pages are present together for the private Iris dispatch.
+ * Their qword stores are distinct from the shader's 32-bit target. */
+struct i915n_aux_write {
+	u64 address;
+	u32 handle;
+};
 struct i915n_check3_proof {
 	u64 fence, store;
+	struct i915n_aux_write fine, workaround;
 };
 struct i915n_check3_owner {
 	int (*begin)(struct drm_file *, struct i915_gem_context *, const u32 *,
@@ -53,6 +61,9 @@ struct i915n_check3 {
 	u64 iova, store, batch_bytes, fence_ctx, fence_seq;
 	struct i915n_check3_span pinned[I915N_CHECK3_MAX_OBJECTS];
 	struct drm_i915_gem_object *objects[I915N_CHECK3_MAX_OBJECTS];
+	struct i915n_aux_write fine, workaround;
+	struct sg_table *backing[I915N_CHECK3_MAX_OBJECTS];
+	struct dma_resv *reservations[I915N_CHECK3_MAX_OBJECTS];
 	u32 count;
 	bool emitted;
 	struct mutex lock;

@@ -57,9 +57,10 @@ static bool borrowed(void)
 {
 	struct i915n_check3 *c = state;
 	for (unsigned j = 0; j < I915N_CHECK3_MAX_OBJECTS; j++)
-		if (c->pinned[j].vma || c->objects[j])
+		if (c->pinned[j].vma || c->objects[j] || c->backing[j] || c->reservations[j])
 			return true;
-	return c->source || c->view || c->reservation || c->pages ||
+	return c->fine.handle || c->fine.address || c->workaround.handle ||
+	    c->workaround.address || c->source || c->view || c->reservation || c->pages ||
 	    c->count || c->bound_file || c->bound_ctx || c->bound_owner;
 }
 static void put(int *ref)

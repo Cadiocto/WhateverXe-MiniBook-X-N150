@@ -1,6 +1,6 @@
 --- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.inc
 +++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.inc
-@@ -779,6 +779,19 @@
+@@ -779,6 +779,23 @@
  	    !c->cpu_revoked || !lkpi_pci_io_closed(to_pci_dev(c->i915->drm.dev)) ||
  	    i915n_release_blocked(c->i915))
  		return -EIO;
@@ -17,10 +17,14 @@
 +	c->count = 0;
 +	memset(c->pinned, 0, sizeof(c->pinned));
 +	memset(c->objects, 0, sizeof(c->objects));
++	memset(c->backing, 0, sizeof(c->backing));
++	memset(c->reservations, 0, sizeof(c->reservations));
++	memset(&c->fine, 0, sizeof(c->fine));
++	memset(&c->workaround, 0, sizeof(c->workaround));
  	if (c->rq)
  		i915_request_put(c->rq);
  	if (c->timeline)
-@@ -823,6 +836,8 @@
+@@ -823,6 +840,8 @@
  
  			if (!err)
  				err = release;
@@ -29,7 +33,7 @@
  			c->file = NULL;
  		}
  	}
-@@ -842,6 +857,11 @@
+@@ -842,6 +861,11 @@
  		mutex_lock(&c->lock);
  	else if (!mutex_trylock(&c->lock))
  		return -EBUSY;

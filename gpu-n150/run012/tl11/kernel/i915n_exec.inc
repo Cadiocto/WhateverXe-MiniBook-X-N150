@@ -55,6 +55,8 @@ static int i915n_check3_capture(struct i915_execbuffer *eb)
 		    ((o->flags ^ ev->flags) & EXEC_OBJECT_WRITE))
 			goto out;
 		c->objects[i] = v->obj;
+		c->backing[i] = v->pages;
+		c->reservations[i] = v->obj->base.resv;
 		s->vma = v;
 		s->handle = o->handle;
 		s->write = !!(ev->flags & EXEC_OBJECT_WRITE);
@@ -97,6 +99,8 @@ static int i915n_check3_capture(struct i915_execbuffer *eb)
 			       c->count, &proof);
 	c->fence_id = proof.fence;
 	c->store = proof.store;
+	c->fine = proof.fine;
+	c->workaround = proof.workaround;
 	if (err || !c->fence_id || !i915n_check3_match(eb, rq) ||
 	    !i915_request_timeline(rq)) {
 		err = err < 0 ? err : -EIO;

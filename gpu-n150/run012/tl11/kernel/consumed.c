@@ -33,6 +33,8 @@ struct i915n_check3 {
 	struct drm_file *bound_file;
 	void *bound_ctx, *bound_owner, *source, *view, *pages, *reservation;
 	void *pinned[16], *objects[16];
+	void *backing[16], *reservations[16];
+	struct { uint64_t address; unsigned handle; } fine, workaround;
 	unsigned count;
 	struct n150_check3_session session;
 };

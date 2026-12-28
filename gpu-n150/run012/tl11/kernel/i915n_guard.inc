@@ -8,7 +8,7 @@ static bool i915n_check3_match(struct i915_execbuffer *eb, struct i915_request *
 {
 	struct i915n_check3 *c = &eb->i915->i915n.check3;
 	struct i915_gpu_error *error = &eb->i915->gpu_error;
-	unsigned int i, targets = 0;
+	unsigned int i, j, targets = 0, service = 0;
 
 	/* valid() can poll the console and run completion callbacks. Do
 	 * not call it after sampling the request, pages or VMA state. */
@@ -36,6 +36,10 @@ static bool i915n_check3_match(struct i915_execbuffer *eb, struct i915_request *
 	    c->engine_reset != i915_reset_engine_count(error, rq->engine) ||
 	    !i915n_check3_backing(c, false))
 		return false;
+	if (!!c->fine.handle != !!c->workaround.handle ||
+	    (c->fine.handle && c->fine.handle == c->workaround.handle) ||
+	    (!c->fine.handle && (c->fine.address || c->workaround.address)))
+		return false;
 	for (i = 0; i < c->count; i++) {
 		const struct i915n_check3_span *s = &c->pinned[i];
 		const struct eb_vma *ev = &eb->vma[i];
@@ -52,10 +56,39 @@ static bool i915n_check3_match(struct i915_execbuffer *eb, struct i915_request *
 		    !!(ev->flags & EXEC_OBJECT_WRITE) != s->write ||
 		    !!(ev->exec->flags & EXEC_OBJECT_WRITE) != s->write)
 			return false;
-		if (v->obj != c->obj)
-			continue;
+		/* Match the snapshot once after verification and again immediately
+		 * before emission. An object or VMA reference alone is insufficient. */
 		r = v->resource;
-		if (!r || r->bi.readonly || r->bi.pages != c->pages ||
+		if (v->obj->base.dev != &eb->i915->drm ||
+		    !c->reservations[i] || v->obj->base.resv != c->reservations[i] ||
+		    IS_ERR_OR_NULL(c->backing[i]) || v->pages != c->backing[i] ||
+		    v->obj->mm.pages != v->pages || !i915_gem_object_has_pinned_pages(v->obj) ||
+		    !r || r->vm != v->vm || r->bi.pages != v->pages ||
+		    r->start != s->start || r->vma_size != s->size ||
+		    (s->write && r->bi.readonly))
+			return false;
+		for (j = 0; j < i; ++j)
+			if (c->backing[j] == c->backing[i] ||
+			    c->reservations[j] == c->reservations[i])
+				return false;
+		if (v->obj != c->obj) {
+			const struct i915n_aux_write *a;
+
+			if (!s->write)
+				continue;
+			if (s->handle == c->fine.handle)
+				a = &c->fine;
+			else if (s->handle == c->workaround.handle)
+				a = &c->workaround;
+			else
+				return false;
+			if (s->size != 4096 || (a->address & 7) ||
+			    a->address < s->start || a->address - s->start > 4088)
+				return false;
+			service++;
+			continue;
+		}
+		if (r->bi.readonly || r->bi.pages != c->pages ||
 		    v->pages != c->pages || r->vm != v->vm ||
 		    r->start != s->start || r->vma_size != 12288 ||
 		    !s->write || s->handle != c->session.last.handle ||
@@ -63,7 +96,8 @@ static bool i915n_check3_match(struct i915_execbuffer *eb, struct i915_request *
 			return false;
 		targets++;
 	}
-	return targets == 1 && !i915n_memory_closed(eb->i915);
+	return targets == 1 && service == (c->fine.handle ? 2U : 0U) &&
+	       !i915n_memory_closed(eb->i915);
 }
 
 static int i915n_check3_preemit(struct i915_execbuffer *eb, struct i915_request *rq,
