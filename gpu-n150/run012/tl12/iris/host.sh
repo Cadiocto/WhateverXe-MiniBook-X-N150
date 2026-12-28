@@ -29,7 +29,7 @@ backend="$work/private/mesa/src/gallium/drivers/iris/i915/iris_kmd_backend.c"
 python3 -IB "$here/roles.py" "$backend" > "$work/annotated.c"
 cp "$work/annotated.c" "$backend"
 ninja -C "$work/private/build" -j"${JOBS:-2}" src/gallium/targets/dri/libgallium-26.2.7.so
-bash "$v/first/noop/check.sh" "$work/private" "$work/control" "$pair" "$work/roles" 2>&1 | tee "$work/writers.log"
+N150_SHIM_STATE="$work/readonly.bin" INTEL_DEBUG=cs bash "$v/first/noop/check.sh" "$work/private" "$work/control" "$pair" "$work/roles" 2>&1 | tee "$work/writers.log"
 cmp "$work/replay/observed.bin" "$work/roles/observed.bin"
 test "$(grep -c '^CPU writer .* role=target$' "$work/writers.log")" = 2
 test "$(grep -c '^CPU writer .* role=fine-fence$' "$work/writers.log")" = 2
@@ -37,3 +37,5 @@ test "$(grep -c '^CPU writer .* role=workaround$' "$work/writers.log")" = 2
 echo "CPU replay byte match. All three writers identified. No GPU execution."
 # Synthetic record with zeroed userspace pointers.
 printf 'TL13_RECORD %s\n' "$(base64 -w0 "$work/replay/observed.bin")"
+python3 -IB "$here/../../tl13/iris/indirect.py" "$work/roles/observed.bin" "$work/writers.log" "$work/readonly.bin"
+rm "$work/readonly.bin"

@@ -28,6 +28,14 @@ n150_shim_exec(int fd, unsigned long req, void *arg)
    struct shim_fd *sf = drm_shim_fd_lookup(fd);
    if (!sf)
       return -EINVAL;
+   /* Private no-op Mesa only. Retain read-only synthetic state in
+    * temporary container storage. Never export process pointers or the
+    * contents of the SSBO, fine-fence or workaround pages. */
+   const char *path = getenv("N150_SHIM_STATE");
+   FILE *state = path && !getenv("N150_SHIM_FAIL") ? fopen(path, "wbx") : NULL;
+   if (path && !getenv("N150_SHIM_FAIL") && !state)
+      abort();
+   size_t total = 0;
    for (unsigned i = 0; i < a->buffer_count; ++i) {
       struct shim_bo *bo = drm_shim_bo_lookup(sf, n150_bos[i].handle);
       if (!bo)
@@ -50,8 +58,22 @@ n150_shim_exec(int fd, unsigned long req, void *arg)
                fputc('\n', stderr);
          }
       }
+      if (state && i && !(n150_bos[i].flags & EXEC_OBJECT_WRITE)) {
+         uint8_t data[4096];
+         if (!bo->size || bo->size % sizeof(data) ||
+             bo->size > 8 * 1024 * 1024 - total)
+            abort();
+         total += bo->size;
+         for (size_t j = 0; j < bo->size; j += sizeof(data)) {
+            if (pread(shim_device.mem_fd, data, sizeof(data), bo->mem_addr + j) !=
+                (ssize_t)sizeof(data) || fwrite(data, sizeof(data), 1, state) != 1)
+               abort();
+         }
+      }
       drm_shim_bo_put(bo);
    }
+   if (state && fclose(state))
+      abort();
    if (getenv("N150_SHIM_FAIL")) {
       errno = EINTR;
       return -1;
