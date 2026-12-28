@@ -348,6 +348,66 @@ def check_first_frame(proc,data):
     data['live_first_frames']=data.get('live_first_frames',0)+1
 
 
+def live_guest(proc):
+    return proc.poll() is None and running(qmp(proc,'query-status'))
+
+
+def sample_screen(proc,d,data,seen,deadline):
+    """Use independent QMP frames. A raster hit only schedules a second sample."""
+    cold=data['mode']=='cold'
+    retry=cold and {'kernel','os'}<=seen
+    current=d/'visible.ppm'
+    current.unlink(missing_ok=True)
+    qmp(proc,'screendump',filename=str(current))
+    sampled=time.monotonic()
+    if not current.is_file() or sampled>=deadline:
+        return False
+    frames=[current]
+    if retry and not data.get('session_frames') and console_pixels.match(current):
+        # A full pair of Tesseract passes can outlast the first prompt.
+        # Save two distinct captures *before* OCR. No frame reuse or input.
+        if not live_guest(proc) or time.monotonic()+.45>=deadline:
+            return False
+        previous=d/'first.ppm'
+        current.replace(previous)
+        time.sleep(.45)
+        if not live_guest(proc) or time.monotonic()>=deadline:
+            return False
+        qmp(proc,'screendump',filename=str(current))
+        interval=time.monotonic()-sampled
+        if not current.is_file() or not .45<=interval<=3 or not live_guest(proc):
+            return False
+        frames=[previous,current]
+        data['pre_ocr_pairs']=data.get('pre_ocr_pairs',0)+1
+        data['last_pair_ms']=round(interval*1000)
+        both=console_pixels.match(current)
+        if both:
+            data['raster_pairs']=data.get('raster_pairs',0)+1
+    for path in frames:
+        if time.monotonic()>=deadline:
+            return False
+        if cold:
+            seen.difference_update(('login','console-session'))
+        seen.update(screen_markers(str(path),data,retry=retry))
+        if cold:
+            # This image starts a shell automatically. A greeter alone
+            # cannot establish the pair of current console prompts.
+            seen.discard('login')
+        if 'panic' in seen:
+            return False
+        check_first_frame(proc,data)
+        if data.get('inactive_frames') or time.monotonic()>=deadline:
+            return False
+    if len(frames)==2 and 'console-session' in seen:
+        if not both:
+            # Even a full OCR text can omit a new line with a lone cursor.
+            seen.remove('console-session')
+            data.pop('session_frames',None)
+        else:
+            data['confirmed_pre_ocr_pair']=True
+    return True
+
+
 def rejected_control(proc, ppm, data):
     """Sample a rejected control before QEMU exits. No effect on boot decisions."""
     data['running']=proc.poll() is None and running(qmp(proc,'query-status'))
@@ -412,7 +472,8 @@ def run_vm(root, tag, mode, uefi):
                 data['ok']=data['running']
             else:
                 last=-5
-                while time.monotonic()-start < (125 if mode=='cold' else 65):
+                deadline=start+(125 if mode=='cold' else 65)
+                while time.monotonic()<deadline:
                     if p.poll() is not None:
                         break
                     # A stale prompt cannot be combined with a later kernel
@@ -421,23 +482,30 @@ def run_vm(root, tag, mode, uefi):
                         seen.difference_update(('login','console-session'))
                     s=(d/'guest.txt').read_bytes()[-262144:].decode(errors='replace')
                     seen.update(markers(s))
+                    if mode=='cold':
+                        seen.discard('login')
+                    if 'panic' in seen:
+                        break
                     elapsed=time.monotonic()-start
                     delay=sample_delay(mode,seen,elapsed,data.get('session_frames',0))
                     if not goal(mode,seen) and elapsed-last > delay:
                         last=elapsed
-                        ppm=str(d/'visible.ppm')
-                        qmp(p,'screendump',filename=ppm)
-                        seen.update(screen_markers(ppm,data,
-                            retry=mode=='cold' and {'kernel','os'}<=seen))
-                        check_first_frame(p,data)
+                        if not sample_screen(p,d,data,seen,deadline):
+                            break
                         if data.get('session_frames')==1:
                             # Separate screenshots in time even when OCR is slow.
                             last=time.monotonic()-start
                     if 'panic' in seen:
                         break
                     if goal(mode,seen):
-                        data['running']=running(qmp(p,'query-status'))
-                        data['ok']=data['running']
+                        # A panic arriving on serial while OCR was busy takes
+                        # precedence over a previously captured prompt.
+                        final=(d/'guest.txt').read_bytes()[-262144:].decode(errors='replace')
+                        if 'panic' in markers(final):
+                            seen.add('panic')
+                            break
+                        data['running']=live_guest(p)
+                        data['ok']=data['running'] and time.monotonic()<deadline
                         break
                     if mode!='cold' and 'login' in seen:
                         break

@@ -10,6 +10,92 @@ import return_vm as vm
 
 
 class Disk(unittest.TestCase):
+    def test_pre_ocr_pair(self):
+        class Guest:
+            def poll(self):
+                return None
+
+        def trial(second='prompt',pause=0,deadline=12,quick=True):
+            ticks=[0.0]
+            captures=[]
+            captures_at_ocr=[]
+            status=[]
+            state={'mode':'cold','single_overlay':True}
+            seen={'kernel','os'}
+            def advance(seconds):
+                ticks[0]+=seconds+.001
+            def command(proc,cmd,**args):
+                if cmd=='query-status':
+                    status.append(ticks[0])
+                    ok=len(status)!=pause
+                    return {'running':ok,'status':'running' if ok else 'paused'}
+                self.assertEqual(cmd,'screendump')
+                path=Path(args['filename'])
+                captures.append(ticks[0])
+                self.assertFalse(path.exists())
+                content='prompt' if len(captures)==1 else second
+                if ticks[0]>=2:
+                    content='cursor'
+                if content!='missing':
+                    path.write_text(content)
+            def exact(p):
+                return Path(p).read_text() in ('prompt','panic','error','timeout','greeter')
+            def read(p,*args):
+                captures_at_ocr.append(len(captures))
+                advance(1.4)
+                boot='OpenIndiana\nSunOS Release 5.11\nLast login: past\n'
+                value=Path(p).read_text()
+                if value=='timeout':
+                    return None
+                if value in ('prompt','cursor'):
+                    # The exact raster is positive only for a prompt.
+                    return boot+'unknown'
+                return boot+{'error':'fatal error','panic':'panic: stopped',
+                             'greeter':'oi console login:',
+                             'history':'root@openindiana:~#'}[value]
+            with tempfile.TemporaryDirectory() as td, \
+                    patch.object(vm,'qmp',side_effect=command), \
+                    patch.object(vm,'ocr',side_effect=read), \
+                    patch.object(vm,'magnify',return_value=b'frame'), \
+                    patch.object(vm.console_pixels,'match',side_effect=exact), \
+                    patch.object(vm.time,'monotonic',side_effect=lambda:ticks[0]), \
+                    patch.object(vm.time,'sleep',side_effect=advance):
+                d=Path(td)
+                proc=Guest()
+                if quick:
+                    (d/'visible.ppm').write_text('stale')
+                    ok=vm.sample_screen(proc,d,state,seen,deadline)
+                else:
+                    # Reproduce the two sequential OCR operations in #11.
+                    ok=True
+                    for _ in range(2):
+                        p=d/'visible.ppm'
+                        p.unlink(missing_ok=True)
+                        command(proc,'screendump',filename=str(p))
+                        seen.update(vm.screen_markers(p,state,True))
+                        vm.check_first_frame(proc,state)
+                        advance(.45)
+            accepted=ok and vm.goal('cold',seen)
+            if accepted:
+                self.assertEqual(len(captures),2)
+                self.assertEqual(captures_at_ocr,[2]*4)
+                self.assertEqual(state.get('live_first_frames'),1)
+                self.assertTrue(state['confirmed_pre_ocr_pair'])
+                self.assertEqual(state['last_pair_ms'],451)
+                self.assertEqual(state['raster_pairs'],1)
+                self.assertEqual(state['session_frames'],2)
+            return accepted
+
+        self.assertFalse(trial(quick=False))
+        self.assertTrue(trial())
+        for second in ('missing','cursor','panic','error','timeout','greeter','history'):
+            with self.subTest(second=second):
+                self.assertFalse(trial(second))
+        for pause in range(1,5):
+            self.assertFalse(trial(pause=pause))
+        for deadline in (.4,.451,1,5):
+            self.assertFalse(trial(deadline=deadline))
+
     def test_short_prompt_window(self):
         class Guest:
             def poll(self):

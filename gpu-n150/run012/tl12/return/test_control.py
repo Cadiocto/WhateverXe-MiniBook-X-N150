@@ -39,6 +39,17 @@ class Accounting(unittest.TestCase):
         self.row['stripe_last_unavailable'].update(reason='ocr-empty',height=10,width=120)
         self.assertEqual(cc.check(self.row)[0],5)
 
+    def test_two_live_frames(self):
+        row=dict(ok=True,running=True,mode='cold',observations=['console-session','os','kernel'],
+                 live_first_frames=1,session_frames=2,screen={'pixel-shell':2})
+        cc.live_session(row)
+        for extra in ({'live_first_frames':0},{'live_first_frames':None},
+                      {'live_first_frames':True},{'live_first_frames':2},
+                      {'screen':{'pixel-shell':1}},{'session_frames':1},
+                      {'running':False},{'ok':False},{'observations':['login']}):
+            with self.assertRaises(ValueError):
+                cc.live_session({**row,**extra})
+
     def test_clock_and_vm(self):
         for extra in ({'seconds':float('nan')},{'seconds':False},{'running':1},
                       {'single_overlay':False},{'running':None}):

@@ -70,6 +70,20 @@ def check(row):
     return total,counts
 
 
+def live_session(row):
+    # The TL12 sampler queries QMP on both frames. A receipt from old
+    # firmware rehearsals cannot establish the first guest status.
+    require(row.get('running') is True and row.get('ok') is True,'QMP sample')
+    if row['mode']!='cold':
+        return
+    require('console-session' in row['observations'],'expected automatic console')
+    require(row.get('session_frames')==2,'two consecutive full prompts')
+    require(number(row.get('live_first_frames'),1,2000),'missing live first sample')
+    counts=[row['screen'].get(k,0) for k in ('tail1-shell','tail2-shell','pixel-shell')]
+    require(all(number(n,0,2000) for n in counts) and
+            sum(counts)>=row['live_first_frames']+1,'first and final prompts')
+
+
 def audit(doc):
     require(doc['image']==IMAGE and doc['base_unchanged'] is True,'base image')
     require(all(doc[k] is False for k in ('candidate_installed','physical_gpu','network')),
@@ -83,6 +97,10 @@ def audit(doc):
         require(row['firmware'] in ('OVMF','SeaBIOS'),'firmware')
         print(row['firmware'],row['seconds'],'s, QMP running',row['running'],
               'unavailable',total,'accounted',sum(counts.values()),sorted(counts.items()))
+    if doc.get('uefi_path') is True and doc.get('status')=='independent-disk rehearsal only':
+        for row in rows:
+            live_session(row)
+        print('Both QMP observations present on cold sessions.')
     print('Accounting only. No readiness decision. Physical return HOLD.')
 
 
