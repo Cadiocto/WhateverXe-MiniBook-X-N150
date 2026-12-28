@@ -1,0 +1,48 @@
+{
+  "base_unchanged": true,
+  "candidate_installed": false,
+  "efi_partition": true,
+  "image": "9cb3d5311f37ed4e0876f5b4b1af359bb521f5497c5c4e6ce8bf395681fc2d82",
+  "network": false,
+  "physical_gpu": false,
+  "runs": [
+    {
+      "firmware": "OVMF",
+      "id": "stock-control",
+      "mode": "cold",
+      "observations": [
+        "kernel",
+        "loader",
+        "os"
+      ],
+      "ok": false,
+      "screen": {
+        "blank": 1,
+        "earlier-login": 21,
+        "none": 11,
+        "retry-none": 3
+      },
+      "seconds": 125.17,
+      "single_overlay": true
+    },
+    {
+      "firmware": "SeaBIOS",
+      "id": "stock-legacy-control",
+      "mode": "cold",
+      "observations": [
+        "kernel",
+        "loader",
+        "os"
+      ],
+      "ok": false,
+      "screen": {
+        "earlier-login": 21,
+        "none": 14,
+        "retry-none": 2
+      },
+      "seconds": 125.42,
+      "single_overlay": true
+    }
+  ],
+  "status": "incomplete"
+}

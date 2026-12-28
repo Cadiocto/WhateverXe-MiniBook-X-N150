@@ -1,0 +1,60 @@
+{
+  "attempt": 1,
+  "commit": "a0220c12855c9b8c9b31c96e8d788678055d69b2",
+  "controller_abi": false,
+  "objects": {
+    "paired/A0/display": {
+      "calls": [],
+      "module_sha256": "1e4258b2aab556d0588c45f6702872cadea338ea9e12637a907e562e16e282c8",
+      "object_sha256": "8c2c26c36767674593238d958d60c74f71248f41337d5770e8af8ac43b169116",
+      "reserve_definitions": 1
+    },
+    "paired/A0/headless": {
+      "calls": [],
+      "module_sha256": "a2815a61d37849222db4101e630977cc475fafeccdd84ca0be18d591a4480037",
+      "object_sha256": "ad00045e904cb34afd41b61ce87499bcc565da2a8861c7c5a8ea819a587f9a54",
+      "reserve_definitions": 1
+    },
+    "paired/A1/display": {
+      "calls": [],
+      "module_sha256": "92d73b87dce963a2dc57fddeb6e9f72b2146d376e57b207a89814cbe0544c575",
+      "object_sha256": "af306db8bb96c53e7d7cf030dd7128341fe9fb7612288768553e5597a7bd4f5f",
+      "reserve_definitions": 1
+    },
+    "paired/A1/headless": {
+      "calls": [],
+      "module_sha256": "369d8cfa26016ffb8587044cc0e72ac1c957164d42ced5d59858969e97420e5c",
+      "object_sha256": "aa2eef13f348ef104c0bb288327f9d5f21ce362d384ec2e5a397b869dfedf375",
+      "reserve_definitions": 1
+    },
+    "stock/A0/display": {
+      "calls": [],
+      "module_sha256": "b0308e68b16e8dcc0b1565576ef4be6963eb0f2474c865d36db7860ea15372e5",
+      "object_sha256": "6a9d6a7bcf7ead82aeeb9274a4a565fcff834f6e60c7c62c6fd9facf3cf8a654",
+      "reserve_definitions": 0
+    },
+    "stock/A0/headless": {
+      "calls": [],
+      "module_sha256": "de029cc6e774966d8c9c2a662a35b7843823330859b7b0a2eaed020bfc989c49",
+      "object_sha256": "b64dd1b6b2cee6a9a83ccf348393468d267919425e5a9e576f452014d84e9c2d",
+      "reserve_definitions": 0
+    },
+    "stock/A1/display": {
+      "calls": [],
+      "module_sha256": "66024cce7e6cd28075c008037b80cad0759108e7b317002c482a96cbcea9af4d",
+      "object_sha256": "34a3af663d70c8e16065fc76335a8f6e4810c3fb5a21152080706ec21b1d0d35",
+      "reserve_definitions": 0
+    },
+    "stock/A1/headless": {
+      "calls": [],
+      "module_sha256": "f6ab47fda2516949f80192c0894a9b77ae45a77dda2833422618410765c85433",
+      "object_sha256": "4a3102597c1954c55f2363f28bb14b69f1e0cb75c4a152c0b3dfb98c75cca2bd",
+      "reserve_definitions": 0
+    }
+  },
+  "review_sha256": "451b8449d95a5c5689910a6a1d2e768f0b9a169dadda41041e4eb7dc3ca94c62",
+  "run": 52161415718,
+  "runtime": "NOT TESTED",
+  "scope": "Direct calls in .text of archived input objects only",
+  "state": "HOLD"
+}

@@ -148,9 +148,54 @@ def ocr(ppm, pixels=None):
     return None
 
 
+def trailing(text):
+    """Diagnose an obscured prompt without recording any terminal contents."""
+    lines=[row.strip() for row in clean(text).splitlines() if row.strip()]
+    indices=[i for i,row in enumerate(lines) if 'login:' in row]
+    if not indices:
+        return 'absent'
+    i=indices[-1]
+    kind=prompt_kind(lines[i],True)
+    rest=lines[i+1:]
+    if not rest:
+        return 'last-'+kind
+    if len(rest)==1 and rest[0] in ('_', '█', '▉', '▌', '▁'):
+        tail='cursor'
+    elif any(re.search(r'panic|error|failed|invalid|password|not ready|denied|fatal|login|[#$>]$',x)
+             for x in rest):
+        tail='diagnostic'
+    elif all(re.match(r'(?:[a-z]{3} +[0-9]+ +[0-9]+:|[0-9]+:|notice:|warning:|svc[.])',x)
+             for x in rest):
+        tail='notice'
+    else:
+        tail='other'
+    return kind+'-'+tail
+
+
+def obscured(text):
+    return trailing(text) in {k+'-'+t for k in ('console','vt')
+                              for t in ('cursor','notice','other')} and 'panic' not in markers(text,True)
+
+
+def refresh(proc,data,seen):
+    # A fresh stock overlay, no login or commands. An empty line can ask
+    # ttymon for a new prompt after boot output. Never count the key or the
+    # buried line as a receipt. A subsequent frame must pass the normal gate.
+    if (data['mode']!='cold' or not data.get('single_overlay') or
+        data.get('prompt_refresh') or data.get('obscured_frames',0)<2 or
+        not {'kernel','os'}<=seen or seen.intersection(('panic','login'))):
+        return False
+    if not running(qmp(proc,'query-status')):
+        return False
+    qmp(proc,'send-key',keys=[{'type':'qcode','data':'ret'}])
+    data['prompt_refresh']=True
+    return True
+
+
 def screen_markers(ppm, data, retry=False):
     # Only fixed categories and counts are recorded. Never persist screen
     # contents, extracted text, guest names or serial input in the report.
+    streak=data.pop('obscured_frames',0)
     text=ocr(ppm)
     if text is None:
         data['missing_frames']=data.get('missing_frames',0)+1
@@ -159,19 +204,27 @@ def screen_markers(ppm, data, retry=False):
     kind=prompt_kind(text,True)
     stats[kind]=stats.get(kind,0)+1
     found=markers(text,True)
-    if not retry or found.intersection(('login','panic')) or kind in ('earlier-login','rejected-login'):
+    if kind=='earlier-login':
+        detail='tail-'+trailing(text)
+        stats[detail]=stats.get(detail,0)+1
+    if not retry or found.intersection(('login','panic')) or kind=='rejected-login':
         return found
     pixels=magnify(ppm)
     other=ocr(ppm,pixels) if pixels is not None else None
     if other is None:
         stats['retry-missed']=stats.get('retry-missed',0)+1
         return found
+    prev=kind
     kind=prompt_kind(other,True)
     stats['retry-'+kind]=stats.get('retry-'+kind,0)+1
     # The second pass may confirm only a complete typed console/VT prompt,
     # never the preceding kernel or OS. Both readings veto a panic.
     if 'panic' in markers(other,True):
         found.add('panic')
+    elif prev=='earlier-login':
+        # No upscaled frame may overrule a real trailing line.
+        if obscured(text) and obscured(other):
+            data['obscured_frames']=streak+1
     elif kind in ('console','vt'):
         found.add('login')
     return found
@@ -267,7 +320,10 @@ def run_vm(root, tag, mode, uefi):
                     if mode=='cold':
                         seen.discard('login')
                     s=(d/'guest.txt').read_bytes()[-262144:].decode(errors='replace')
-                    seen.update(markers(s))
+                    serial_markers=markers(s)
+                    if data.get('prompt_refresh'):
+                        serial_markers.discard('login')
+                    seen.update(serial_markers)
                     elapsed=time.monotonic()-start
                     if not goal(mode,seen) and elapsed-last > (1.2 if elapsed<18 else 5):
                         last=elapsed
@@ -275,6 +331,9 @@ def run_vm(root, tag, mode, uefi):
                         qmp(p,'screendump',filename=ppm)
                         seen.update(screen_markers(ppm,data,
                             retry=mode=='cold' and {'kernel','os'}<=seen))
+                        if refresh(p,data,seen):
+                            # Only a later screenshot may confirm this refresh.
+                            continue
                     if 'panic' in seen:
                         break
                     if goal(mode,seen):
