@@ -8,7 +8,13 @@ here=$(dirname "$(realpath "$0")")
 tl11=$(realpath "$here/../../tl11")
 src=$(realpath -e "${1:?pass staged A0 or A1}")
 i="$src/usr/src/contrib/linux/drivers/gpu/drm/i915"
-[[ $(uname -sm) == 'Linux x86_64' && $# -le 2 ]]
+[[ $(uname -sm) == 'Linux x86_64' && $# -le 3 ]]
+flags=()
+if [[ $# == 3 ]]; then
+    old=$(realpath -e "$2")
+    new=$(realpath -e "$3")
+    flags=(-DTL13_SHAPE)
+fi
 t=$(mktemp -d)
 trap 'rm -rf "$t"' EXIT
 cd "$t"
@@ -21,11 +27,22 @@ fi
 python3 -IB "$here/build.py" "$i" "$tl11"
 cp -R "$tl11/../tl10/first" client
 patch -s --batch --fuzz=0 -p1 -d client < "$tl11/first/first.diff"
-gcc -std=gnu11 -O1 -g -Wall -Wextra -Werror -fno-omit-frame-pointer -fno-pie -no-pie \
+gcc "${flags[@]}" -std=gnu11 -O1 -g -Wall -Wextra -Werror -fno-omit-frame-pointer -fno-pie -no-pie \
     -fsanitize=address,undefined -fno-sanitize-recover=all -DCHECK3_QUALIFICATION \
     -DCHECK3_LINK_IRIS -Wl,--wrap=ioctl -I. -Iclient -I"$i" \
     -I"$src/usr/src/contrib/linux/include/uapi/drm" \
     "$tl11/first/providers.c" "$here/flow.c" -o flow
+if [[ $# == 3 ]]; then
+    python3 -IB "$here/../../tl13/iris/replay.py" "$old" "$new" .
+    timeout 10s ./flow old old
+    for test in raw fixture no-fine alias straddle outside wrong-word readonly extra \
+            foreign-device same-resv foreign-target late-sg late-resv late-unpin late-object \
+            swapped-fence duplicate reset during-read stale-result missing-store low-canary \
+            high-canary bad-generation blocked missing-drain; do
+        timeout 10s ./flow "$test" new
+    done
+    exit 0
+fi
 args=()
 if [[ $# == 2 ]]; then
     [[ $2 == --baseline ]]

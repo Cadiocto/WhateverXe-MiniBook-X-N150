@@ -1,0 +1,145 @@
+/* SPDX-License-Identifier: MIT
+ * Host-only bridge between two hash-checked Mesa NOOP archives and the
+ * TL12 ioctl lifecycle. No command execution. Never use as an owner.
+ */
+#define LIMIT_BO I915N_CHECK3_MAX_OBJECTS
+static struct drm_i915_gem_execbuffer2 shape;
+static struct drm_i915_gem_exec_object2 bos[LIMIT_BO];
+static struct drm_i915_gem_exec_fence sig;
+static struct drm_i915_gem_object model[LIMIT_BO];
+static struct i915_vma views[LIMIT_BO];
+static struct eb_vma evs[LIMIT_BO];
+static struct i915_vma_resource resources[LIMIT_BO];
+static struct dma_resv reservations[LIMIT_BO];
+static struct sg_table tables[LIMIT_BO];
+static u32 commands[192], wa, fine, dest;
+
+static u32 service_at(u32 pos, u32 value)
+{
+	assert(pos <= sizeof(commands)-24 && !(pos % 4));
+	const u32 *p = &commands[pos / 4];
+	assert(p[0] == 0x7a000004 && p[1] == 0x104000 && p[4] == value && !p[5]);
+	u64 addr = (u64)p[2] | ((u64)p[3] << 32);
+	for (u32 j = 1; j < shape.buffer_count; ++j)
+		if (views[j].size == 4096 && addr == views[j].offset + (value ? 0 : 128))
+			return j;
+	abort();
+}
+
+static int model_verify(struct i915_request *rq, struct i915_vma *batch, u32 start,
+    u64 len, struct i915_vma *target, const struct i915n_check3_span *spans,
+    u32 count, struct i915n_check3_proof *proof)
+{
+	assert(rq && !start && len == sizeof(commands) && batch == views);
+	assert(target == &views[dest] && count == shape.buffer_count);
+	for (u32 i = 0; i < count; ++i)
+		assert(spans[i].vma == &views[i] && spans[i].handle == bos[i].handle);
+	proof->fine = (struct i915n_aux_write){ views[fine].offset, bos[fine].handle };
+	proof->workaround = (struct i915n_aux_write){ views[wa].offset + 128, bos[wa].handle };
+	/* The walker alone cannot authenticate its indirect code or store. */
+	if (scenario("raw"))
+		return -ENODATA;
+	proof->fence = 97;
+	proof->store = target->offset + 1535 * 4; /* injected for the mock branch only */
+	if (scenario("no-fine")) proof->fine.handle = 0;
+	if (scenario("alias")) proof->fine.handle = proof->workaround.handle;
+	if (scenario("straddle")) proof->fine.address += 4092;
+	if (scenario("outside")) proof->workaround.address += 4096;
+	if (scenario("wrong-word")) proof->store += 4;
+	return 0;
+}
+
+static void load_shape(const char *path, struct i915_execbuffer *eb)
+{
+	u32 sizes[LIMIT_BO];
+	FILE *fp = fopen(path, "rb");
+	assert(fp && fread(&fixture_target, sizeof(u32), 1, fp) == 1 && fixture_target);
+	assert(fread(&shape, sizeof(shape), 1, fp) == 1);
+	fixture_ctx = shape.rsvd1;
+	assert(fixture_ctx && fixture_ctx == shape.rsvd1 && shape.buffer_count >= 4 &&
+	    shape.buffer_count <= LIMIT_BO && shape.num_cliprects == 1 &&
+	    !shape.buffers_ptr && !shape.cliprects_ptr && shape.batch_len == sizeof(commands));
+	assert(fread(&sig, sizeof(sig), 1, fp) == 1 && sig.handle);
+	so.id = fixture_signal = sig.handle;
+	assert(fread(bos, sizeof(*bos), shape.buffer_count, fp) == shape.buffer_count);
+	assert(fread(sizes, sizeof(*sizes), shape.buffer_count, fp) == shape.buffer_count);
+	assert(fread(commands, sizeof(commands), 1, fp) == 1);
+	assert(fgetc(fp) == EOF && !ferror(fp) && !fclose(fp));
+	assert(commands[596/4] == 0x7105000d && commands[760/4] == 0x05000000);
+	shape.buffers_ptr = (uintptr_t)bos;
+	shape.cliprects_ptr = (uintptr_t)&sig;
+	eb->args = &shape;
+	eb->exec = bos;
+	eb->vma = eb->batches[0] = evs;
+	eb->batch_len[0] = shape.batch_len;
+	for (u32 j = 0; j < shape.buffer_count; ++j) {
+		struct drm_i915_gem_object *o = &model[j];
+		if (bos[j].handle == fixture_target) {
+			assert(j && !dest && sizes[j] == obj.base.size);
+			dest = j;
+			o = &obj;
+		} else {
+			o->base = (struct drm_gem_object){ &d.drm, sizes[j], &reservations[j] };
+			o->refs = o->pins = 1;
+			o->mm.pages = &tables[j];
+		}
+		bos[j].offset &= (1ULL << 48) - 1;
+		resources[j] = (struct i915_vma_resource){ .vm=&ctx, .start=bos[j].offset,
+		    .vma_size=sizes[j], .bi.pages=o->mm.pages };
+		views[j] = (struct i915_vma){ .vm=&ctx, .size=sizes[j], .bound=true,
+		    .obj=o, .pinned=true, .offset=bos[j].offset, .resource=&resources[j],
+		    .pages=o->mm.pages };
+		evs[j] = (struct eb_vma){ &views[j], &bos[j], bos[j].flags };
+	}
+	wa = service_at(64, 0);
+	assert(wa == service_at(200, 0) && wa == service_at(404, 0) &&
+	    wa == service_at(452, 0));
+	fine = service_at(736, 1);
+	assert(dest && fine != wa && fine != dest);
+	if (scenario("readonly")) resources[fine].bi.readonly = true;
+	if (scenario("extra")) {
+		u32 j;
+		for (j=1; j<shape.buffer_count && (bos[j].flags & EXEC_OBJECT_WRITE); ++j)
+			continue;
+		assert(j < shape.buffer_count);
+		bos[j].flags |= EXEC_OBJECT_WRITE;
+		evs[j].flags |= EXEC_OBJECT_WRITE;
+	}
+	if (scenario("foreign-device")) model[wa].base.dev = &other;
+	if (scenario("same-resv")) model[fine].base.resv = model[wa].base.resv;
+	if (scenario("foreign-target")) {
+		model[dest] = obj;
+		views[dest].obj = &model[dest];
+	}
+}
+
+static bool replay_shape(struct i915_execbuffer *eb, struct i915_request *rq)
+{
+	assert(!i915n_check3_claim(eb) && i915n_check3_claim(eb) == -EPERM);
+	int ret = i915n_check3_capture(eb);
+	int expected = scenario("raw") ? -ENODATA : scenario("foreign-target") ? -EPERM :
+	    scenario("old") || scenario("no-fine") || scenario("alias") ||
+	    scenario("straddle") || scenario("outside") || scenario("wrong-word") ||
+	    scenario("readonly") || scenario("extra") || scenario("foreign-device") ||
+	    scenario("same-resv") ? -EIO : 0;
+	printf("CPU-only %s count=%u WA=%u fine=%u target=%u capture=%d ",
+	    test, shape.buffer_count, wa, fine, dest, ret);
+	assert(ret == expected);
+	if (ret) {
+		assert(state->session.failed && !state->rq && !state->emitted && !rq->refs);
+		return false;
+	}
+	verifications++;
+	if (scenario("late-sg")) views[wa].pages = &tables[0];
+	if (scenario("late-resv")) model[fine].base.resv = &reservations[0];
+	if (scenario("late-unpin")) views[0].pinned = false;
+	if (scenario("late-object")) {
+		model[dest] = model[fine];
+		views[fine].obj = &model[dest];
+	}
+	ret = i915n_check3_preemit(eb, rq, views, sizeof(commands));
+	assert(ret == (!strncmp(test, "late-", 5) ? -EIO : 0));
+	assert(state->emitted == !ret && !!state->session.failed == !!ret);
+	printf("preemit=%d ", ret);
+	return !ret;
+}

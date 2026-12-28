@@ -1,0 +1,31 @@
+NOOP ef6efbf921a82c177595c6003cc9d9cc2f385483cdc225c659b870422fe49057 725 pages, writes [3, 8]
+NOOP 18d21866c4d46f737d36005b61dba92768c45ebed5e3745567271bdaa54602fd 725 pages, writes [1, 3, 8]
+NOOP byte 164 d8 -> dc. Four identical batches b084f3193824cbe9c894f10c660c336795b3df3417dbd5d943120a54ea8e978b
+CPU-only old count=9 WA=1 fine=8 target=3 capture=-5 RAM old reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only raw count=9 WA=1 fine=8 target=3 capture=-61 RAM raw reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only fixture count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM fixture reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only no-fine count=9 WA=1 fine=8 target=3 capture=-5 RAM no-fine reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only alias count=9 WA=1 fine=8 target=3 capture=-5 RAM alias reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only straddle count=9 WA=1 fine=8 target=3 capture=-5 RAM straddle reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only outside count=9 WA=1 fine=8 target=3 capture=-5 RAM outside reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only wrong-word count=9 WA=1 fine=8 target=3 capture=-5 RAM wrong-word reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only readonly count=9 WA=1 fine=8 target=3 capture=-5 RAM readonly reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only extra count=9 WA=1 fine=8 target=3 capture=-5 RAM extra reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only foreign-device count=9 WA=1 fine=8 target=3 capture=-5 RAM foreign-device reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only same-resv count=9 WA=1 fine=8 target=3 capture=-5 RAM same-resv reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only foreign-target count=9 WA=1 fine=8 target=3 capture=-1 RAM foreign-target reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only late-sg count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-sg reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-resv count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-resv reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-unpin count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-unpin reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-object count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-object reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only swapped-fence count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM swapped-fence reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only duplicate count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM duplicate reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only reset count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM reset reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only during-read count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM during-read reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only stale-result count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM stale-result reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only missing-store count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM missing-store reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only low-canary count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM low-canary reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only high-canary count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM high-canary reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only bad-generation count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM bad-generation reads=192 drops=0 stale=0 detached=0 stop_errno=5
+CPU-only blocked count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM blocked reads=192 drops=0 stale=0 detached=0 stop_errno=5
+CPU-only missing-drain count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM missing-drain reads=192 drops=0 stale=0 detached=0 stop_errno=110

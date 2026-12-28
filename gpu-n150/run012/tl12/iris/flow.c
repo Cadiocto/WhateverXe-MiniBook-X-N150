@@ -11,6 +11,7 @@
 #include "policy.h"
 
 static const char *test;
+static u32 fixture_ctx = 88, fixture_target = 41, fixture_signal = DRM_FIXTURE_HANDLE;
 static bool baseline;
 static int original;
 static unsigned reads, locks, stops, drops, stale, detached, binds;
@@ -27,13 +28,13 @@ static bool scenario(const char *s) { return !strcmp(test, s); }
 static void mutex_lock(struct mutex *lock) { assert(mutex_trylock(lock)); }
 static struct i915_gem_context *i915_gem_context_lookup(void *priv, u32 n)
 {
-	assert(priv == &ctx && n == 88 && !ctx.refs);
+	assert(priv == &ctx && n == fixture_ctx && !ctx.refs);
 	ctx.refs++;
 	return &ctx;
 }
 static struct drm_i915_gem_object *i915_gem_object_lookup(struct drm_file *f, u32 n)
 {
-	assert(f == &file && n == 41 && !obj.refs);
+	assert(f == &file && n == fixture_target && !obj.refs);
 	obj.refs++;
 	return &obj;
 }
@@ -130,9 +131,9 @@ int n150_iris_check3_v1(unsigned p, unsigned b, void *sync, int *fd,
 {
 	assert((!p && !b && !sync) || (p == 10 && b == 11));
 	*fd = original;
-	*context = 88 + (p && scenario("wrong-ctx"));
-	*handle = p ? 41 + (sync && scenario("wrong-handle")) : 0;
-	*signal = sync ? DRM_FIXTURE_HANDLE : 0;
+	*context = fixture_ctx + (p && scenario("wrong-ctx"));
+	*handle = p ? fixture_target + (sync && scenario("wrong-handle")) : 0;
+	*signal = sync ? fixture_signal : 0;
 	return 0;
 }
 static int begin(struct drm_file *f, struct i915_gem_context *context,
@@ -197,6 +198,10 @@ static int check3_stop(void *arg, struct n150_c3_stop *s)
 	return 0;
 }
 
+#ifdef TL13_SHAPE
+#include "../../tl13/iris/shape.h"
+#endif
+
 int main(int argc, char **argv)
 {
 	assert(argc == 2 || argc == 3);
@@ -222,6 +227,11 @@ int main(int argc, char **argv)
 	c->private_epoch = 7;
 	c->owner = &ops;
 	#include "topology.h"
+#ifdef TL13_SHAPE
+	assert(argc == 3 && !baseline);
+	load_shape(argv[2], &eb);
+	ops.verify = model_verify;
+#endif
 	struct first_ticket t;
 	struct first_stop result;
 	struct first_binding b;
@@ -239,6 +249,10 @@ int main(int argc, char **argv)
 	}
 	assert(!error && valid_binding(&t, 11, &b) && reads == 96);
 	assert(!add_fence_array(&eb));
+#ifdef TL13_SHAPE
+	if (!replay_shape(&eb, &rq))
+		goto finish;
+#else
 	if (scenario("same-size")) {
 		struct drm_i915_gem_object other_obj = obj;
 		vma[1].obj = &other_obj;
@@ -249,6 +263,7 @@ int main(int argc, char **argv)
 	}
 	assert(!i915n_check3_claim(&eb) && !i915n_check3_capture(&eb));
 	assert(!i915n_check3_preemit(&eb, &rq, vma, 64));
+#endif
 	assert(rq.refs == 1 && timeline.refs == 1 && verifications == 1);
 	rq.timeline = NULL;
 	struct dma_fence swapped = rq.fence;
