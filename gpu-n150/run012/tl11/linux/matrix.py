@@ -89,6 +89,12 @@ def build(tree, gate, profile, dest, chosen=()):
         sp.run(['ld', '-r', '-Map=' + str(evidence / (mode + '.map')), '-o', out, *paths], check=True)
         nm = sp.check_output(['nm', '-g', out], text=True)
         (evidence / (mode + '.nm')).write_text(nm)
+        if mode == 'linuxkpi':
+            # Linux host ld -r permits a libc memcmp import that is absent
+            # from the pinned illumos kernel DDI. Check this module alone.
+            imports = {s.split()[-1] for s in nm.splitlines() if s.split()[:1]==['U']}
+            if 'memcmp' in imports or (profile=='paired' and 'bcmp' not in imports):
+                raise ValueError('LinuxKPI comparison ABI (c893 ddi.mapfile)')
         if chosen and mode in ('headless', 'display', 'linuxkpi'):
             expected = ('lkpi_npe_dormant', 'lkpi_npe_accept', 'lkpi_npe_prepare', 'lkpi_npe_cancel',
                         'lkpi_npe_drain_command','lkpi_npe_data_alloc','lkpi_npe_data_discard','lkpi_npe_gem_current','lkpi_npe_gem_visit','lkpi_npe_gem_collect',

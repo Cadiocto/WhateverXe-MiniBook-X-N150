@@ -52,6 +52,10 @@ with tempfile.TemporaryDirectory() as work:
             assert len(sums(path/'objects.sha256'))==n
             assert len(list(path.glob('*.map')))==len(list(path.glob('*.nm')))==7
             print(profile,label,n,'unique object hash records, 7 maps and nm reports')
+            kpi=(path/'linuxkpi.nm').read_text().splitlines()
+            undefined={row.split()[-1] for row in kpi if row.split()[:1]==['U']}
+            assert 'memcmp' not in undefined and (profile=='stock' or 'bcmp' in undefined)
+            print(profile,label,'DDI comparator checked')
             for role in ('linuxkpi','headless','display'):
                 names=[tuple(x.split()[-2:]) for x in (path/(role+'.nm')).read_text().splitlines() if x.strip() and x.split()[-1] in {'lkpi_npe_probe_owner','lkpi_npe_probe_check3','lkpi_npe_snapshot_v1','lkpi_npe_receipt_v1','i915n_check3_reserve'}]
                 expected={'linuxkpi':[('T','lkpi_npe_probe_check3'),('T','lkpi_npe_snapshot_v1'),('T','lkpi_npe_receipt_v1'),('T','lkpi_npe_probe_owner')], 'headless':[('T','i915n_check3_reserve'),('U','lkpi_npe_probe_owner'),('U','lkpi_npe_snapshot_v1')],'display':[('T','i915n_check3_reserve')]}[role] if profile=='paired' else []

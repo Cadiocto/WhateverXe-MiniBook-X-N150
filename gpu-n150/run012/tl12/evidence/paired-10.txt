@@ -1,0 +1,39 @@
+Paired 52291378633/1 175b98e2e381fba7c37125dfb81fda39eb6dce28
+7d24d253ddddc58a8a727c989f4dd6bd3368dfe5432a4cdce7bf4c1e20b24885  18048924906.zip
+d47ad023367f0c880f0c187488dbd1562ba09a598e384347c618453429c3d0aa  18049279153.zip
+check3-client	0
+ddi-abi-layout	0
+uapi-c	0
+virtgpu-v1	0
+virtgpu-v2	0
+uapi-rust	0
+facade-c	0
+facade-rust	0
+facade-sdk	0
+facade-sdk-rust	0
+A0-drm_core-setup	0
+A0-drm_core-all	0
+A0-linuxkpi-setup	0
+A0-linuxkpi-all	1
+{'sha256': 'd63d48b0ffd072528e6a901b627c7ff33ae59b68ba2ba1244ca8a6c1939c80eb', 'dependencies': ['libEGL.so.1', 'libGLESv2.so.2', 'libc.so.1', 'libdl.so.1'], 'synthetic': 16, 'receipt_matrix': 14, 'hardware': 'NOT TESTED'}
+Undefined			first referenced
+ symbol  			    in file
+memcmp                              /var/tmp/oi-gpu-a01/input/pair/A0/usr/src/uts/intel/linuxkpi/obj64/obj/lkpi_pci.o
+ld: fatal: symbol referencing errors. No output written to /var/tmp/oi-gpu-a01/input/pair/A0/usr/src/uts/intel/linuxkpi/obj64/linuxkpi
+vgatext service targets checked in native ELF. 8 direct calls.
+2ba81c62cef56b73f3d4bcbce8dc0bcbbc1cc533051a9144610b45e3791ea658  native10.o
+    1f29:	e8 00 00 00 00       	call   1f2e <lkpi_pci_bars+0x17e>
+			1f2a: R_X86_64_PC32	bcmp-0x4
+--
+    1f5d:	e8 00 00 00 00       	call   1f62 <lkpi_pci_bars+0x1b2>
+			1f5e: R_X86_64_PC32	bcmp-0x4
+--
+    8eff:	e8 00 00 00 00       	call   8f04 <lkpi_npe_receipt_v1+0x434>
+			8f00: R_X86_64_PC32	memcmp-0x4
+--
+    8f23:	e8 00 00 00 00       	call   8f28 <lkpi_npe_receipt_v1+0x458>
+			8f24: R_X86_64_PC32	memcmp-0x4
+A0: removed only memcmp from undefined imports, 83 remain, bcmp in pinned ddi.mapfile.
+A1: removed only memcmp from undefined imports, 83 remain, bcmp in pinned ddi.mapfile.
+14/14 receipt scenarios on the DDI comparison branch (RAM only).
+New admission rejects the exact Linux 18 paired-A0/linuxkpi.nm control.

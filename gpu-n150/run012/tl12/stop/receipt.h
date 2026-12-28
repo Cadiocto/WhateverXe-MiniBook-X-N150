@@ -124,6 +124,18 @@ n150_finish(struct n150_channel *q, uint64_t serial, uint64_t gen, int release)
     return n150_move(q, N150_SEALING, N150_READY) ? 0 : EPERM;
 }
 
+/* The illumos DDI provides bcmp for byte equality. Do not import
+ * libc memcmp in a kernel module. Both paths use the full byte count. */
+static inline int
+n150_different(const void *a, const void *b, size_t count)
+{
+#if defined(_KERNEL) && defined(__illumos__)
+    return bcmp(a, b, count) != 0;
+#else
+    return memcmp(a, b, count) != 0;
+#endif
+}
+
 /* Match the entire last accepted frame, including binding and fence. An
  * unrelated reader cannot consume a result. The transfer commits once,
  * before copyout. A copyout failure is terminal, never a successful read. */
@@ -137,9 +149,9 @@ n150_take(struct n150_channel *q, uint64_t serial, uint64_t gen,
     if (phase != N150_READY)
         return phase >= N150_TAKEN ? EPERM : EAGAIN;
     const struct n150_c3_stop zero = {0};
-    if (memcmp(&io->frame, &q->reply.frame,
+    if (n150_different(&io->frame, &q->reply.frame,
         __builtin_offsetof(struct n150_check3_frame, stop)) ||
-        memcmp(&io->frame.stop, &zero, sizeof(zero)) ||
+        n150_different(&io->frame.stop, &zero, sizeof(zero)) ||
         io->primary || io->first_cleanup || io->stop_error || io->release_error)
         return EPERM;
     if (!n150_move(q, N150_READY, N150_TAKEN))
