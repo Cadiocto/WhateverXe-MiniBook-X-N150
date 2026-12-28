@@ -1,0 +1,56 @@
+name: OI N150 TL12 private Iris host
+run-name: TL12 CPU Iris · ${{ github.sha }}
+on:
+  push:
+    branches: [agent/oi-intel-n150-gpu]
+    paths: [gpu-n150/run012/tl12/iris/request.txt]
+permissions:
+  contents: read
+concurrency:
+  group: oi-tl12-iris-host
+  cancel-in-progress: false
+jobs:
+  iris:
+    if: github.repository == 'Cadiocto/WhateverXe-MiniBook-X-N150'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      I: gpu-n150/run012/tl12/iris
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Restore pinned Mesa and i915 inputs
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$(cat "$I/request.txt")"
+          test "$(git diff --name-only HEAD^ HEAD)" = "$I/request.txt"
+          mkdir results
+          git rev-parse HEAD HEAD^ >results/input
+          sudo install -d /usr/gnu/bin
+          if [[ ! -x /usr/gnu/bin/ln ]]; then sudo ln -s "$(command -v ln)" /usr/gnu/bin/ln; fi
+          python3 -IBu gpu-n150/run012/tl11/linux/prepare.py >results/stage.log
+          git init -q mesa
+          git -C mesa fetch -q --no-tags --depth=1 https://github.com/chaotic-cx/mesa-mirror.git b69adc2adfbfe3eb985bd66cd06c61ca719ae9ae
+          git -C mesa checkout -q --detach FETCH_HEAD
+          git -C mesa rev-parse HEAD HEAD^{tree} >results/mesa
+      - name: Prepare disposable Linux SDK
+        run: |
+          set -euo pipefail
+          printf '%s\n' 'FROM debian:trixie-slim' 'COPY deps.sh /deps.sh' 'RUN TL12_DISPOSABLE=1 bash /deps.sh tl12-iris-container' >"$I/Dockerfile"
+          docker build --progress=plain -t tl12-iris "$I" 2>&1 | tee results/setup.log
+          docker image inspect tl12-iris --format '{{.Id}}' >results/sdk
+      - name: Build private Iris and exercise CPU-only Mesa shim
+        run: |
+          set -euo pipefail
+          docker run --rm --network=none --user "$(id -u):$(id -g)" -e HOME=/tmp -e JOBS=3 \
+            -v "$PWD/gpu-n150:/src/gpu-n150:ro" -v "$PWD/inputs/pair:/src/pair:ro" \
+            -v "$PWD/mesa:/src/mesa:ro" -w /src tl12-iris \
+            bash "$I/host.sh" mesa pair /tmp/iris-work 2>&1 | tee results/iris.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: TL12-Iris-${{ github.run_id }}-${{ github.run_attempt }}
+          path: results/
+          retention-days: 7
