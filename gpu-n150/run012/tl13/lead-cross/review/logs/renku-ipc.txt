@@ -1,0 +1,23 @@
+Run002StreamClient.h: OK
+Run002StreamWire.h: OK
+N150_MEDIAKIT source=private-va frames=1 ram_bytes=384 close=OK
+N150_MEDIAKIT source=private-va frames=1 ram_bytes=384 close=OK
+N150_MEDIAKIT source=private-va frames=0 ram_bytes=0 close=FAIL
+N150_MEDIAKIT source=private-va frames=1 ram_bytes=384 close=OK
+N150_MEDIAKIT source=private-va frames=0 ram_bytes=0 close=FAIL
+N150_MEDIAKIT source=private-va frames=0 ram_bytes=0 close=FAIL
+N150_MEDIAKIT source=private-va frames=0 ram_bytes=0 close=FAIL
+N150_MEDIAKIT source=private-va frames=1 ram_bytes=768 close=OK
+v1 UINT32_MAX ACCEPTED, client CPU bytes=384
+controls PASS 1, UINT32_MAX-1, reserved zero, short size, serial, depth, P010
+patching file experiments/run002/media/Run002StreamClient.h
+N150_MEDIAKIT source=private-va frames=1 ram_bytes=384 close=OK
+N150_MEDIAKIT source=private-va frames=1 ram_bytes=384 close=OK
+N150_MEDIAKIT source=private-va frames=0 ram_bytes=0 close=FAIL
+N150_MEDIAKIT source=private-va frames=0 ram_bytes=0 close=FAIL
+N150_MEDIAKIT source=private-va frames=0 ram_bytes=0 close=FAIL
+N150_MEDIAKIT source=private-va frames=0 ram_bytes=0 close=FAIL
+N150_MEDIAKIT source=private-va frames=0 ram_bytes=0 close=FAIL
+N150_MEDIAKIT source=private-va frames=1 ram_bytes=768 close=OK
+v1 UINT32_MAX REFUSED, client CPU bytes=0
+controls PASS 1, UINT32_MAX-1, reserved zero, short size, serial, depth, P010

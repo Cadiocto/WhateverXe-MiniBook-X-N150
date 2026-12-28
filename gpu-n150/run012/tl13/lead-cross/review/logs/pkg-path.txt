@@ -1,0 +1,2 @@
+lib/pkgconfig alone: libdrm absent
+develop/lib/pkgconfig: expected version and prefix. Synthetic path check only.

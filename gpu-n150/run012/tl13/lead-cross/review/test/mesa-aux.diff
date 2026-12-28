@@ -1,0 +1,19 @@
+diff --git a/src/gallium/drivers/iris/iris_batch.c b/src/gallium/drivers/iris/iris_batch.c
+--- a/src/gallium/drivers/iris/iris_batch.c
++++ b/src/gallium/drivers/iris/iris_batch.c
+@@ -609,6 +609,15 @@ add_aux_map_bos_to_batch(struct iris_batch *batch)
+                           (void**)&batch->exec_bos[batch->exec_count], count);
+    for (uint32_t i = 0; i < count; i++) {
+       struct iris_bo *bo = batch->exec_bos[batch->exec_count];
++      /* Diagnostic for the private CPU shim only. No changes to the list. */
++      if (batch->ice->check3.active && batch->name == IRIS_BATCH_COMPUTE &&
++          batch->screen->devinfo->kmd_type == INTEL_KMD_TYPE_I915) {
++         const struct iris_bo *real = iris_get_backing_bo(bo);
++         fprintf(stderr, "TL13_AUX %u %u %u %u 0x%016" PRIx64 " %" PRIu64 " %s\n",
++                 batch->i915.ctx_id, i, count, real->gem_handle,
++                 (uint64_t)real->address, (uint64_t)real->size,
++                 real->name ? real->name : "unnamed");
++      }
+       add_bo_to_batch(batch, bo, false);
+    }
+ }

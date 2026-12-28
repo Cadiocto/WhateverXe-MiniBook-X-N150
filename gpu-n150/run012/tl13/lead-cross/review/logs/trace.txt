@@ -1,0 +1,3 @@
+18 bad trace states rejected before export
+Virtual timestamps. 300 frames, 150 early Idle, 2 Skip runs, max 2, one repeated UST/MSC.
+Silent PTS restored 300/300. A/V output unchanged. 20 altered or incomplete traces refused.

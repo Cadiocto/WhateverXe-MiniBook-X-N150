@@ -1,0 +1,4 @@
+Renku Linux Mesa trace 39 aux-map twice. Same numeric tuple as OI? False
+Renku Linux Mesa trace 48 aux-map twice. Same numeric tuple as OI? True
+OI #6 candidate BO 7 512 pages. No direct attribution in archive. HOLD.
+Source fragment in C fixture: 1 paired control, 8 field and 4 sequence refusals. Simulated only.

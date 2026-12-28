@@ -1,0 +1,17 @@
+Run 52354483644 archive matches report, phases 8
+Rejected 209 of 209 modified persistent reports. OVMF stock only.
+test_qmp (__main__.Test.test_qmp) ... ok
+test_receipt (__main__.Test.test_receipt) ... ok
+test_vars (__main__.Test.test_vars) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.024s
+
+OK
+Rejected 118 synthetic mutations
+............
+----------------------------------------------------------------------
+Ran 12 tests in 0.566s
+
+OK
+9cab350f83876ed3ca023a58f1d23aec5045ae058754f0e4689f2557e6355f1a OI-N150-STOCK-RETURN-RU.zip
