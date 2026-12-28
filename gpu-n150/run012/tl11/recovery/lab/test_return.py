@@ -10,6 +10,21 @@ import return_vm as vm
 
 
 class Disk(unittest.TestCase):
+    def test_pixel_observation(self):
+        boot='OpenIndiana\nSunOS Release 5.11\nLast login: previous\nprivate text'
+        with patch.object(vm,'ocr',return_value=boot),patch.object(vm,'magnify',return_value=b'frame'), \
+                patch.object(vm.console_pixels,'match',side_effect=[True,False,True,True]):
+            state={'mode':'cold','single_overlay':True}
+            for accepted in (False,False,False,True):
+                self.assertEqual(vm.goal('cold',vm.screen_markers('image',state,True)),accepted)
+            self.assertEqual(state['screen']['pixel-shell'],3)
+            self.assertNotIn('private text',str(state))
+            self.assertEqual(state['tail_classes'][0][-2:],['history','other'])
+        with patch.object(vm,'ocr',return_value=boot+'\nfatal error'), \
+                patch.object(vm,'magnify',return_value=b'frame'), \
+                patch.object(vm.console_pixels,'match',return_value=True):
+            self.assertFalse(vm.goal('cold',vm.screen_markers('image',state,True)))
+
     def test_passive_builder_terminal(self):
         boot='OpenIndiana\nSunOS Release 5.11\nLast login: Wed Dec 27\n'
         prompt=boot+'root@openindiana:~# _'

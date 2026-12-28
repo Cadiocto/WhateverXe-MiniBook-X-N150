@@ -13,6 +13,9 @@ import sys
 import time
 import uuid
 
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import console_pixels
+
 CI = Path(__file__).resolve().parents[4] / "ci"
 IMAGE = "openindiana-202610-build.qcow2"
 HASH = "9cb3d5311f37ed4e0876f5b4b1af359bb521f5497c5c4e6ce8bf395681fc2d82"
@@ -192,11 +195,29 @@ def session(text):
     return 'other'
 
 
-def observe_session(data,found,streak,text,other):
+def tail_categories(text):
+    """Fixed labels only. No raw screen text, serial fragments or prompt names."""
+    patterns=(
+        ('history',r'last\s+login'),
+        ('error',r'failed|denied|fatal|error|panic|invalid'),
+        ('system',r'sunos|illumos|copyright|openindiana'),
+        ('notice',r'notice|warning|svc[.]|dhcp|network|link is'),
+        ('shell',r'\broot|@|#|[$]'),
+        ('cursor',r'^[_█▉▌▁]$'),
+    )
+    lines=[x.strip() for x in clean(text).splitlines() if x.strip()]
+    return [next((k for k,pat in patterns if re.search(pat,x)),'other') for x in lines[-5:]]
+
+
+def observe_session(data,found,streak,text,other,ppm):
     stats=data['screen']
     forms=[session(t) for t in (text,other)]
     for prefix,value in zip(('tail1-','tail2-'),forms):
         stats[prefix+value]=stats.get(prefix+value,0)+1
+    data['tail_classes']=[tail_categories(t) for t in (text,other)]
+    if 'shell' not in forms and console_pixels.match(ppm):
+        forms.append('shell')
+        stats['pixel-shell']=stats.get('pixel-shell',0)+1
     # A previous login notice, bare # or OS name cannot confirm a session.
     # Require the anchored stock prompt on distinct fresh full screenshots.
     if 'panic' in found or 'shell' not in forms or 'diagnostic' in forms:
@@ -238,7 +259,7 @@ def screen_markers(ppm, data, retry=False):
     elif prev!='earlier-login' and kind in ('console','vt'):
         found.add('login')
     else:
-        observe_session(data,found,streak,text,other)
+        observe_session(data,found,streak,text,other,ppm)
     return found
 
 

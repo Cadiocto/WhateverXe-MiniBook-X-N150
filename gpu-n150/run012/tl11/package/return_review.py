@@ -47,7 +47,7 @@ def check(report):
             if 'console-session' in values:
                 frames=row.get('session_frames')
                 screen=row.get('screen',{})
-                counts=[screen.get(k,0) for k in ('tail1-shell','tail2-shell')]
+                counts=[screen.get(k,0) for k in ('tail1-shell','tail2-shell','pixel-shell')]
                 require(type(frames)==int and frames>=2 and
                         all(type(x)==int and x>=0 for x in counts) and
                         sum(counts)>=frames,'two fresh prompts '+tag)
