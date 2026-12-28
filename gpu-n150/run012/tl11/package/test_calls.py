@@ -66,6 +66,22 @@ class DirectCalls(unittest.TestCase):
             changed[address]=0xe9
         self.assertEqual(calls.analyze(changed)['calls'],[])
 
+    def test_after_link(self):
+        raw=driver(self.body)
+        with tempfile.TemporaryDirectory() as d:
+            base=Path(d)/'prefix.o'
+            obj=Path(d)/'input.o'
+            out=Path(d)/'linked.o'
+            sp.run(['cc','-c','-m64','-x','c','-','-o',base],input=b'int marker(void){return 3;}',check=True)
+            obj.write_bytes(raw)
+            sp.run(['ld','-r',base,obj,'-o',out],check=True)
+            both=calls.linked_calls(raw,out.read_bytes(),True,True,True)
+            self.assertNotEqual(both['calls'][0]['offset'],both['module_calls'][0]['offset'])
+        for bad in (driver('return 0;'),driver(self.body,'i915_driver_probe'),
+                    driver(self.body.replace('&&','&& lkpi_npe_probe_owner() &&'))):
+            with self.assertRaises(ValueError):
+                calls.linked_calls(raw,bad,True,True,True)
+
     def test_bad_input(self):
         with self.assertRaises(ValueError):
             calls.analyze(driver(self.body)[:65])

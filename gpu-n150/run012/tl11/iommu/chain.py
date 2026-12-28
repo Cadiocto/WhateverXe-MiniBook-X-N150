@@ -98,6 +98,7 @@ g = g[:g.index('    switch(test) {')] + '''
     for (int i=0;i<2;i++) panel.display.cpu[i] = panel.display.bus[i];
     return video(&panel, fixture((void*)&dev,0), &retained);
 }
+#include "end-remove.h"
 int main(void)
 {
     const int tests[] = {5, 14, 41, 42, 43, 44, 48, 52, 68, 83, 0};
@@ -195,21 +196,28 @@ int main(void)
         for(int k=0;k<3072;k++) CHECK(words[k]==((i+23)*987U^k*17U));
     }
     outprint("PASS RAM LKPI CLAIM, private GEM visit, STOP and release: 11 cases with mock DRM and PCI\\n");
-    for (int i=0;i<81;i++) {
+    for (int i=0;i<END_CASES;i++) {
         extern int run_probe(uint32_t *, int);
         alloc_fault=handles=frees=memory=0;
         CHECK(!start(i==11 || i==20 ? 68 : (i&1 ? 83 : 0)));
+        if (i>=END_REMOVE)
+            for (int k=0;k<3072;k++) words[k]=(i+23)*987U^k*17U;
         int e=run_probe(words,i);
         CHECK(!depth && !locks && !refs && !rw);
-        if (i==79 || i==80) {
-            CHECK(display_ref && maps && posts==3 && rec->nr_buffer==&payload &&
+        if (i>=END_REMOVE)
+            for (int k=0;k<3072;k++) CHECK(words[k]==((i+23)*987U^k*17U));
+        if (i==79 || i==80 || i>END_REMOVE) {
+            /* Loss of the final TLB check follows a consumed revoke. */
+            CHECK(display_ref && maps && posts==(i==END_TLB_LOST ? 5 : 3) &&
+                rec->nr_buffer==&payload &&
                 payload.lease==retained && payload.storage==(void*)backing);
             for (int k=0;k<3072;k++) CHECK(backing[k]==words[k]);
         }
-        if ((i>=8 && i<12) || (i>=19 && i!=40 && i<=45) || i==48 || (i>=50 && i!=53)) CHECK(e && !returned && !disposals && memory && !frees);
+        if ((i>=8 && i<12) || (i>=19 && i!=40 && i<=45) || i==48 || (i>=50 && i!=53 && i!=END_REMOVE)) CHECK(e && !returned && !disposals && memory && !frees);
         else CHECK(!e && returned==1 && posts==5 && !memory && frees==1);
     }
     outprint("PASS RAM held driver probe: 12 probe and 69 lifecycle cases including 2 real cancellations before BEGIN with mock driver and DRM\\n");
+    outprint("PASS RAM CHECK-3 END busy before remove, reserved cancel retry and 3 retained failures. Simulated GT, no GPU execution or client receipt.\\n");
     return 0;
 }
 '''

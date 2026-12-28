@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Disassemble verified i915_driver.o inputs. A direct call is not a GPU run."""
+"""Disassemble verified i915_driver.o inputs and final modules. A direct call is not a GPU run."""
 import argparse
 import os
 from pathlib import Path
@@ -103,6 +103,20 @@ def verify_role(result,paired,headless,controller):
         require(not reserve and not owner,'unexpected controller call')
 
 
+def linked_calls(obj,module,paired,headless,controller):
+    before=analyze(obj)
+    after=analyze(module)
+    for result in (before,after):
+        verify_role(result,paired,headless,controller)
+    # ld -r moves the whole input .text as a unit. The caller, callee and
+    # distance between any two retained call sites must be unchanged.
+    def relative(result):
+        rows=sorted((int(c['offset'],16),c['caller'],c['target']) for c in result['calls'])
+        return [(address-rows[0][0],caller,target) for address,caller,target in rows]
+    require(relative(before)==relative(after),'different controller calls after link')
+    return {**before,'module_sha256':after['object_sha256'],'module_calls':after['calls']}
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--repo',type=Path,required=True)
@@ -128,13 +142,13 @@ def main():
             for label in rv.LABELS:
                 for kind in ('headless','display'):
                     prefix=f'{label}/i915n/{kind}64/'
-                    result=analyze(rv.read(native,prefix+'obj/i915_driver.o'))
-                    verify_role(result,profile=='paired',kind=='headless',controller)
-                    result['module_sha256']=rv.sha(rv.read(native,prefix+'i915n'))
+                    result=linked_calls(rv.read(native,prefix+'obj/i915_driver.o'),
+                                        rv.read(native,prefix+'i915n'),profile=='paired',
+                                        kind=='headless',controller)
                     results[profile+'/'+label+'/'+kind]=result
     print(rv.encode({'run':meta['run'],'attempt':meta['attempt'],'commit':src['commit'],
                      'review_sha256':args.sha256,'controller_abi':controller,'objects':results,
-                     'scope':'Direct calls in .text of archived input objects only',
+                     'scope':'Direct calls in .text of input objects and linked i915n',
                      'runtime':'NOT TESTED','state':'HOLD'}).decode(),end='')
 
 

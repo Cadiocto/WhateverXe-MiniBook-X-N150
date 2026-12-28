@@ -1,0 +1,12 @@
+A0 3b1261f936e97d7205b58382307b09d43dbe10bc
+PASS RAM vgatext -> NPE -> VT-d 39/48-bit -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes
+PASS RAM DDI wired pages: 39/48-bit, 19 failures including three changed translations, one terminal release on success
+PASS RAM LKPI CLAIM, private GEM visit, STOP and release: 11 cases with mock DRM and PCI
+PASS RAM held driver probe: 12 probe and 69 lifecycle cases including 2 real cancellations before BEGIN with mock driver and DRM
+PASS RAM CHECK-3 END busy before remove, reserved cancel retry and 3 retained failures. Simulated GT, no GPU execution or client receipt.
+A1 3b1261f936e97d7205b58382307b09d43dbe10bc
+PASS RAM vgatext -> NPE -> VT-d 39/48-bit -> LKPI accept + dormant -> STOP -> 3072 unchanged words and 9 negative routes
+PASS RAM DDI wired pages: 39/48-bit, 19 failures including three changed translations, one terminal release on success
+PASS RAM LKPI CLAIM, private GEM visit, STOP and release: 11 cases with mock DRM and PCI
+PASS RAM held driver probe: 12 probe and 69 lifecycle cases including 2 real cancellations before BEGIN with mock driver and DRM
+PASS RAM CHECK-3 END busy before remove, reserved cancel retry and 3 retained failures. Simulated GT, no GPU execution or client receipt.

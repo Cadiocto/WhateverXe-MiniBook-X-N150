@@ -1,10 +1,13 @@
 /*
  * RAM-only module loader and driver callback. The callback uses the
- * production admission service but executes only the i915 cancellation path in cases 79 and 80.
+ * production admission service. Cases 79 and 80 cancel before BEGIN.
+ * Cases 81-84 also join the CHECK-3 session to LinuxKPI shutdown.
  */
 static int fault, holds, releases, called, removed;
 enum { NO_BEGIN_ACTIVE = 79, NO_BEGIN_GEM = 80 };
 extern int cancel_without_begin(struct drm_device *);
+/* Report this boundary in the paired Gate errno namespace. */
+int joined_gt_timeout(void) { return -ETIMEDOUT; }
 static uint64_t token;
 static struct dev_ops *installed_ops = (void*)&token;
 static struct pci_device_id ids[] = {
@@ -138,6 +141,8 @@ static int consume(void *arg, struct dma_resv *r, uint64_t bus, size_t count)
     stage.gem.handle_count++; current_gem(0); stage.gem.handle_count--;
     drm.registered=false; current_gem(0); drm.registered=true;
     current_gem(1);
+    if (fault>=END_REMOVE)
+        start_end_case(&drm,&lp.lp_pdev,stage.gen,fault);
     int ret=visit(arg,r,bus,count);
     if(fault==53) CHECK_ACTIVE(!lkpi_npe_cutoff(&drm,0));
     if(fault==54) drm.registered=false;
@@ -159,6 +164,19 @@ static void driver_remove(struct pci_dev *d)
         err=cancel_without_begin(&drm);
         CHECK_ACTIVE(err==-EIO && stage.submit_gate==(fault==NO_BEGIN_GEM ? 3 : 2) && !lkpi_pci_io_closed(d));
         lkpi_npe_remove_result(&drm,err);
+        return;
+    }
+    if (fault>=END_REMOVE) {
+        CHECK_ACTIVE(stage.removing && stage.state==LKPI_GEM && stage.submit_gate==3);
+        CHECK_ACTIVE(stage.drm==&drm && !lp.lp_idle_done && !lp.lp_drain_done);
+        err=retry_end_in_remove(&drm,d,stage.gen);
+        CHECK_ACTIVE(!puts_called && !finished && !done);
+        if (!err) {
+            CHECK_ACTIVE(fault==END_REMOVE && command==2 && lkpi_npe_unbinding(&drm,stage.gen));
+            drm.unplugged=true;
+        }
+        lkpi_npe_remove_result(&drm,err);
+        if (!err) pci_set_drvdata(d,NULL);
         return;
     }
     if(fault==48) {
@@ -249,6 +267,17 @@ static int run_service(dev_info_t *dip, uint32_t *words)
         CHECK_ACTIVE(visits==(fault!=16 && fault!=49) && command==6 && !lp.lp_cmd_thread);
         CHECK_ACTIVE(lkpi_npe_submit(&stage,dip,visit,&drm) && !removed);
     }
+    if (fault>=END_REMOVE) {
+        CHECK_ACTIVE(stage.state==LKPI_GEM && stage.submit_gate==1 && stage.visited);
+        CHECK_ACTIVE(!lp.lp_busy_thread && !lp.lp_cmd_thread && !stage.removing);
+        CHECK_ACTIVE(end_before_remove(&drm,stage.gen)==-EBUSY);
+        CHECK_ACTIVE(stage.submit_gate==3 && !stage.reported && !removed && command==6);
+        CHECK_ACTIVE(!lp.lp_idle_done && !lp.lp_drain_done && !lkpi_pci_io_closed(d));
+        CHECK_ACTIVE(lkpi_npe_submit(&stage,dip,visit,&drm)==EBUSY && visits==1);
+        CHECK_ACTIVE(lkpi_npe_gem_collect(&stage,&drm,words,3072)==EBUSY);
+        CHECK_ACTIVE(!puts_called && !finished && !done && holds==1 && !releases &&
+            stage.bus==0x200000 && kref_read(&stage.gem.refcount)==1);
+    }
     if(fault==47) {
         CHECK_ACTIVE(!lkpi_npe_cutoff(&drm,0) && !stage.visited && !stage.reported);
         CHECK_ACTIVE(lkpi_npe_submit(&stage,dip,visit,&drm)==EBUSY && !visits);
@@ -291,6 +320,23 @@ static int run_service(dev_info_t *dip, uint32_t *words)
             !puts_called && !finished && !done && !locked);
         if (initialized)
             CHECK_ACTIVE(stage.gem.resv==&stage.gem._resv && kref_read(&stage.gem.refcount)==1);
+        return -1;
+    }
+    if (fault>=END_REMOVE) {
+        CHECK_ACTIVE(removed==1 && lp.lp_removed && stage.reported && visits==1);
+        CHECK_ACTIVE(lkpi_npe_submit(&stage,dip,visit,&drm)==EBUSY);
+        if (fault==END_REMOVE) {
+            CHECK_ACTIVE(!err && stage.state==LKPI_SPENT && !stage.remove_error);
+            CHECK_ACTIVE(puts_called==1 && finished==1 && done==1 && !stage.bus);
+            CHECK_ACTIVE(command==2 && !pci_get_drvdata(d));
+            return 0;
+        }
+        CHECK_ACTIVE(err==(fault==END_GT_TIMEOUT ? ETIMEDOUT : EIO));
+        CHECK_ACTIVE(stage.state==LKPI_HELD && stage.remove_error==err && lkpi_pci_io_closed(d));
+        CHECK_ACTIVE(!done && !puts_called && !finished && stage.bus==0x200000 &&
+            kref_read(&stage.gem.refcount)==1 && pci_get_drvdata(d)==&drm);
+        CHECK_ACTIVE(command==(fault==END_TLB_LOST ? 2 : 6));
+        CHECK_ACTIVE(lkpi_npe_data_discard(&stage,words,3072) && !releases);
         return -1;
     }
     if(fault>=56) {
