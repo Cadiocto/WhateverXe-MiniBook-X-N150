@@ -1,0 +1,15 @@
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_execbuffer.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_execbuffer.c
+@@ -243,6 +243,12 @@
+ };
+ 
+ struct i915_execbuffer {
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE)
++	/* Private, borrowed only under execbuffer pins and the timeline lock. */
++	struct intel_context *i915n_ce;
++	struct intel_timeline *i915n_tl;
++	struct i915_vma_resource *i915n_res[I915N_CHECK3_MAX_OBJECTS];
++#endif
+ 	struct drm_i915_private *i915; /** i915 backpointer */
+ 	struct drm_file *file; /** per-file lookup tables and limits */
+ 	struct drm_i915_gem_execbuffer2 *args; /** ioctl parameters */

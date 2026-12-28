@@ -69,7 +69,20 @@ def snapshot():
     boot = c.run(['/usr/sbin/zpool', 'get', '-H', '-o', 'value', 'bootfs',
                   root.split('/')[0]]) if root else []
     guid = number(c.run(['/usr/sbin/zfs','get','-H','-o','value','guid',root])) if root else None
-    be = c.be(root, c.run(['/usr/sbin/beadm','list','-H']))
+    entries = c.run(['/usr/sbin/beadm','list','-H'])
+    be = c.be(root, entries)
+    # The current BE UUID is stable across reboots. Its size, policy and
+    # other entries are not part of this comparison. Keep raw values local.
+    be_uuid = next((fields[1] for fields in (line.split(';') for line in entries)
+                    if len(fields) == 7 and 'N' in fields[2]), None)
+    root_opts = mounts['/'][2] if root else ()
+    root_rw = 'rw' in root_opts and 'ro' not in root_opts
+    # Child datasets are private to the BE but their mountpoints and
+    # access modes can still change after a return.
+    children = [(name, src, 'ro' in opts, 'rw' in opts)
+                for name, (src, kind, opts) in sorted(mounts.items())
+                if name != '/' and kind == 'zfs' and (src == root or src.startswith(root+'/'))]
+    hints = c.run(['/sbin/devprop','-s','zfs-bootonce'])
     table = c.run([MOD])
     mods = probe.modules(table)
     # A missing core or ambiguous module name must never imply stock.
@@ -83,11 +96,12 @@ def snapshot():
              if (kind == 'zfs' and src != root and not src.startswith(root+'/'))
              or kind in ('lofs','autofs','nfs','nfs3','nfs4','smbfs','pcfs','ufs')]
     shared = [(n, mounts[n][0], mounts[n][1],
-               'ro' in mounts[n][2] and 'rw' not in mounts[n][2]) for n in names]
+               'ro' in mounts[n][2], 'rw' in mounts[n][2]) for n in names]
     return dict(root=root, guid=guid, bootfs=c.bootfs(root,boot), be=be,
                 modules=sorted(mods) if mods else None, optional=active,
                 shared=shared, efi=c.prop('efi-systype'),
-                bootonce=bool(c.prop('zfs-bootonce')),
+                root_rw=root_rw, children=children, be_uuid=be_uuid,
+                bootonce=any(line.strip() for line in hints),
                 loader=[c.digest(path) for path in c.BASELINE],
                 loader_efi=c.digest('/boot/loader64.efi'),
                 overrides=[overrides(path) for path in FILES],
@@ -113,8 +127,11 @@ def token(body):
 def parse(text):
     if re.fullmatch('[a-zA-Z0-9_-]{48}|[a-zA-Z0-9_-]{59}', text):
         raw = base64.urlsafe_b64decode(text+'===')
-        if token(raw[:-4]) == text:
-            return raw[:-4]
+        body = raw[:-4]
+        if len(body) == 40 and body[24:32] == body[32:40]:
+            raise ValueError('repeated boot')
+        if token(body) == text:
+            return body
     raise ValueError('marker')
 
 
@@ -133,6 +150,7 @@ def report(first, second, prior):
     vgt = m is not None and 'vgatext' in m
     kernel = re.search(r'(?<![a-f0-9])c893fd03ad(?![a-f0-9])', d['kernel']) is not None
     c.say('bootfs  ' + d['bootfs'] + '   |   BE  ' + d['be'])
+    c.say('Корень с явным rw  ' + (yes(d['root_rw']) if d['root'] else UNKNOWN))
     c.say('GUID корня доступен  ' + yes(d['guid']) +
           '   |   время загрузки доступно  ' + yes(d['boot_time']))
     c.say('Версия c893  ' + yes(kernel) + '   |   файл ROTFB №12  ' +
@@ -150,10 +168,10 @@ def report(first, second, prior):
     c.say('loader.conf, loader.conf.local  ' + ', '.join(s for s,_ in d['overrides']))
     if d['root']:
         c.say('Возможные общие монтирования  %d   |   без явного ro  %d' %
-              (len(d['shared']), sum(not item[3] for item in d['shared'])))
+              (len(d['shared']), sum(not item[3] or item[4] for item in d['shared'])))
     else:
         c.say('Монтирования  ' + UNKNOWN)
-    if not (d['root'] and d['guid'] and d['boot_time'] and kernel and vgt and
+    if not (d['root'] and d['root_rw'] and d['guid'] and d['boot_time'] and kernel and vgt and
             'i915n' not in m and d['rotfb'] == probe.ROTFB12 and
             d['bootfs'] == 'совпадает' and d['be'].startswith('N и R согласованы') and
             not d['bootonce'] and d['efi'] == '64' and d['loader_efi'] and

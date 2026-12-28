@@ -15,6 +15,7 @@ if [[ $# == 4 ]]; then
     new=$(realpath -e "$3")
     six=$(realpath -e "$4")
     flags=(-DTL13_SHAPE)
+    if [[ ${CHECK_PRIOR_IDENTITY:-0} == 1 ]]; then flags+=(-DPRIOR_IDENTITY); fi
 fi
 t=$(mktemp -d)
 trap 'rm -rf "$t"' EXIT
@@ -39,7 +40,7 @@ if [[ $# == 4 ]]; then
     cmp "$i/i915n_iris_ref.inc" i915n_iris_ref.inc
     python3 -IB "$here/../../tl13/iris/test_indirect.py" new
     timeout 10s ./flow old old
-    for test in raw fixture all-bits bad-code read-fail late-program late-descriptor late-write \
+    for test in {verify,late-id}-{context,gem,timeline,queue,domain,batch,resource} raw fixture all-bits bad-code read-fail late-program late-descriptor late-write \
             no-fine alias straddle outside wrong-word readonly extra \
             foreign-device same-resv foreign-target late-sg late-resv late-unpin late-object \
             swapped-fence duplicate reset during-read stale-result missing-store low-canary \

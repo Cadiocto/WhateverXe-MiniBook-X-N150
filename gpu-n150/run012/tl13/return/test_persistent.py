@@ -79,6 +79,8 @@ class Test(unittest.TestCase):
         doc.update(status=p.STATUS,trial_base_unchanged=True,guest_dataset='UNVERIFIED',
                    physical_return='UNVERIFIED')
         for i,row in enumerate(doc['runs']):
+            if row['mode']=='cold':
+                row.update(banner_probes=1,banner_repeats=0)
             row.update(protected_cold=True,stock_before='d'*64,stock_after='d'*64,flash_before=str(i)*64,
                        flash_after=str(i+1)*64,boot_route='f'*64,boot_next_absent=True,
                        shared_flash=True,excluded=True,disk='stock' if row['mode']=='cold' else 'trial')

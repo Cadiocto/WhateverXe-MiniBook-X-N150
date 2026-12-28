@@ -28,6 +28,10 @@ static int i915n_check3_capture(struct i915_execbuffer *eb)
 	    !eb->batches[0] || !eb->batches[0]->vma || eb->composite_fence ||
 	    !c->owner->valid(c->file, &c->session.last.grant))
 		goto out;
+	/* Keep the selected context and queue across the owner callbacks.
+	 * The construction lock covers these pointers up to emission. */
+	eb->i915n_ce = eb->context;
+	eb->i915n_tl = i915_request_timeline(rq);
 	engine = rq->engine;
 	if (!engine || !engine->gt || engine->gt != eb->i915->gt[0] ||
 	    engine != engine->gt->engine[RCS0] || engine->id != RCS0 ||
@@ -54,6 +58,7 @@ static int i915n_check3_capture(struct i915_execbuffer *eb)
 		    !(o->flags & EXEC_OBJECT_PINNED) ||
 		    ((o->flags ^ ev->flags) & EXEC_OBJECT_WRITE))
 			goto out;
+		eb->i915n_res[i] = v->resource;
 		c->objects[i] = v->obj;
 		c->backing[i] = v->pages;
 		c->reservations[i] = v->obj->base.resv;

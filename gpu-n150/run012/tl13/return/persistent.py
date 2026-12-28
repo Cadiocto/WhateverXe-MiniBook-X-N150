@@ -137,6 +137,31 @@ class Media:
                 not self.trial.exists(), 'trial exclusion')
 
 
+def check_sampling(row):
+    # TL13 persistent boots run watch_kernel() before any prompt captures.
+    # A stopped guest or a single prompt on a trial cannot be evidence of
+    # a return. Keep the TL12 verifier independent of these TL13 counters.
+    require('inactive_frames' not in row and row['seconds'] > 0, 'inactive VM or duration')
+    if row['mode'] != 'cold':
+        require(not {'session_frames', 'live_first_frames', 'banner_probes',
+                     'banner_repeats', 'exact_release'}.intersection(row),
+                'trial contains cold-boot samples')
+        if row['mode'] == 'early':
+            require(row['seconds'] >= .04, 'early observation interval')
+        return
+    probes, repeats = row.get('banner_probes'), row.get('banner_repeats')
+    require(old.number(probes, 1, 300) and old.number(repeats, 0, 300) and
+            probes + repeats <= 300, 'missing or excessive banner samples')
+    if 'exact_release' in row:
+        require(old.number(row['exact_release'], 1, probes), 'release count')
+    # Non-overlapping delays only. The first banner probe needs no prior
+    # wait. Each *completed* pair has a 450 ms floor. Allow 5 ms rounding
+    # of total time and 0.5 ms rounding of the final pair.
+    minimum_ms = (160 * (probes + repeats - 1) +
+                  450 * (row['pre_ocr_pairs'] - 1) + row['last_pair_ms'])
+    require(row['seconds'] * 1000 + 5.5 >= minimum_ms, 'impossible sample duration')
+
+
 def verify(doc):
     require(doc['status']==STATUS and doc['trial_base_unchanged'] is True and
             doc['guest_dataset']=='UNVERIFIED' and doc['physical_return']=='UNVERIFIED',
@@ -147,6 +172,7 @@ def verify(doc):
     for row in doc['runs']:
         old.check(row)
         old.live_session(row)
+        check_sampling(row)
         cold = row['mode']=='cold'
         require(row['disk']==('stock' if cold else 'trial') and row['shared_flash'] is True
                 and row['excluded'] is True and row['boot_next_absent'] is True, 'media')

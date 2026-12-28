@@ -60,7 +60,7 @@ static int lkpi_npe_gem_current(void *p, struct drm_gem_object **obj, struct dma
 	return p != source.dev;
 }
 struct drm_i915_gem_object { int refs, pins; struct drm_gem_object base; struct { struct sg_table *pages; } mm; };
-struct intel_timeline { int refs; };
+struct intel_timeline { int refs; u64 fence_context; };
 struct i915_gpu_error { u32 resets, engine_resets; };
 struct intel_gt {
 	struct intel_engine_cs *engine[1];
@@ -69,11 +69,17 @@ struct intel_gt {
 struct intel_engine_cs { struct intel_gt *gt; u32 id, class, instance; };
 struct dma_fence { u64 context, seqno; int error, refs, status; };
 struct drm_syncobj { u32 id; int refs; struct dma_fence *f; };
-struct intel_context { void *vm; struct intel_engine_cs *engine; };
+struct intel_context {
+	void *vm;
+	struct intel_engine_cs *engine;
+	struct intel_timeline *timeline;
+	struct i915_gem_context *gem_context;
+};
 struct i915_request {
 	struct dma_fence fence;
 	struct intel_engine_cs *engine;
 	struct intel_context *context;
+	struct i915_vma_resource *batch_res;
 	struct intel_timeline *timeline;
 	struct drm_i915_private *i915;
 	int refs, i915n_hw_retired;
@@ -94,6 +100,11 @@ struct eb_fence {
 struct i915_vma { void *vm; struct drm_i915_gem_object *obj; u64 size; bool bound, pinned; u64 offset; struct i915_vma_resource *resource; struct sg_table *pages; };
 struct eb_vma { struct i915_vma *vma; struct drm_i915_gem_exec_object2 *exec; u32 flags; };
 struct i915_execbuffer {
+	/* Private, borrowed only under execbuffer pins and the timeline lock. */
+	struct intel_context *i915n_ce;
+	struct intel_timeline *i915n_tl;
+	struct i915_vma_resource *i915n_res[I915N_CHECK3_MAX_OBJECTS];
+	struct intel_context *context;
 	struct drm_i915_private *i915;
 	struct drm_file *file;
 	struct drm_i915_gem_execbuffer2 *args;
@@ -110,6 +121,7 @@ struct i915_execbuffer {
 	u64 batch_len[1];
 };
 
+#define rcu_access_pointer(p) (p)
 #define READ_ONCE(v) (v)
 #define atomic_read_acquire(v) (*(v))
 #define DRM_FIXTURE_HANDLE 19
@@ -289,6 +301,10 @@ int main(int argc, char **argv)
 	assert(!c->signal_handle && !c->rq && !c->emitted && !c->lock.held);
 	c->owner = &ops;
 	ce.engine = &engine;
+	ce.timeline = &timeline;
+	ce.gem_context = &ctx;
+	eb.context = &ce;
+	timeline.fence_context = rq.fence.context;
 	ctx.vm = &ctx;
 	struct dma_resv resv = {0};
 	struct test_page pages[3];
@@ -313,7 +329,7 @@ int main(int argc, char **argv)
 	code.base.dev = &d.drm;
 	code.base.resv = &code_resv;
 	code.mm.pages = vma[0].pages = &code_pages;
-	vma[0].resource = &code_resource;
+	rq.batch_res = vma[0].resource = &code_resource;
 	vma[1].resource = &resource;
 	vma[1].pages = &st;
 	assert(i915n_check3_backing(c, true));

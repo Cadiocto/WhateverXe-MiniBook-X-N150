@@ -2,6 +2,25 @@
 #include "i915n_binding.inc"
 #include "i915n_iris.inc"
 
+/* The same VM and RCS0 can serve several different logical contexts.
+ * Follow the selection from eb_find_context(eb, 0) and the queue from
+ * __i915_request_create. No dereference after request construction. */
+static bool i915n_check3_queue(const struct i915_execbuffer *eb,
+			       const struct i915_request *rq)
+{
+	const struct intel_context *ce = eb->i915n_ce;
+	const struct intel_timeline *tl = eb->i915n_tl;
+	const struct i915n_check3 *c = &eb->i915->i915n.check3;
+
+	return ce && ce == eb->context && ce == rq->context &&
+	       rcu_access_pointer(ce->gem_context) == c->ctx &&
+	       tl && tl == ce->timeline && tl == i915_request_timeline(rq) &&
+	       tl->fence_context == rq->fence.context &&
+	       (!c->rq || (c->rq == rq && c->timeline == tl)) &&
+	       !eb->composite_fence && rq->batch_res &&
+	       rq->batch_res == eb->i915n_res[0];
+}
+
 /* Under the execbuffer locks, between request construction and BB_START.
  * A VMA is only borrowed until eb drops the pins. Never dereference a
  * saved VMA after emission, including during delayed retirement. */
@@ -17,6 +36,7 @@ static bool i915n_check3_match(struct i915_execbuffer *eb, struct i915_request *
 	    c->file != c->bound_file || !c->owner->valid(c->file, &c->session.last.grant))
 		return false;
 	if (!rq || !rq->context || !rq->engine || !c->ctx || !eb->args ||
+	    !i915n_check3_queue(eb, rq) ||
 	    !eb->i915->gt[0] || rq->engine->gt != eb->i915->gt[0] ||
 	    rq->i915 != eb->i915 || rq->engine->id != RCS0 ||
 	    rq->engine->class != RENDER_CLASS || rq->engine->instance ||
@@ -64,7 +84,8 @@ static bool i915n_check3_match(struct i915_execbuffer *eb, struct i915_request *
 		    !c->reservations[i] || v->obj->base.resv != c->reservations[i] ||
 		    IS_ERR_OR_NULL(c->backing[i]) || v->pages != c->backing[i] ||
 		    v->obj->mm.pages != v->pages || !i915_gem_object_has_pinned_pages(v->obj) ||
-		    !r || r->vm != v->vm || r->bi.pages != v->pages ||
+		    !r || r != eb->i915n_res[i] || r->vm != v->vm ||
+		    r->bi.pages != v->pages ||
 		    r->start != s->start || r->vma_size != s->size ||
 		    (s->write && r->bi.readonly))
 			return false;
@@ -104,7 +125,8 @@ static bool i915n_check3_match(struct i915_execbuffer *eb, struct i915_request *
 	if ((service || c->batch_bytes == sizeof(c3_ref_batch)) &&
 	    (!service || !i915n_iris_reference(c)))
 		return false;
-	return !READ_ONCE(rq->fence.error) && !READ_ONCE(rq->engine->gt->reset.flags) &&
+	return i915n_check3_queue(eb, rq) && !READ_ONCE(rq->fence.error) &&
+	       !READ_ONCE(rq->engine->gt->reset.flags) &&
 	       c->reset == i915_reset_count(error) &&
 	       c->engine_reset == i915_reset_engine_count(error, rq->engine) &&
 	       !i915n_memory_closed(eb->i915);

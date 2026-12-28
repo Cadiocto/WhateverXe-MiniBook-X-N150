@@ -121,6 +121,27 @@ class Stock(unittest.TestCase):
             with self.subTest(key=key,bad=bad),patch.object(self,key,bad):
                 self.observe(3)
 
+    def test_root_access(self):
+        for opts in ('ro', 'rw,ro', 'nosuid'):
+            with self.subTest(opts=opts), patch.object(self,'mounts',[ROOT+' / zfs '+opts+' 0']):
+                self.observe(3)
+
+    def test_snapshot_identity(self):
+        self.observe()
+        marker=self.lines[-2]
+        self.stamp+=1
+        for key,bad in [('mounts',self.mounts+[ROOT+'/var /var zfs rw 0']),
+                        ('be',['HipsterA;different;NR;/;123;static;555']),
+                        ('mounts',self.mounts+['privatepool/home /extra zfs ro 0']),
+                        ('mounts',[self.mounts[0],self.mounts[1].replace(' rw ',' rw,ro ')]),
+                        ('mounts',[self.mounts[0],self.mounts[1].replace(' rw ',' nosuid ')])]:
+            with self.subTest(key=key,bad=bad),patch.object(self,key,bad):
+                self.observe(3,marker)
+
+    def test_bootonce_multiple(self):
+        self.hint=['unexpected','extra']
+        self.observe(3)
+
     def test_change(self):
         self.observe()
         marker=self.lines[-2]
@@ -146,7 +167,10 @@ class Stock(unittest.TestCase):
         one=self.lines[-2]
         for i in range(len(one)):
             self.observe(2,one[:i]+('A' if one[i]!='A' else 'B')+one[i+1:])
-        for bad in ('', 'bad', one+one):
+        body=s.parse(one)
+        repeated=s.token(body+body[24:32])
+        self.stamp+=1
+        for bad in ('', 'bad', one+one, repeated):
             self.observe(2,bad)
 
 class Archive(unittest.TestCase):

@@ -1,0 +1,93 @@
+A0 4a09de2cdd492ca6c5162f2742d4a4aa599b7125 -> 0632b8215e6c0fb078fcf1d6758edc47468cd5ac verified
+A1 73c772f1ecd2ce11f83e189a019b65c2c656e4f9 -> 3f83848b13ef1cf8a9d055bfc9d49c2c2d1aeb3d verified
+gate 15556d2c473c5f14c04c66e71a2742301573b7be -> 901aced30d99b1f8d83561dc81ceb2fbdfe5e165 verified
+A0 paired headless
+A0 paired display
+A0 stock headless
+A0 stock display
+16 CHECK-3 range and VMA changes refused before verification
+CHECK-3 visitor, DMA and VMA identity: changes in valid on all 3 pages and duplicate emission refused
+CHECK-3 rejected changes in observe and final valid on all 3 pages, no publication
+CHECK-3 host: 27 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+A1 paired headless
+A1 paired display
+A1 stock headless
+A1 stock display
+16 CHECK-3 range and VMA changes refused before verification
+CHECK-3 visitor, DMA and VMA identity: changes in valid on all 3 pages and duplicate emission refused
+CHECK-3 rejected changes in observe and final valid on all 3 pages, no publication
+CHECK-3 host: 27 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+PASS
+old
+A0
+CPU-only verify-context count=9 WA=1 fine=8 target=3 capture=0 preemit=0 prior model accepted, stop before synthetic completion
+CPU-only verify-gem count=9 WA=1 fine=8 target=3 capture=0 preemit=0 prior model accepted, stop before synthetic completion
+CPU-only verify-timeline count=9 WA=1 fine=8 target=3 capture=0 preemit=0 prior model accepted, stop before synthetic completion
+CPU-only verify-queue count=9 WA=1 fine=8 target=3 capture=0 preemit=0 prior model accepted, stop before synthetic completion
+CPU-only verify-domain count=9 WA=1 fine=8 target=3 capture=0 preemit=0 prior model accepted, stop before synthetic completion
+CPU-only verify-batch count=9 WA=1 fine=8 target=3 capture=0 preemit=0 prior model accepted, stop before synthetic completion
+CPU-only verify-resource count=9 WA=1 fine=8 target=3 capture=0 preemit=0 prior model accepted, stop before synthetic completion
+CPU-only late-id-context count=9 WA=1 fine=8 target=3 capture=0 preemit=0 prior model accepted, stop before synthetic completion
+CPU-only late-id-gem count=9 WA=1 fine=8 target=3 capture=0 preemit=0 prior model accepted, stop before synthetic completion
+CPU-only late-id-timeline count=9 WA=1 fine=8 target=3 capture=0 preemit=0 prior model accepted, stop before synthetic completion
+CPU-only late-id-queue count=9 WA=1 fine=8 target=3 capture=0 preemit=0 prior model accepted, stop before synthetic completion
+CPU-only late-id-domain count=9 WA=1 fine=8 target=3 capture=0 preemit=0 prior model accepted, stop before synthetic completion
+CPU-only late-id-batch count=9 WA=1 fine=8 target=3 capture=0 preemit=0 prior model accepted, stop before synthetic completion
+CPU-only late-id-resource count=9 WA=1 fine=8 target=3 capture=0 preemit=0 prior model accepted, stop before synthetic completion
+CPU-only fixture count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM fixture reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only all-bits count=9 WA=1 fine=8 target=3 capture=0 bit-rejections=8576 preemit=0 RAM all-bits reads=192 drops=5 stale=0 detached=0 stop_errno=0
+A1
+CPU-only verify-context count=9 WA=1 fine=8 target=3 capture=0 preemit=0 prior model accepted, stop before synthetic completion
+CPU-only verify-gem count=9 WA=1 fine=8 target=3 capture=0 preemit=0 prior model accepted, stop before synthetic completion
+CPU-only verify-timeline count=9 WA=1 fine=8 target=3 capture=0 preemit=0 prior model accepted, stop before synthetic completion
+CPU-only verify-queue count=9 WA=1 fine=8 target=3 capture=0 preemit=0 prior model accepted, stop before synthetic completion
+CPU-only verify-domain count=9 WA=1 fine=8 target=3 capture=0 preemit=0 prior model accepted, stop before synthetic completion
+CPU-only verify-batch count=9 WA=1 fine=8 target=3 capture=0 preemit=0 prior model accepted, stop before synthetic completion
+CPU-only verify-resource count=9 WA=1 fine=8 target=3 capture=0 preemit=0 prior model accepted, stop before synthetic completion
+CPU-only late-id-context count=9 WA=1 fine=8 target=3 capture=0 preemit=0 prior model accepted, stop before synthetic completion
+CPU-only late-id-gem count=9 WA=1 fine=8 target=3 capture=0 preemit=0 prior model accepted, stop before synthetic completion
+CPU-only late-id-timeline count=9 WA=1 fine=8 target=3 capture=0 preemit=0 prior model accepted, stop before synthetic completion
+CPU-only late-id-queue count=9 WA=1 fine=8 target=3 capture=0 preemit=0 prior model accepted, stop before synthetic completion
+CPU-only late-id-domain count=9 WA=1 fine=8 target=3 capture=0 preemit=0 prior model accepted, stop before synthetic completion
+CPU-only late-id-batch count=9 WA=1 fine=8 target=3 capture=0 preemit=0 prior model accepted, stop before synthetic completion
+CPU-only late-id-resource count=9 WA=1 fine=8 target=3 capture=0 preemit=0 prior model accepted, stop before synthetic completion
+CPU-only fixture count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM fixture reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only all-bits count=9 WA=1 fine=8 target=3 capture=0 bit-rejections=8576 preemit=0 RAM all-bits reads=192 drops=5 stale=0 detached=0 stop_errno=0
+new
+A0
+CPU-only verify-context count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-context reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-gem count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-gem reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-timeline count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-timeline reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-queue count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-queue reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-domain count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-domain reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-batch count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-batch reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-resource count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-resource reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only late-id-context count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-id-context reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-id-gem count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-id-gem reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-id-timeline count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-id-timeline reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-id-queue count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-id-queue reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-id-domain count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-id-domain reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-id-batch count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-id-batch reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-id-resource count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-id-resource reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only fixture count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM fixture reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only all-bits count=9 WA=1 fine=8 target=3 capture=0 bit-rejections=8576 preemit=0 RAM all-bits reads=192 drops=5 stale=0 detached=0 stop_errno=0
+A1
+CPU-only verify-context count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-context reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-gem count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-gem reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-timeline count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-timeline reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-queue count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-queue reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-domain count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-domain reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-batch count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-batch reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-resource count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-resource reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only late-id-context count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-id-context reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-id-gem count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-id-gem reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-id-timeline count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-id-timeline reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-id-queue count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-id-queue reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-id-domain count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-id-domain reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-id-batch count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-id-batch reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-id-resource count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-id-resource reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only fixture count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM fixture reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only all-bits count=9 WA=1 fine=8 target=3 capture=0 bit-rejections=8576 preemit=0 RAM all-bits reads=192 drops=5 stale=0 detached=0 stop_errno=0
+Exact account.json. 32 changed metadata, addresses, windows or digests refused.
+Per build mode 7168 changed table slots, 54 visitor changes, 2 second binds, 6 page changes, 2 stale generations, 2 bad sizes, 2 detached views refused.
+Paired CPU fixtures only. HOLD. Real DMA mappings unobserved.

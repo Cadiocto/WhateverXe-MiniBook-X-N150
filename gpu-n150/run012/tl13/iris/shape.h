@@ -13,6 +13,29 @@ static struct i915_vma_resource resources[LIMIT_BO];
 static struct dma_resv reservations[LIMIT_BO];
 static struct sg_table tables[LIMIT_BO];
 static u32 commands[192], wa, fine, dest;
+static struct intel_context different_ce;
+static struct intel_timeline different_tl;
+static struct i915_vma_resource different_res;
+static void change_identity(struct i915_request *rq, const char *phase)
+{
+	if (strncmp(test, phase, strlen(phase))) return;
+	const char *kind = test + strlen(phase);
+	different_ce = *rq->context;
+	different_tl = *rq->timeline;
+	if (!strcmp(kind,"context")) rq->context = &different_ce;
+	if (!strcmp(kind,"gem")) rq->context->gem_context = NULL;
+	if (!strcmp(kind,"timeline")) rq->timeline = &different_tl;
+	if (!strcmp(kind,"queue")) rq->context->timeline = &different_tl;
+	if (!strcmp(kind,"domain")) rq->timeline->fence_context++;
+	if (!strcmp(kind,"batch")) {
+		different_res = *rq->batch_res;
+		rq->batch_res = &different_res;
+	}
+	if (!strcmp(kind,"resource")) {
+		different_res = *views[fine].resource;
+		views[fine].resource = &different_res;
+	}
+}
 
 static struct sample {
 	u32 index, offset, length;
@@ -75,6 +98,7 @@ static int model_verify(struct i915_request *rq, struct i915_vma *batch, u32 sta
 	/* The walker alone cannot authenticate its indirect code or store. */
 	if (scenario("raw"))
 		return -ENODATA;
+	change_identity(rq, "verify-");
 	proof->fence = 97;
 	proof->store = target->offset + 1535 * 4; /* injected for the mock branch only */
 	if (scenario("no-fine")) proof->fine.handle = 0;
@@ -127,6 +151,7 @@ static void load_shape(const char *path, struct i915_execbuffer *eb)
 		    .pages=o->mm.pages };
 		evs[j] = (struct eb_vma){ &views[j], &bos[j], bos[j].flags };
 	}
+	eb->requests[0]->batch_res = views[0].resource;
 	samples[0].length = sizeof(commands);
 	memcpy(samples[0].data, commands, sizeof(commands));
 	fp = fopen("windows", "rb");
@@ -171,7 +196,11 @@ static bool replay_shape(struct i915_execbuffer *eb, struct i915_request *rq)
 	    scenario("old") || scenario("no-fine") || scenario("alias") ||
 	    scenario("straddle") || scenario("outside") || scenario("wrong-word") ||
 	    scenario("readonly") || scenario("extra") || scenario("foreign-device") ||
-	    scenario("same-resv") || scenario("bad-code") || scenario("read-fail") ? -EIO : 0;
+	    scenario("same-resv") || scenario("bad-code") || scenario("read-fail") ||
+	    !strncmp(test, "verify-", 7) ? -EIO : 0;
+#ifdef PRIOR_IDENTITY
+	if (!strncmp(test, "verify-", 7)) expected = 0;
+#endif
 	printf("CPU-only %s count=%u WA=%u fine=%u target=%u capture=%d ",
 	    test, shape.buffer_count, wa, fine, dest, ret);
 	assert(ret == expected);
@@ -191,9 +220,21 @@ static bool replay_shape(struct i915_execbuffer *eb, struct i915_request *rq)
 		model[dest] = model[fine];
 		views[fine].obj = &model[dest];
 	}
+	change_identity(rq, "late-id-");
 	ret = i915n_check3_preemit(eb, rq, views, sizeof(commands));
-	assert(ret == (!strncmp(test, "late-", 5) ? -EIO : 0));
+#ifdef PRIOR_IDENTITY
+	if (!strncmp(test, "late-id-", 8)) assert(!ret);
+	else
+#endif
+		assert(ret == (!strncmp(test, "late-", 5) ? -EIO : 0));
 	assert(state->emitted == !ret && !!state->session.failed == !!ret);
 	printf("preemit=%d ", ret);
+#ifdef PRIOR_IDENTITY
+	if (!strncmp(test, "late-id-", 8) || !strncmp(test, "verify-", 7)) {
+		assert(!ret && rq->refs == 1 && state->timeline->refs == 1);
+		puts("prior model accepted, stop before synthetic completion");
+		exit(0);
+	}
+#endif
 	return !ret;
 }

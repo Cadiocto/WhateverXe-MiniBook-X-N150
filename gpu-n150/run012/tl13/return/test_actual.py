@@ -37,7 +37,7 @@ def mutate(data):
     check(data)
     for i,row in enumerate(data['report']['runs']):
         edits=dict(ok=False, running=False, single_overlay=False, firmware='SeaBIOS',
-                   id='wrong-stage', observations=sorted(row['observations']+['panic']),
+                   id='wrong-stage', inactive_frames=1, seconds=0, observations=sorted(row['observations']+['panic']),
                    shared_flash=False, excluded=False, boot_next_absent=False,
                    disk='trial' if row['disk']=='stock' else 'stock',
                    boot_route='a'*64, stock_before='b'*64, stock_after='c'*64,
@@ -51,7 +51,11 @@ def mutate(data):
         if row['mode']=='cold':
             edits.update(session_frames=1,confirmed_pre_ocr_pair=False,raster_pairs=0,
                          last_pair_ms=449,live_first_frames=0,watch_frames=-1,
-                         watch_pairs=999,banner_probes=0,banner_repeats=999)
+                         watch_pairs=999,banner_probes=0,banner_repeats=999,
+                         exact_release=row['banner_probes']+1,
+                         pre_ocr_pairs=300)
+        else:
+            edits.update(session_frames=1,live_first_frames=1,exact_release=1)
         for key,bad in edits.items():
             trial=deepcopy(data)
             trial['report']['runs'][i][key]=bad
