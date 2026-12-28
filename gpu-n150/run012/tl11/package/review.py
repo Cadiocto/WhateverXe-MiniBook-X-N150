@@ -236,7 +236,9 @@ def source(repo, commit, review, profile=None):
             'source LinuxKPI ABI')
     docs = {'BOOT/'+name:git(repo,'show',review+':'+TL+'/'+name) for name in BOOT}
     boot_check(docs)
-    return {'commit':commit,'tree':tree,'parent':parent,'review_commit':review,
+    service = any(isinstance(n,ast.Constant) and n.value=='vgatext_npe_service'
+                  for f in body for n in ast.walk(f))
+    return {**({'service_v1':True} if service else {}),'commit':commit,'tree':tree,'parent':parent,'review_commit':review,
             'source_trees':trees, 'view_v1':view_v1, 'data_v1':'i_ddi_npe_data_v1' in rows[0],
             'lkpi_exports':sorted(exports[0])},docs
 
@@ -691,6 +693,8 @@ def resolve(profile, tables, linkage, owners, src, resolution=None):
     }
     if owner_abi:
         plan['vgatext'].add('vgatext_npe_check3')
+        if src.get('service_v1'):
+            plan['vgatext'].add('vgatext_npe_service')
     require(type(view_v1) is bool and
             owners==({s:m for m,names in plan.items() for s in names} if paired else {}),
             'source nexus provider plan')

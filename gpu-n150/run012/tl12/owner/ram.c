@@ -229,3 +229,14 @@ static int owner_run(npe_panel_t *p, struct lkpi_npe_stage *stage)
     return e;
 }
 int ram_count(void) { return LAST_OWNER_CASE - 1; }
+
+/* These legacy cases enter check3 synchronously. A queue request here
+ * would be a change of test coverage. Test it separately in TL13. */
+int ddi_taskq_dispatch(ddi_taskq_t *q, void (*fn)(void *), void *arg, uint_t f)
+{
+    (void)q;
+    (void)fn;
+    (void)arg;
+    (void)f;
+    __builtin_trap();
+}

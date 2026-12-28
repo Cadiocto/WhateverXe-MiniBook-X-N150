@@ -92,7 +92,7 @@ def verify(clean,pair,tests,providers,tmp):
         tables={n:l.symbols(providers/n) for n in ('unix','genunix','gfx_private')}
         tables.update(vgatext=l.symbols(obj),npe=l.symbols(t/'npe.o'))
         hostgfx=l.symbols(tmp/'gfx.o')
-        for entry in ('vgatext_npe_transfer','vgatext_npe_check3'):
+        for entry in ('vgatext_npe_transfer','vgatext_npe_check3','vgatext_npe_service'):
             rows=tables['vgatext'].get(entry)
             l.require(l.old.strong_func(rows or set()) if paired else rows is None,
                       name+' '+entry+' definition')

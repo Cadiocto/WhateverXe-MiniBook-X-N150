@@ -46,6 +46,6 @@ sys.path.insert(0,str(Path('../../tl12').resolve()))
 import qualify
 for label in ('stock','private','policy'):
     data=(Path(sys.argv[1])/(label+'.o')).read_bytes()
-    result=qualify.service(data, label!='stock', watched=True)
+    result=qualify.service(data, label!='stock', watched=True, worker=True)
     print(label, result['object_sha256'], len(result['calls']), 'static Linux sites')
 PY

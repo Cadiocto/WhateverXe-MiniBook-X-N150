@@ -17,7 +17,7 @@ OWNERS={
                     'immu_retire_confirm','immu_isolate_batch','immu_qinv_exclude'},
     'genunix': DRM|{'i_ddi_npe_dma_free_checked','i_ddi_npe_retire_pin_locked','i_ddi_npe_detach_held'},
     'npe': {'npe_display_transfer','npe_display_isolate'},
-    'vgatext': {'vgatext_npe_transfer','vgatext_npe_check3'},
+    'vgatext': {'vgatext_npe_transfer','vgatext_npe_check3','vgatext_npe_service'},
     'iommulib': {'iommulib_npe_pin','iommulib_npe_unpin'},
 }
 NEXUS_IMPORTS={

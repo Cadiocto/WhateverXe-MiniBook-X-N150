@@ -33,13 +33,20 @@ def snapshot(data, expected):
     return info
 
 
-def service(data, paired, *, watched=False):
+def service(data, paired, *, watched=False, worker=False):
     info = calls.analyze(data, external=SERVICE, internal=(TRANSFER,))
     rows = info['calls']
     require({c['target'] for c in rows} == (SERVICE|{TRANSFER} if paired else set()),
             'console call set')
     receipt = 'lkpi_npe_receipt_v1'
     controls = {'vgt_expire', 'vgt_live'} if watched and paired else set()
+    if worker and paired:
+        controls.update(('vgt_collect', 'vgt_disconnect'))
+        task = calls.analyze(data, external=('ddi_taskq_dispatch',), internal=(OWNER,))['calls']
+        require(sorted((c['caller'].split('.')[0], c['target']) for c in task) ==
+                [('vgatext_npe_service', 'ddi_taskq_dispatch'), ('vgt_worker', OWNER)],
+                'private service to DDI and worker to CHECK-3')
+        info['taskq'] = task
     for c in rows:
         caller = c['caller'].split('.')[0]
         require(caller == OWNER or (caller in controls and c['target'] == receipt),
@@ -80,7 +87,7 @@ def check(archives, review, digest):
             require(rv.read(evidence, 'steps-a01.tsv').splitlines().count(
                 b'check3-client\t0') == 1, 'guest client step')
             row = {'client':client.verify(read),
-                   'console':service(rv.read(native,'shared/sdk/providers/vgatext'),paired,watched=watched)}
+                   'console':service(rv.read(native,'shared/sdk/providers/vgatext'),paired,watched=watched,worker=src.get('service_v1',False))}
             for label in rv.LABELS:
                 for kind in ('headless','display'):
                     prefix = f'{label}/i915n/{kind}64/'

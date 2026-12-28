@@ -83,6 +83,21 @@ static int vgatext_npe_transfer(dev_info_t *d, npe_panel_t *p, unsigned pipe,
     return 0;
 }
 #define n150_c3_grant console_grant
+typedef int ddi_taskq_t;
+#define DDI_NOSLEEP 1
+#define DDI_SUCCESS 0
+static void (*queued)(void *);
+static void *job_arg;
+static int reject_queue;
+static int __attribute__((unused))
+ddi_taskq_dispatch(ddi_taskq_t *q, void (*run)(void *), void *arg, uint_t flags)
+{
+    assert(q && run && arg && flags == DDI_NOSLEEP && !queued);
+    if (reject_queue) return -1;
+    queued = run;
+    job_arg = arg;
+    return DDI_SUCCESS;
+}
 #include "owner.inc"
 #undef n150_c3_grant
 int
@@ -122,9 +137,30 @@ int lkpi_npe_submit(struct lkpi_npe_stage *s, dev_info_t *d, vgt_visit_t visit, 
     assert(!atomic_cas_uint(&s->submit_gate, 0, 1));
     return visit(arg,(void *)s,0x5000,12288);
 }
+#ifndef PRIOR
+static int publish;
+static struct n150_check3_frame accepted;
+#endif
 int lkpi_npe_shutdown(struct lkpi_npe_stage *s, dev_info_t *d, uint32_t *p, size_t n)
 {
     assert(!stopped++ && d == &dev && s == &stage && p == data && n == 3072);
+#ifndef PRIOR
+    if (publish) {
+        npe_retire_t *r=&d->devi_npe_audit.na_retire;
+        r->nr_stage=5;
+        r->nr_buffer_gen=r->nr_idle_gen=r->nr_qi_gen=r->nr_drain_gen=7;
+        r->nr_idle_serial=publish==2 ? 0 : 1;
+        r->nr_drain_serial=2;
+        struct n150_check3_frame m=accepted;
+        m.stop.flags=N150_C3_STOP_OK;
+        m.stop.idle_generation=m.stop.drain_generation=7;
+        assert(!n150_snapshot(&s->terminal,7,&m,0,-EBUSY,0));
+        s->state=LKPI_SPENT;
+        s->reported=lp.lp_removed=lp.lp_pdev=1;
+        lp.lp_idle_done=lp.lp_drain_done=7;
+        return 0;
+    }
+#endif
     s->state=LKPI_HELD;
     lp.lp_removed=1;
     return EIO;
@@ -178,6 +214,7 @@ static void stall(int expired)
 #endif
 }
 #ifndef PRIOR
+#include "worker.inc"
 /* Compete with the exact submit_gate transition used in lkpi_npe_gem_visit.
  * If CAS wins, the owner loses liveness before returning to the visitor.
  * If revocation wins, no visitor can start. Neither event authorizes free. */
@@ -225,6 +262,7 @@ int main(void)
 #ifndef PRIOR
     compete(4);
     compete(5);
+    check_worker();
 #endif
     return 0;
 }

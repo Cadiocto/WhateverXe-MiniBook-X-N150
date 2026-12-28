@@ -46,28 +46,90 @@ def gate(dump):
         if m and not m[2].startswith('R_X86_64_'):
             rows.append((int(m[1], 16), m[2], m[3]))
     offsets = {addr: i for i, (addr, _, _) in enumerate(rows)}
-    require(len(offsets) == len(rows), 'duplicate address')
+    require(list(offsets) == sorted(offsets) and len(offsets) == len(rows), 'instruction order')
     found = [i for i in range(len(rows)-2)
              if rows[i][1] == 'lea' and re.fullmatch(r'-0x6\(%r\w+\),%eax', rows[i][2])
              and rows[i+1][1:] == ('cmp', '$0x3,%al') and rows[i+2][1] == 'ja']
     require(len(found) == 1, 'expected one unsigned Gen6..9 check')
     i = found[0]
+    require(re.fullmatch(r'[0-9a-f]+ <' + PROBE + r'\+0x[0-9a-f]+>', rows[i+2][2]),
+            'JA must have an in-function target')
     target = int(rows[i+2][2].split()[0], 16)
     require(target in offsets, 'JA must land on a decoded instruction in probe')
     j = offsets[target]
     prepare = [k for k, (_, op, arg) in enumerate(rows)
                if op in ('call', 'callq') and arg.endswith('<'+PREPARE+'>')]
     require(len(prepare) == 1 and i+2 < prepare[0] < j, 'private prepare order')
-    reject = None
-    for addr, op, args in rows[j:j+48]:
-        require(not op.startswith(('j', 'ret')) and '<'+PREPARE+'>' not in args,
-                'reject path branches or enters private_prepare before errno')
-        if op == 'mov' and re.fullmatch(r'\$0xffffffed,%\w+', args):
-            reject = addr
-            break
-    require(reject is not None, 'reject block does not select -ENODEV')
+    # Match the actual amd64 diagnostic and cleanup, including the two
+    # paths around the nullable device load. A branch to anything else
+    # needs manual review. Offsets in .rodata can change under ld -r.
+    refs = {}
+    for where, kind, value in re.findall(
+            r'^\s*([0-9a-f]+):\s+(R_X86_64_\w+)\s+(\S+)', dump, re.M):
+        refs.setdefault(int(where, 16), []).append((kind, value))
+
+    def fixed(start, limit):
+        require(not any(start <= off < limit for off in refs), 'unexpected relocation')
+
+    fixed(rows[i][0], rows[i+3][0])
+    fixed(rows[prepare[0]][0], rows[prepare[0]+1][0])
+
+    def take(op, arg, reloc=False):
+        nonlocal j
+        require(j < len(rows) and rows[j][1] == op and re.fullmatch(arg, rows[j][2]),
+                'unexpected instruction on refusal path, expected ' + op + ' ' + arg)
+        addr = rows[j][0]
+        j += 1
+        if not reloc:
+            fixed(addr, rows[j][0] if j < len(rows) else addr + 6)
+        return addr
+
+    def branch(op):
+        addr = take(op, r'[0-9a-f]+ <' + PROBE + r'\+0x[0-9a-f]+>')
+        dest = int(rows[j-1][2].split()[0], 16)
+        require(dest in offsets, op + ' target')
+        return addr, offsets[dest]
+
+    def external(name):
+        addr = take('call', r'[0-9a-f]+ <' + PROBE + r'\+0x[0-9a-f]+>', reloc=True)
+        require(refs.get(addr + 1) in ([('R_X86_64_PC32', name+'-0x4')],
+                                     [('R_X86_64_PLT32', name+'-0x4')]),
+                'missing or wrong direct call to ' + name)
+        return addr
+
+    take('movzbl', '%r8b,%ebx')
+    take('mov', '%r12,%rdi')
+    take('test', '%r12,%r12')
+    je, join = branch('je')
+    load = take('mov', r'0x8\(%r12\),%rdi')
+    require(join == j, 'both arms must join at lkpi_dev_dip')
+    dip = external('lkpi_dev_dip')
+    take('mov', '%ebx,%r8d')
+    take('mov', r'\$0x0,%rcx', reloc=True)
+    take('mov', r'\$0xffffffff,%edx')
+    take('mov', '%rax,%rdi')
+    take('mov', r'\$0x0,%rsi', reloc=True)
+    take('xor', '%eax,%eax')
+    reject = take('mov', r'\$0xffffffed,%ebx')
+    # RBX is callee-saved. Require the precise cleanup calls and that
+    # EBX reaches the result register before the saved RBX is restored.
+    take('call', r'[0-9a-f]+ <__drm_illumos_printk>')
+    take('mov', r'0x[0-9a-f]+\(%r12\),%rdi')
+    external('intel_display_device_remove')
+    take('mov', '%r13,%rdi')
+    take('movq', r'\$0x0,0x[0-9a-f]+\(%r12\)')
+    external('pci_disable_device')
+    jump, destination = branch('jmp')
+    j = destination
+    epilogue = take('add', r'\$0x[0-9a-f]+,%rsp')
+    result = take('mov', '%ebx,%eax')
+    for register in ('%rbx', '%r12', '%r13', '%r14', '%r15'):
+        take('pop', register)
+    take('leave', '')
+    end = take('ret', '')
     return dict(guard=rows[i][0], ja=rows[i+2][0], reject=target,
-                prepare=rows[prepare[0]][0], enodev=reject)
+                prepare=rows[prepare[0]][0], je=je, load=load, join=dip,
+                enodev=reject, jump=jump, epilogue=epilogue, result=result, ret=end)
 
 
 def compare(before, after):
@@ -85,20 +147,39 @@ def receipt(dump):
 LINKS = ('lkpi_npe_gem_current', 'lkpi_npe_cutoff', 'lkpi_npe_quiesce', 'lkpi_npe_snapshot_v1')
 
 
-def linked(obj, module):
-    """The input driver's GEM and STOP direct calls must survive ld -r."""
+def linked(obj, module, execbuffer):
+    """Match both translation units to their own public .text anchors."""
     def rows(data):
         found = calls.analyze(data, external=LINKS, internal=())['calls']
-        require({c['target'] for c in found} == set(LINKS), 'missing GEM or STOP call')
         return sorted(found, key=lambda c: int(c['offset'], 16))
 
-    def relative(items):
-        first = int(items[0]['offset'], 16)
-        return [(int(c['offset'], 16) - first, c['caller'], c['target']) for c in items]
+    def anchor(symbols, name):
+        hits = [line.split() for line in symbols.splitlines()
+                if line.split()[-2:] == ['T', name]]
+        require(len(hits) == 1 and len(hits[0]) == 4, 'missing or ambiguous ' + name)
+        return tuple(int(k, 16) for k in hits[0][:2])
 
-    a, b = rows(obj), rows(module)
-    require(relative(a) == relative(b), 'GEM or STOP call moved relative to its peers')
-    return dict(input=a, linked=b)
+    a, b, e = rows(obj), rows(module), rows(execbuffer)
+    require({c['target'] for c in a} == set(LINKS), 'missing GEM or STOP call')
+    require([(c['caller'].split('.')[0], c['target']) for c in e] ==
+            [('i915n_check3_backing', 'lkpi_npe_gem_current')], 'execbuffer GEM call')
+    shifted, bases = [], {}
+    with tempfile.TemporaryDirectory() as work:
+        path = Path(work)/'sample.elf'
+        path.write_bytes(module)
+        final = tool('nm', '-S', path)
+        for data, sites, name in ((obj, a, 'i915_driver_probe'),
+                                  (execbuffer, e, 'i915_gem_execbuffer2_ioctl')):
+            path.write_bytes(data)
+            start, size = anchor(tool('nm', '-S', path), name)
+            end, linked_size = anchor(final, name)
+            require(size == linked_size and size and end >= start, 'changed anchor ' + name)
+            bases[name] = end - start
+            shifted.extend(dict(c, offset=hex(int(c['offset'], 16) + bases[name]))
+                           for c in sites)
+    require(sorted(shifted, key=lambda c: int(c['offset'],16)) == b,
+            'GEM or STOP sites differ between objects and module')
+    return dict(input=a, execbuffer=e, offsets=bases, linked=b)
 
 
 def inspect(path, profile, files, native):
@@ -123,10 +204,12 @@ def inspect(path, profile, files, native):
             key = label + '/i915n/headless64/'
             require(rv.read(native, key+'i915n') == data, 'wrong linked i915n')
             obj = rv.read(native, key+'obj/i915_driver.o')
+            execbuffer = rv.read(native, key+'obj/gem/i915_gem_execbuffer.o')
             path.write_bytes(obj)
             source = gate(body(path, PROBE))
             compare(source, final)
-            probes[label] = dict(input=source, linked=final, calls=linked(obj, data),
+            probes[label] = dict(input=source, linked=final, calls=linked(obj, data, execbuffer),
+                                 execbuffer_sha256=rv.sha(execbuffer),
                                  object_sha256=rv.sha(obj),
                                  module_sha256=rv.sha(data))
         if name.endswith('/linuxkpi.elf'):

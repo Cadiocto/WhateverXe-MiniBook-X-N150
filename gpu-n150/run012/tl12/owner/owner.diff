@@ -1,6 +1,6 @@
 --- a/usr/src/uts/intel/io/vgatext/vgatext.c
 +++ b/usr/src/uts/intel/io/vgatext/vgatext.c
-@@ -807 +807,346 @@
+@@ -807 +807,494 @@
  }
 +
 +#ifdef NPE_VGATEXT_OWNER
@@ -104,12 +104,17 @@
 +		vgt_flag_write(&vgt_owner.watching, 3);
 +}
 +
++enum { VGS_NEW, VGS_BINDING, VGS_QUEUED, VGS_ACTIVE, VGS_READY,
++	VGS_READ, VGS_CLOSED };
++static volatile uint_t vgt_phase;
++
 +static boolean_t
 +vgt_late(void)
 +{
 +	hrtime_t now = gethrtime();
 +
-+	if (now < 0 || now >= vgt_owner.deadline)
++	if (now < 0 || now >= vgt_owner.deadline ||
++	    vgt_flag_read(&vgt_phase) == VGS_CLOSED)
 +		vgt_expire(NULL);
 +	return (vgt_flag_read(&vgt_owner.expired) != 0);
 +}
@@ -345,5 +350,148 @@
 +	out->receipt = receipt;
 +	return (out->expired ? ETIMEDOUT : error ? error :
 +	    status ? status : receipt);
++}
++
++/*
++ * One boot registration. The platform holds a dedicated DDI queue, module,
++ * panel, opening, process and request storage until reboot. Serialize START
++ * with publication of the endpoint. No user pointer or public ioctl.
++ */
++struct vgt_request {
++	ddi_taskq_t *queue;
++	dev_info_t *dip;
++	npe_panel_t *panel;
++	uint_t pipe;
++	struct i915n_check3_owner ops;
++	vgt_visit_t visit;
++	void *arg;
++	uint32_t *words;
++	size_t count;
++	hrtime_t deadline;
++};
++
++struct vgt_reply {
++	int result, operation, cleanup, receipt;
++	uint64_t generation;
++	uint64_t payload[30];	/* 240 bytes, no kernel handles */
++};
++
++static struct {
++	const void *opening, *process;
++	uint64_t serial;
++	struct vgt_request request;
++	struct vgt_check3_result report;
++	int result;
++} vgt_boot;
++
++static void __attribute__((noinline))
++vgt_worker(void *arg)
++{
++	struct vgt_request *q = &vgt_boot.request;
++
++	if (arg != q || atomic_cas_uint(&vgt_phase, VGS_QUEUED,
++	    VGS_ACTIVE) != VGS_QUEUED)
++		return;
++	membar_enter();
++	vgt_boot.result = vgatext_npe_check3(q->dip, q->panel, q->pipe,
++	    &q->ops, q->visit, q->arg, q->words, q->count, vgt_boot.serial,
++	    q->deadline, &vgt_boot.report);
++	membar_exit();
++	(void) atomic_cas_uint(&vgt_phase, VGS_ACTIVE, VGS_READY);
++}
++
++static int __attribute__((noinline))
++vgt_collect(struct vgt_reply *reply)
++{
++	struct vgt_check3_result *r = &vgt_boot.report;
++	int error;
++
++	reply->result = vgt_boot.result;
++	reply->generation = r->generation;
++	reply->operation = r->operation;
++	reply->cleanup = r->cleanup;
++	reply->receipt = r->receipt;
++	if (r->receipt || !r->stage || !r->console || !r->generation)
++		return (EIO);
++	error = lkpi_npe_receipt_v1(r->stage, r->console, 3,
++	    vgt_boot.serial, reply->payload, sizeof (reply->payload));
++	reply->receipt = error;
++	return (error);
++}
++
++static int __attribute__((noinline))
++vgt_disconnect(void)
++{
++	int error;
++
++	if (!vgt_flag_read(&vgt_owner.watching))
++		return (0);
++	error = lkpi_npe_receipt_v1(vgt_owner.stage, vgt_owner.console, 4,
++	    vgt_owner.serial, NULL, 0);
++	return (error ? EIO : 0);
++}
++
++enum { VGT_START = 1, VGT_READ, VGT_CLOSE };
++
++int
++vgatext_npe_service(uint_t command, const void *opening, const void *process,
++    uint64_t serial, const struct vgt_request *q, struct vgt_reply *reply)
++{
++	uint_t phase;
++
++	/* READ supplies the accepted frame with empty STOP and status.
++	 * LinuxKPI consumes it only after the full identity comparison.
++	 * On a nonzero return the caller discards the entire response. */
++	if (!opening || !process || !serial || servicing_interrupt())
++		return (EPERM);
++	if (command == VGT_START) {
++		hrtime_t now = gethrtime();
++
++		if (!q || reply || !q->queue || !q->dip || !q->panel ||
++		    !q->ops.begin || !q->ops.valid || !q->ops.arm ||
++		    !q->ops.verify || !q->ops.observe || !q->visit ||
++		    !q->words || q->count != 3072 || now < 0 ||
++		    q->deadline <= now)
++			return (EINVAL);
++		if (atomic_cas_uint(&vgt_phase, VGS_NEW, VGS_BINDING) != VGS_NEW)
++			return (EBUSY);
++		vgt_boot.request = *q;
++		vgt_boot.opening = opening;
++		vgt_boot.process = process;
++		vgt_boot.serial = serial;
++		vgt_flag_write(&vgt_phase, VGS_QUEUED);
++		if (ddi_taskq_dispatch(q->queue, vgt_worker,
++		    &vgt_boot.request, DDI_NOSLEEP) != DDI_SUCCESS) {
++			vgt_flag_write(&vgt_phase, VGS_CLOSED);
++			return (EIO);
++		}
++		return (0);
++	}
++	if (q || (command != VGT_CLOSE && command != VGT_READ) ||
++	    (command == VGT_READ) != (reply != NULL))
++		return (EINVAL);
++	for (;;) {
++		phase = vgt_flag_read(&vgt_phase);
++		if (phase < VGS_QUEUED || phase > VGS_READY ||
++		    vgt_boot.opening != opening || vgt_boot.serial != serial ||
++		    vgt_boot.process != process)
++			return (EPERM);
++		if (command == VGT_READ) {
++			int error;
++
++			if (phase != VGS_READY)
++				return (EAGAIN);
++			error = vgt_collect(reply);
++			if (error)
++				return (error);
++			if (atomic_cas_uint(&vgt_phase, phase, VGS_READ) != phase) {
++				*reply = (struct vgt_reply){ 0 };
++				return (EPERM);
++			}
++			return (0);
++		}
++		if (atomic_cas_uint(&vgt_phase, phase, VGS_CLOSED) == phase)
++			return (vgt_disconnect());
++	}
 +}
 +#endif

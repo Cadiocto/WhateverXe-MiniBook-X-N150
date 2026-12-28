@@ -1,0 +1,334 @@
+{
+  "artifacts": {
+    "paired/evidence": {
+      "digest": "sha256:5f7ef67d8b91bc82f4c9d7260959a0a033466f816a5133c02149b3bb795c3741",
+      "id": 18076437872,
+      "name": "TL11-paired-evidence-52351992402-1",
+      "size_in_bytes": 8960335
+    },
+    "paired/native": {
+      "digest": "sha256:06cde13595ef8497c61f8a6a791194546f77f3371cc2a69a1f3d23178093f2cd",
+      "id": 18076398641,
+      "name": "TL11-paired-native-52351992402-1",
+      "size_in_bytes": 42179576
+    }
+  },
+  "attempt": 1,
+  "commit": "0f85fdef00a72b8f4a5f955cf08113f7d559b657",
+  "hardware": "NOT_TESTED",
+  "paired_only": true,
+  "profiles": {
+    "paired": {
+      "console_symbols": [
+        [
+          "providers/vgatext.elf",
+          "definition"
+        ]
+      ],
+      "elf": 20,
+      "headless_probe": {
+        "A0": {
+          "calls": {
+            "execbuffer": [
+              {
+                "caller": "i915n_check3_backing",
+                "offset": "0x375b",
+                "target": "lkpi_npe_gem_current"
+              }
+            ],
+            "input": [
+              {
+                "caller": "i915n_snapshot_stop",
+                "offset": "0x16be",
+                "target": "lkpi_npe_snapshot_v1"
+              },
+              {
+                "caller": "i915n_check3_backing",
+                "offset": "0x43cb",
+                "target": "lkpi_npe_gem_current"
+              },
+              {
+                "caller": "check3_stop",
+                "offset": "0x54f5",
+                "target": "lkpi_npe_cutoff"
+              },
+              {
+                "caller": "check3_stop",
+                "offset": "0x555c",
+                "target": "lkpi_npe_cutoff"
+              },
+              {
+                "caller": "check3_stop",
+                "offset": "0x55c1",
+                "target": "lkpi_npe_quiesce"
+              },
+              {
+                "caller": "i915n_check3_cancel",
+                "offset": "0x7e10",
+                "target": "lkpi_npe_cutoff"
+              }
+            ],
+            "linked": [
+              {
+                "caller": "i915n_check3_backing",
+                "offset": "0xafdb",
+                "target": "lkpi_npe_gem_current"
+              },
+              {
+                "caller": "i915n_snapshot_stop",
+                "offset": "0x7c8be",
+                "target": "lkpi_npe_snapshot_v1"
+              },
+              {
+                "caller": "i915n_check3_backing",
+                "offset": "0x7f5cb",
+                "target": "lkpi_npe_gem_current"
+              },
+              {
+                "caller": "check3_stop",
+                "offset": "0x806f5",
+                "target": "lkpi_npe_cutoff"
+              },
+              {
+                "caller": "check3_stop",
+                "offset": "0x8075c",
+                "target": "lkpi_npe_cutoff"
+              },
+              {
+                "caller": "check3_stop",
+                "offset": "0x807c1",
+                "target": "lkpi_npe_quiesce"
+              },
+              {
+                "caller": "i915n_check3_cancel",
+                "offset": "0x83010",
+                "target": "lkpi_npe_cutoff"
+              }
+            ],
+            "offsets": {
+              "i915_driver_probe": 504320,
+              "i915_gem_execbuffer2_ioctl": 30848
+            }
+          },
+          "execbuffer_sha256": "7f7e75daa11c4f1a0c5cfcf6a0ec3ff4fdb017c43ceed5921e3fff21a84b8408",
+          "input": {
+            "enodev": 31097,
+            "epilogue": 30713,
+            "guard": 30586,
+            "ja": 30592,
+            "je": 31058,
+            "join": 31065,
+            "jump": 31140,
+            "load": 31060,
+            "prepare": 30644,
+            "reject": 31048,
+            "result": 30717,
+            "ret": 30729
+          },
+          "linked": {
+            "enodev": 535417,
+            "epilogue": 535033,
+            "guard": 534906,
+            "ja": 534912,
+            "je": 535378,
+            "join": 535385,
+            "jump": 535460,
+            "load": 535380,
+            "prepare": 534964,
+            "reject": 535368,
+            "result": 535037,
+            "ret": 535049
+          },
+          "module_sha256": "cd4a381286ada523df9200bf67c97b7640d9d516472f8ee4d1047a754e6b654a",
+          "object_sha256": "48083f3d9382e4c55a56cf1f9ff2240275dd710f81e81c06d2070882e4608186"
+        },
+        "A1": {
+          "calls": {
+            "execbuffer": [
+              {
+                "caller": "i915n_check3_backing",
+                "offset": "0x375b",
+                "target": "lkpi_npe_gem_current"
+              }
+            ],
+            "input": [
+              {
+                "caller": "i915n_snapshot_stop",
+                "offset": "0x16be",
+                "target": "lkpi_npe_snapshot_v1"
+              },
+              {
+                "caller": "i915n_check3_backing",
+                "offset": "0x43cb",
+                "target": "lkpi_npe_gem_current"
+              },
+              {
+                "caller": "check3_stop",
+                "offset": "0x54f5",
+                "target": "lkpi_npe_cutoff"
+              },
+              {
+                "caller": "check3_stop",
+                "offset": "0x555c",
+                "target": "lkpi_npe_cutoff"
+              },
+              {
+                "caller": "check3_stop",
+                "offset": "0x55c1",
+                "target": "lkpi_npe_quiesce"
+              },
+              {
+                "caller": "i915n_check3_cancel",
+                "offset": "0x7e10",
+                "target": "lkpi_npe_cutoff"
+              }
+            ],
+            "linked": [
+              {
+                "caller": "i915n_check3_backing",
+                "offset": "0xafdb",
+                "target": "lkpi_npe_gem_current"
+              },
+              {
+                "caller": "i915n_snapshot_stop",
+                "offset": "0x7c8be",
+                "target": "lkpi_npe_snapshot_v1"
+              },
+              {
+                "caller": "i915n_check3_backing",
+                "offset": "0x7f5cb",
+                "target": "lkpi_npe_gem_current"
+              },
+              {
+                "caller": "check3_stop",
+                "offset": "0x806f5",
+                "target": "lkpi_npe_cutoff"
+              },
+              {
+                "caller": "check3_stop",
+                "offset": "0x8075c",
+                "target": "lkpi_npe_cutoff"
+              },
+              {
+                "caller": "check3_stop",
+                "offset": "0x807c1",
+                "target": "lkpi_npe_quiesce"
+              },
+              {
+                "caller": "i915n_check3_cancel",
+                "offset": "0x83010",
+                "target": "lkpi_npe_cutoff"
+              }
+            ],
+            "offsets": {
+              "i915_driver_probe": 504320,
+              "i915_gem_execbuffer2_ioctl": 30848
+            }
+          },
+          "execbuffer_sha256": "9722eca2a09d399d6eb04d89e8b147f0ffd87d1e431c32222f4cc6ada76a642f",
+          "input": {
+            "enodev": 31097,
+            "epilogue": 30713,
+            "guard": 30586,
+            "ja": 30592,
+            "je": 31058,
+            "join": 31065,
+            "jump": 31140,
+            "load": 31060,
+            "prepare": 30644,
+            "reject": 31048,
+            "result": 30717,
+            "ret": 30729
+          },
+          "linked": {
+            "enodev": 535417,
+            "epilogue": 535033,
+            "guard": 534906,
+            "ja": 534912,
+            "je": 535378,
+            "join": 535385,
+            "jump": 535460,
+            "load": 535380,
+            "prepare": 534964,
+            "reject": 535368,
+            "result": 535037,
+            "ret": 535049
+          },
+          "module_sha256": "6c81dbaadbcc17e724a20c8eaf6ef91ef60c4fe6090598aec93b84f4350d64f3",
+          "object_sha256": "ff14770e621172e8b58d7fb2bef5f1a26d11ccfb02295df074ce0830e4cf19ea"
+        }
+      },
+      "named_imports": 0,
+      "receipt_relocations": {
+        "A0": {
+          "bcmp": 2,
+          "memcmp": 0
+        },
+        "A1": {
+          "bcmp": 2,
+          "memcmp": 0
+        }
+      },
+      "service": {
+        "calls": [
+          {
+            "caller": "vgatext_npe_check3",
+            "offset": "0x22f0",
+            "target": "vgatext_npe_transfer"
+          },
+          {
+            "caller": "vgatext_npe_check3",
+            "offset": "0x27e6",
+            "target": "lkpi_npe_data_discard"
+          },
+          {
+            "caller": "vgatext_npe_check3",
+            "offset": "0x27cc",
+            "target": "lkpi_npe_submit"
+          },
+          {
+            "caller": "vgatext_npe_check3",
+            "offset": "0x251f",
+            "target": "lkpi_npe_shutdown"
+          },
+          {
+            "caller": "vgatext_npe_check3",
+            "offset": "0x24ad",
+            "target": "lkpi_npe_probe_check3"
+          },
+          {
+            "caller": "vgatext_npe_check3",
+            "offset": "0x2456",
+            "target": "lkpi_npe_data_alloc"
+          },
+          {
+            "caller": "vgt_expire",
+            "offset": "0x1b51",
+            "target": "lkpi_npe_receipt_v1"
+          },
+          {
+            "caller": "vgt_live",
+            "offset": "0x1cab",
+            "target": "lkpi_npe_receipt_v1"
+          },
+          {
+            "caller": "vgatext_npe_check3",
+            "offset": "0x25b3",
+            "target": "lkpi_npe_receipt_v1"
+          },
+          {
+            "caller": "vgatext_npe_check3",
+            "offset": "0x26f6",
+            "target": "lkpi_npe_receipt_v1"
+          }
+        ],
+        "object_sha256": "1a7f7daaf1b682d18382f9ce42aebe59852366939d24b99167420c051fd95c56",
+        "reserve_definitions": 0
+      }
+    }
+  },
+  "review_sha256": null,
+  "run": 52351992402,
+  "scope": "Static amd64 probe pattern in paired headless. Gen12 reaches the rejection branch. Named imports in selected ELF only. Indirect calls and external modules unknown.",
+  "state": "HOLD"
+}
