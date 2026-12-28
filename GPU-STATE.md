@@ -1,3 +1,7 @@
+## GPU-RUN012 · TL12 · 2026-12-28T16:09:03+05:00 · Кандидат d36e65e0 после Smatch · полная проверка Linux и MASTER SNAPSHOT
+
+На [d36e65e0](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/d36e65e089fbd29e442a769507e72f34d7c6ff1d) повторён [полный изолированный прогон](gpu-n150/run012/tl12/evidence/linux-d36e65e0.txt) с чистого checkout. Результаты всех выбранных групп совпали с №9. В собранном на Linux vgatext восемь проверяемых вызовов для Paired, ноль для Stock. Обновлена [сводка по 16 пунктам](gpu-n150/run012/tl12/MASTER-SNAPSHOT-RU.md). В момент записи [Stock №9](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52277154308/job/161668105487) выполняется, повторное задание не запущено. Дальше закончить разбор Stock, проверить статус всей №9, запустить отдельную нативную квалификацию исправленных входов. Физические действия и RUN013 HOLD.
+
 ## GPU-RUN012 · TL12 · 2026-12-28T16:04:20+05:00 · Paired №9 · клиент прошёл, исправлены пять отказов Smatch в vgatext
 
 На [34a8ec70](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/34a8ec70f7b1d72d6e7a88fd867ace3d4aaeef7f) [Paired №9](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52277154308/job/161668104886) дошёл до shared-target-sdk. [Архивы](gpu-n150/run012/tl12/evidence/paired-9.txt) 18044096585 и 18044197318 проверены. Клиент прошёл, 16+14, DSO d63d48b0…, без встроенного пути. Первая ошибка — Smatch illumos_kernel не распознал __atomic_load_n и __atomic_store_n в vgatext. Модули в этом профиле не собраны.

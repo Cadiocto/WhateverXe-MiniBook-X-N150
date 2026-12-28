@@ -1,0 +1,33 @@
+Selected Linux-only results from 05-LINUX.sh full. PATH includes pinned rustc 1.97.0-nightly (e8e4541ff).
+d36e65e089fbd29e442a769507e72f34d7c6ff1d
+b64d628cbb8ee89d22ead1762682a48b334718ab
+ac0cc4200b4abfedcf72807a11e0df093c044f1b7009e84e1f3b13ffc3c9e791  full.log (local, paths and timings vary)
+      2 Auxiliary GuC: late G2H before reset, after reset and on retry rejected, stale RUNNING rejected. RAM only.
+      2 CPU RAM only: NPE -> LKPI -> 3 private tables + 12 KiB -> SEAL -> IDLE -> QI -> DRAIN -> CONSUMED -> 3072 words -> 6 returns exactly once
+      2 Four late table/alias changes refused, no premature stamps.
+      2 GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, 3 lease losses, 3 wrong kmap pages, fence and read errors passed
+      2 Guarded irq_work. STOP before, during detach and in notification, pending HWSP, late replay passed.
+      2 Headless GT: 3 streamers, two observations, retry without new STOP, 67 refusals, wake references balanced. RAM only.
+      2 IDLE, QI timeout, DRAIN failure/stale, owner loss: no early release
+      2 PASS 36 capability probes, PAT gate, identical composition
+      2 PASS Iris: multi-batch export/merge, fd 0, deferred/signalled, FD imports, OOM, handle cleanup
+      2 PASS Iris: private and external busy errors preserve dependencies, OOM, overflow, implicit sync cleanup
+      4 PASS RX, worker, IRQ and generation cases
+      2 PASS Rust DRM: real UAPI/SizePlan/CoreArg/UserArg + both ioctls, 16/24/32-byte ABI, u64 point, stale file, faults
+      1 PASS TL09 Linux host only
+      2 PASS c893 devmap_unload normal/large to HAT fixture, AS writer and exact piece, 16 refusals including contention, softlock and unload error
+      2 PASS iHD PRIME publish, alias, failed softpin, GET_TILING, size, busy, balanced wrappers
+      2 PASS iHD QUERY both replies, capacity, VCS instances, capabilities and error propagation
+      2 PASS iHD: both exec paths, IN, SUBMIT, OUT combinations, failure preserves borrowed fd, null/invalid input
+      8 PASS reject alias, swapped dimensions, swizzle, second initialization
+      2 PASS retry, cache, partial initialization, invalid replies, absent VCS/VECS
+      2 PASS wrong order and source drift rejected
+      2 PTE rollback: 31 refusals, preserved foreign PTEs, full TLB mask, retry without writes, timer/forcewake and uncore release. RAM only.
+      2 Private remove: MSI, INTx, block MSI, 72 refusals, retry before STOP, no repeated DDI release, GT/GGTT/scratch/MMIO order, detach only after success. RAM only.
+      2 Status pages: masks before PTE rollback, no MMIO in terminal cleanup, foreign mask retained. RAM only.
+      1 TL11 Linux-only tests complete. HOLD.
+      2 UNITY: 59 PCI history, allocation, owner, panel, alias and topology refusals before publication
+      2 VMA final release: GGTT and PPGTT, 25 refusals, retained on fence or epoch failure. RAM only.
+      2 lost child owner + mixed EBUSY/EIO + c893 head trim: 0 attempts 0 completions, refs 3 -> 1 -> 0 PASS
+      2 lost child owner + mixed EBUSY/EIO + c893 head trim: 7 attempts 5 completions, refs 3 -> 1 -> 0 PASS
+      4 parent, fork, split, veto, final unmap and linkage PASS
