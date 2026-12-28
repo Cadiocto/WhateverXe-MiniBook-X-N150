@@ -36,3 +36,15 @@ for a in A0 A1; do bash "$w/iris/check.sh" "$FULL/view/work/$a"; done
 ```bash
 python3 -IB gpu-n150/run012/tl12/owner/admission.py "$FULL/view/work"
 ```
+
+## Сбой SDK Paired №9
+
+Встроенные операции GCC в vgatext прошли обычную компиляцию. Затем проверка Smatch для illumos_kernel сообщила [пять ошибок](../evidence/paired-9.txt) распознавания типа вызова. Вторичная ошибка сборщика неполных артефактов возникла после отказа Gate. Флаги проверки оставлены в силе. В vgatext используются штатные atomic_cas_uint для наблюдения флага без изменения, membar_enter сразу после него, membar_exit до публикации и atomic_swap_uint для записи. Первичный захват владельца не менялся.
+
+Для воспроизведения на Linux [smatch.sh](smatch.sh) собирает инструмент из c893fd03ad. Нужны компилятор, GNU make, Tcl, заголовки OpenSSL, библиотека SQLite и копия [sqlite/sqlite](https://github.com/sqlite/sqlite) с коммитом f3d536d37825302e31ed0eddd811c689f38f85a3 для генерации sqlite3.h. Совместимость libmd для сборки инструмента обеспечивает локальная обёртка libcrypto. Правила анализа и исходники ядра не подменяются. В обоих случаях подаются файлы private.i после console.sh. OLD9 — выход console.sh в версии 34a8ec70, FIXED — выход после исправления.
+
+```bash
+bash "$w/owner/smatch.sh" "$GATE" "$SQLITE" "$OLD9" "$FIXED" "$NEW/smatch"
+```
+
+[Результат](../evidence/smatch.txt) требует ровно пяти исходных ошибок и нуля диагностик после изменения. Номера строк относятся к препроцессированным файлам Linux. Исходная единица трансляции в native/prepare и console.sh совпала побайтно. Это дополнительная проверка перед штатной компиляцией UTS.

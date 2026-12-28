@@ -1,0 +1,14 @@
+Paired 52277154308/1 34a8ec70f7b1d72d6e7a88fd867ace3d4aaeef7f
+4cb04b42d9683aea563dd560f9088ee0eedfc31037a9757d2103b67b87a99b04  18044096585.zip
+9ee573dac1bea02abcb66ca0a7d4a17a013b2c7b3d64258b21dd8f8896eb0dfc  18044197318.zip
+check3-client	0
+{'sha256': 'd63d48b0ffd072528e6a901b627c7ff33ae59b68ba2ba1244ca8a6c1939c80eb', 'dependencies': ['libEGL.so.1', 'libGLESv2.so.2', 'libc.so.1', 'libdl.so.1'], 'synthetic': 16, 'receipt_matrix': 14, 'hardware': 'NOT TESTED'}
+vgatext.c:877 vgt_expire() error: unknown type for func '__atomic_store_n'
+vgatext.c:887 vgt_late() error: unknown type for func '__atomic_load_n'
+vgatext.c:909 vgt_live() error: unknown type for func '__atomic_load_n'
+vgatext.c:1075 vgatext_npe_check3() error: unknown type for func '__atomic_store_n'
+vgatext.c:1078 vgatext_npe_check3() error: unknown type for func '__atomic_store_n'
+dmake: Fatal error: Command failed for target `obj64/vgatext.o'
+dmake: Fatal error: Command failed for target `install.obj64'
+dmake: Fatal error: Command failed for target `vgatext'
+dmake: Fatal error: Command failed for target `intel'

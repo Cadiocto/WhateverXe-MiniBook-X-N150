@@ -1,6 +1,6 @@
 --- a/usr/src/uts/intel/io/vgatext/vgatext.c
 +++ b/usr/src/uts/intel/io/vgatext/vgatext.c
-@@ -807 +807,308 @@
+@@ -807 +807,327 @@
  }
 +
 +#ifdef NPE_VGATEXT_OWNER
@@ -66,12 +66,31 @@
 +	struct i915n_check3_owner provider;
 +} vgt_owner;
 +
++/* Use the Gate interface in this UTS unit. CAS with equal old and
++ * new values observes a flag without changing its state. Keep the
++ * acquire after reading and the release before publication. */
++static uint_t
++vgt_flag_read(volatile uint_t *flag)
++{
++	uint_t value = atomic_cas_uint(flag, 0, 0);
++
++	membar_enter();
++	return (value);
++}
++
++static void
++vgt_flag_write(volatile uint_t *flag, uint_t value)
++{
++	membar_exit();
++	(void) atomic_swap_uint(flag, value);
++}
++
 +/* Callout context: close admission only. No driver locks or removal. */
 +static void
 +vgt_expire(void *unused)
 +{
 +	(void) unused;
-+	__atomic_store_n(&vgt_owner.expired, 1, __ATOMIC_RELEASE);
++	vgt_flag_write(&vgt_owner.expired, 1);
 +}
 +
 +static boolean_t
@@ -81,7 +100,7 @@
 +
 +	if (now < 0 || now >= vgt_owner.deadline)
 +		vgt_expire(NULL);
-+	return (__atomic_load_n(&vgt_owner.expired, __ATOMIC_ACQUIRE) != 0);
++	return (vgt_flag_read(&vgt_owner.expired) != 0);
 +}
 +
 +/* Only read the immutable, pinned identity from callbacks. Retirement
@@ -103,7 +122,7 @@
 +static boolean_t
 +vgt_live(void)
 +{
-+	return (__atomic_load_n(&vgt_owner.live, __ATOMIC_ACQUIRE) &&
++	return (vgt_flag_read(&vgt_owner.live) &&
 +	    vgt_epoch() && !vgt_late());
 +}
 +
@@ -269,10 +288,10 @@
 +		error = receipt;
 +	}
 +	if (opened) {
-+		__atomic_store_n(&vgt_owner.live, 1, __ATOMIC_RELEASE);
++		vgt_flag_write(&vgt_owner.live, 1);
 +		error = vgt_live() ?
 +		    lkpi_npe_submit(stage, dip, vgt_visit, &job) : EIO;
-+		__atomic_store_n(&vgt_owner.live, 0, __ATOMIC_RELEASE);
++		vgt_flag_write(&vgt_owner.live, 0);
 +	}
 +	/* LinuxKPI rechecks the reservation and generation. Always request
 +	 * shutdown after successful probe, including lost client or expiry. */

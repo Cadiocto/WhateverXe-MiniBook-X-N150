@@ -1,0 +1,21 @@
+Gate c893fd03ad8b8be59f62b9f3a1573835ff5b1b67, SQLite header f3d536d37825302e31ed0eddd811c689f38f85a3
+Linux host, --project=illumos_kernel --fatal-checks
+1fcd64bd876bbd1bccc6f4ef1bc294af9747178a1487c7fb8980bcea50beb26c  before.c
+a401c925f4a3cc5be26312b132a1a56ff953332ca76054491d0a2273260b9a8a  after.c
+usr/src/tools/smatch/src/smatch: before.c:12719 vgt_expire() error: unknown type for func '__atomic_store_n'
+usr/src/tools/smatch/src/smatch: before.c:12727 vgt_late() error: unknown type for func '__atomic_load_n'
+usr/src/tools/smatch/src/smatch: before.c:12744 vgt_live() error: unknown type for func '__atomic_load_n'
+usr/src/tools/smatch/src/smatch: before.c:12881 vgatext_npe_check3() error: unknown type for func '__atomic_store_n'
+usr/src/tools/smatch/src/smatch: before.c:12884 vgatext_npe_check3() error: unknown type for func '__atomic_store_n'
+5 prior errors reproduced, 0 current diagnostics. Static compilation only.
+49bf9e6128b7129f840670300f8f45aa52eeb4f482b27498ee5a26e2098438af  vgatext.c after native/prepare and console.sh
+PASS c893 vgatext RAM transfer: 35 refusals, 2 retained, 2250 PTE mutations
+PASS 41 vgatext owner cases through NPE/Gate/LinuxKPI in RAM, mock driver and timer, 3 joined receipt cases
+PASS 41 vgatext owner cases through NPE/Gate/LinuxKPI in RAM, mock driver and timer, 3 joined receipt cases
+A0 paired console imports resolved 77
+A0 77 omitted provider controls passed
+A1 paired console imports resolved 77
+A1 77 omitted provider controls passed
+A0 stock console imports resolved 31
+A1 stock console imports resolved 31
+Partial symbols only, native modules and GPU execution not evaluated.
