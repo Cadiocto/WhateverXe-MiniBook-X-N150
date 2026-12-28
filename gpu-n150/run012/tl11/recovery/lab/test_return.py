@@ -10,51 +10,35 @@ import return_vm as vm
 
 
 class Disk(unittest.TestCase):
-    def test_refresh_after_obscured_prompt(self):
-        boot='OpenIndiana\nSunOS Release 5.11\n'
-        text=boot+'oi console login:\nDec 28 12:00:00 NOTICE: online'
-        data=dict(mode='cold',single_overlay=True)
-        with patch.object(vm,'ocr',return_value=text), patch.object(vm,'magnify',return_value=b'frame'), \
-             patch.object(vm,'qmp',side_effect=[{'running':True,'status':'running'},{}]) as qmp:
-            for n in (1,2):
-                seen=vm.screen_markers('image',data,True)
-                self.assertFalse(vm.goal('cold',seen))
-                self.assertEqual(data['obscured_frames'],n)
-                self.assertEqual(vm.refresh(None,data,seen),n==2)
-            self.assertFalse(vm.refresh(None,data,seen))
-            self.assertFalse(vm.goal('cold',seen))
-            self.assertEqual(qmp.call_count,2)
-            qmp.assert_called_with(None,'send-key',keys=[{'type':'qcode','data':'ret'}])
-        with patch.object(vm,'ocr',return_value=text+'\noi console login:'):
-            self.assertTrue(vm.goal('cold',vm.screen_markers('image',data,True)))
-        self.assertNotIn('NOTICE',str(data))
-        self.assertNotIn('oi console',str(data))
+    def test_passive_builder_terminal(self):
+        boot='OpenIndiana\nSunOS Release 5.11\nLast login: Wed Dec 27\n'
+        prompt=boot+'root@openindiana:~# _'
+        state={'mode':'cold','single_overlay':True}
+        with patch.object(vm,'ocr',return_value=prompt), patch.object(vm,'magnify',return_value=b'frame'):
+            first=vm.screen_markers('image',state,True)
+            self.assertFalse(vm.goal('cold',first))
+            second=vm.screen_markers('image',state,True)
+            self.assertIn('console-session',second)
+            self.assertTrue(vm.goal('cold',second))
+            self.assertFalse(vm.goal('after-kernel',second))
+            self.assertNotIn('root@',str(state))
+        for bad in (boot+'#',boot+'root@other:~#',prompt+' typed',prompt+'\npanic:',
+                    prompt+'\nLast login:',boot+'root@openindiana:#',boot+'openindiana:~#'):
+            with self.subTest(text=bad),patch.object(vm,'ocr',return_value=bad), \
+                 patch.object(vm,'magnify',return_value=b'frame'):
+                self.assertFalse(vm.goal('cold',vm.screen_markers('image',state,True)))
+                self.assertNotIn('session_frames',state)
 
-    def test_no_refresh_for_unverified_input(self):
-        prompt='host console login:\nNOTICE: boot'
-        for line in ('Last login:\nNOTICE: boot','host console login: typed\nNOTICE: boot',
-                     'host console login:\npassword:', 'host console login:\nfailed',
-                     'host console login:\npanic:', 'host console login:\nnot ready',
-                     'host console login:\n#', 'host console login:', 'login:\nmessage'):
-            with self.subTest(line=line):
-                self.assertFalse(vm.obscured(line))
-        seen={'os','kernel'}
-        base=dict(mode='cold',single_overlay=True,obscured_frames=2)
-        with patch.object(vm,'qmp') as qmp:
-            for change in (dict(mode='after-kernel'),dict(single_overlay=False),
-                           dict(obscured_frames=1),dict(prompt_refresh=True)):
-                self.assertFalse(vm.refresh(None,{**base,**change},seen))
-            for bad in (seen|{'panic'},seen|{'login'},{'kernel'},{'os'}):
-                self.assertFalse(vm.refresh(None,base,bad))
-            qmp.assert_not_called()
-        with patch.object(vm,'qmp',return_value={'running':False,'status':'paused'}) as qmp:
-            self.assertFalse(vm.refresh(None,base,seen))
-            qmp.assert_called_once_with(None,'query-status')
-        for other in (None,'oi console login:','oi console login:\npanic:'):
-            data=dict(base)
-            with patch.object(vm,'ocr',side_effect=[prompt,other]),patch.object(vm,'magnify',return_value=b'f'):
-                self.assertNotIn('login',vm.screen_markers('image',data,True))
-                self.assertNotIn('obscured_frames',data)
+    def test_no_session_from_single_frame(self):
+        prompt='Last login: test\nroot@openindiana:/root#'
+        for state in (dict(mode='cold',single_overlay=True),dict(mode='after-kernel'),
+                      dict(mode='cold',single_overlay=False)):
+            with patch.object(vm,'magnify',return_value=b'frame'), \
+                 patch.object(vm,'ocr',side_effect=[prompt,prompt,None,prompt,prompt]):
+                for _ in range(3):
+                    self.assertNotIn('console-session',vm.screen_markers('image',state,True))
+        self.assertFalse(vm.goal('cold',{'os','console-session'}))
+        self.assertFalse(vm.goal('cold',{'os','kernel','console-session','panic'}))
 
     def test_c893_login(self):
         boot = 'OpenIndiana\nSunOS Release 5.11\n'

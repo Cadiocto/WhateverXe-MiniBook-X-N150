@@ -172,30 +172,46 @@ def trailing(text):
     return kind+'-'+tail
 
 
-def obscured(text):
-    return trailing(text) in {k+'-'+t for k in ('console','vt')
-                              for t in ('cursor','notice','other')} and 'panic' not in markers(text,True)
+# v2.1.6 hooks/vm_finalize.sh starts a console session on the default
+# terminal. Observe it passively. Never issue keystrokes or commands.
+def session(text):
+    lines=clean(text).strip().splitlines()
+    if not lines:
+        return 'blank'
+    last=lines[-1].strip()
+    if re.search(r'panic|error|failed|password:|denied|fatal|not ready|resetting',last):
+        return 'diagnostic'
+    if re.fullmatch(r'root\s*@\s*openindiana\s*:\s*(?:~|/root|/)\s*#\s*[_█▉▌▁]?',last):
+        return 'shell'
+    if re.search(r'\broot',last):
+        return 'root-'+('host' if 'openindiana' in last else 'other')+('-hash' if '#' in last else '-nohash')
+    if 'openindiana' in last:
+        return 'hostname'
+    if '#' in last:
+        return 'hash'
+    return 'other'
 
 
-def refresh(proc,data,seen):
-    # A fresh stock overlay, no login or commands. An empty line can ask
-    # ttymon for a new prompt after boot output. Never count the key or the
-    # buried line as a receipt. A subsequent frame must pass the normal gate.
-    if (data['mode']!='cold' or not data.get('single_overlay') or
-        data.get('prompt_refresh') or data.get('obscured_frames',0)<2 or
-        not {'kernel','os'}<=seen or seen.intersection(('panic','login'))):
-        return False
-    if not running(qmp(proc,'query-status')):
-        return False
-    qmp(proc,'send-key',keys=[{'type':'qcode','data':'ret'}])
-    data['prompt_refresh']=True
-    return True
+def observe_session(data,found,streak,text,other):
+    stats=data['screen']
+    forms=[session(t) for t in (text,other)]
+    for prefix,value in zip(('tail1-','tail2-'),forms):
+        stats[prefix+value]=stats.get(prefix+value,0)+1
+    # A previous login notice, bare # or OS name cannot confirm a session.
+    # Require the anchored stock prompt on distinct fresh full screenshots.
+    if 'panic' in found or 'shell' not in forms or 'diagnostic' in forms:
+        return
+    if data.get('mode')!='cold' or not data.get('single_overlay'):
+        return
+    data['session_frames']=streak+1
+    if streak:
+        found.add('console-session')
 
 
 def screen_markers(ppm, data, retry=False):
     # Only fixed categories and counts are recorded. Never persist screen
     # contents, extracted text, guest names or serial input in the report.
-    streak=data.pop('obscured_frames',0)
+    streak=data.pop('session_frames',0)
     text=ocr(ppm)
     if text is None:
         data['missing_frames']=data.get('missing_frames',0)+1
@@ -217,27 +233,26 @@ def screen_markers(ppm, data, retry=False):
     prev=kind
     kind=prompt_kind(other,True)
     stats['retry-'+kind]=stats.get('retry-'+kind,0)+1
-    # The second pass may confirm only a complete typed console/VT prompt,
-    # never the preceding kernel or OS. Both readings veto a panic.
     if 'panic' in markers(other,True):
         found.add('panic')
-    elif prev=='earlier-login':
-        # No upscaled frame may overrule a real trailing line.
-        if obscured(text) and obscured(other):
-            data['obscured_frames']=streak+1
-    elif kind in ('console','vt'):
+    elif prev!='earlier-login' and kind in ('console','vt'):
         found.add('login')
+    else:
+        observe_session(data,found,streak,text,other)
     return found
 
 
 def goal(mode, seen):
     if 'panic' in seen:
         return False
+    if mode!='cold' and 'console-session' in seen:
+        return False
     if mode=='at-loader':
         return {'loader','os'} <= seen and not seen.intersection(('kernel','login'))
     if mode=='after-kernel':
         return {'kernel','os'} <= seen and 'login' not in seen
-    return mode=='cold' and {'kernel','login','os'} <= seen
+    return (mode=='cold' and {'kernel','os'} <= seen and
+            bool(seen.intersection(('login','console-session'))))
 
 
 def running(status):
@@ -318,12 +333,9 @@ def run_vm(root, tag, mode, uefi):
                     # A stale prompt cannot be combined with a later kernel
                     # banner. Require the prompt in the current sample.
                     if mode=='cold':
-                        seen.discard('login')
+                        seen.difference_update(('login','console-session'))
                     s=(d/'guest.txt').read_bytes()[-262144:].decode(errors='replace')
-                    serial_markers=markers(s)
-                    if data.get('prompt_refresh'):
-                        serial_markers.discard('login')
-                    seen.update(serial_markers)
+                    seen.update(markers(s))
                     elapsed=time.monotonic()-start
                     if not goal(mode,seen) and elapsed-last > (1.2 if elapsed<18 else 5):
                         last=elapsed
@@ -331,9 +343,6 @@ def run_vm(root, tag, mode, uefi):
                         qmp(p,'screendump',filename=ppm)
                         seen.update(screen_markers(ppm,data,
                             retry=mode=='cold' and {'kernel','os'}<=seen))
-                        if refresh(p,data,seen):
-                            # Only a later screenshot may confirm this refresh.
-                            continue
                     if 'panic' in seen:
                         break
                     if goal(mode,seen):
@@ -369,7 +378,7 @@ def test(root):
             # A legacy boot is reported explicitly and cannot qualify EFI.
             efi=False
             boot=run_vm(root,'stock-legacy-control','cold',False)
-        check(boot, 'no verified OpenIndiana login in control')
+        check(boot, 'no verified OpenIndiana terminal in control')
         results=[]
         for i,phase in enumerate(('early','at-loader','after-kernel')):
             results.append(run_vm(root,'trial-'+str(i),phase,efi))
