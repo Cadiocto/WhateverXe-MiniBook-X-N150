@@ -1,0 +1,30 @@
+PRIOR
+01 END EPERM, no terminal API
+02 END EPERM, no terminal API
+03 END EPERM, no terminal API
+04 END EPERM, no terminal API
+05 END EPERM, no terminal API
+06 END EPERM, no terminal API
+07 no BEGIN, no delivery
+08 HELD, no terminal API
+09 HELD, no terminal API
+10 END EPERM, no terminal API
+11 END EPERM, no terminal API
+12 END EPERM, no terminal API
+13 END EPERM, no terminal API
+14 END EPERM, no terminal API
+TL12
+01 delivery=0 primary=0 stop=0 release=0
+02 delivery=0 primary=0 stop=0 release=0
+03 delivery=0 primary=0 stop=0 release=0
+04 delivery=0 primary=0 stop=0 release=0
+05 delivery=0 primary=0 stop=0 release=0
+06 delivery=1 primary=0 stop=0 release=0
+07 no BEGIN, no delivery
+08 delivery=0 primary=0 stop=110 release=5
+09 delivery=0 primary=0 stop=5 release=5
+10 delivery=0 primary=0 stop=5 release=5
+11 delivery=14 primary=0 stop=0 release=0
+12 delivery=0 primary=0 stop=0 release=0
+13 delivery=0 primary=5 stop=0 release=0
+14 delivery=0 primary=0 stop=0 release=5

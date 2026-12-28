@@ -1,0 +1,57 @@
+Linux x86_64, TL11 inputs as of 68073691930c0f694ef62f1b8da4a0d74c92038b
+check.sh exit 0. Selected CPU-only lines. Diagnostic timings are local to this run.
+gcc (Debian 14.2.0-19) 14.2.0
+ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers
+iris e5db37b50b953d606367eda135657d980839341e 2462af8b8aafe3e31f8d58dd24fe05fdfd10d7f0
+marco 3365e24aebb099fe366ff5028dd6f47478e452b8 3cf3fc75ecea3c800bce7659043414ea205cd3f7
+GLX client: 9 imports, link only.
+reorder, selector, window, kind, duplicate, early idle, alias, resize and rollover PASS
+Marco queue: flip, three skips, early and late idle. Event fixture only.
+Ran 26 tests in 0.044s
+Ran 31 tests in 2.642s
+desktop A0 a9f8006899527488ff4af54129c260a0b407a0aa
+desktop A1 0934de28dcfaf280bb4ac63522af3aaa05c2a7e3
+desktop ddi a11e5592f13e2ec7975a7a5e804fefe023836494
+before llvmpipe submit to GLsync (us), samples 12 p50 11503 p95 27876 max 27876 total wrong pixels 27648000
+after llvmpipe submit to GLsync (us), samples 32 p50 15849 p95 36030 max 128286 total wrong pixels 0
+PASS Iris: multi-batch export/merge, fd 0, deferred/signalled, FD imports, OOM, handle cleanup
+PASS Iris: private and external busy errors preserve dependencies, OOM, overflow, implicit sync cleanup
+PASS iHD: both exec paths, IN, SUBMIT, OUT combinations, failure preserves borrowed fd, null/invalid input
+PASS Rust DRM: real UAPI/SizePlan/CoreArg/UserArg + both ioctls, 16/24/32-byte ABI, u64 point, stale file, faults
+PASS iHD QUERY both replies, capacity, VCS instances, capabilities and error propagation
+PASS iHD PRIME publish, alias, failed softpin, GET_TILING, size, busy, balanced wrappers
+Ran 13 tests in 0.043s
+Ran 22 tests in 1.138s
+GL_FRONT map/unmap, array loader upstream case=0 gets=11 puts=0 overwritten=10/10
+GL_FRONT map/unmap, array loader TL09 case=0 gets=1 puts=1 overwritten=0/10
+DRI3 libxcb local peer: 3 SCM_RIGHTS, linear XRGB8888 1200x1920, selector, cleanup, BadMatch, HOLD. EGL/GBM simulated.
+CPU-only scene, 4x MSAA, depth, alpha and TL11 rotate 12 frames verified
+GLES fill and overlapping copy verified, 5 outputs, 49 total frames, 112896000 total pixels
+Two retained outputs, window moves, clipped cursor and scroll PASS (CPU only)
+A/V late-at-Present, backward clock, next PTS minus 1 us and EOF verified
+Simulated VPP session: 120 frames, 1 target/context/config, 120 parameter buffers, reentry, invalid receiver and reuse after failure rejected
+Simulated VPP crop, matrix, order, export lifetime, one success and 15 failures verified
+H.264 CPU playback with audio track, 36 frames at ten-hour PTS offset verified
+h264 High CPU 12/12 frame SHA-256 + PTS verified
+hevc Main CPU 12/12 frame SHA-256 + PTS verified
+av1 Main CPU 12/12 frame SHA-256 + PTS verified
+12 refusal cases passed. No hardware tested.
+CPU BT.601 and BT.709 full/limited range, eight wrong-label controls verified
+TL12 desktop CPU regressions complete. No hardware qualification.
+CPU-only EGL 1.5, llvmpipe (LLVM 19.1.7, 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1
+120 ms audio lead: 36 decode syncs, 33 VPP calls, first index 3, last 35
+Fault injections in render and canvas
+rejected=depth rejected=blend rejected=mesh rejected=coverage rejected=turn rejected=stale rejected=draw_sync rejected=submit_sync rejected=wait rejected=fill rejected=scroll rejected=edge rejected=age rejected=rotation rejected=fence rejected=wait rejected=layer rejected=producer_wait rejected=layer_wait
+32 extra DRI3 runs under ASan+UBSan, each accepted, BadMatch, transport loss.
+Timing utility
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.002s
+
+OK
+SHA-256 of local scripts and fixture
+72dfe05e087576ef7908bc22eb9ce13e9640d5b40c56d2c5bd54ef3dd095c202  check.sh
+4543fa6bfd3548298a211c661834420159dc62d10119fe39267b4d113fd2ac6e  dri3.c
+862e6e9318c37f2b10a1afb66bff6767c39fd64af3393ed82db7c039d1a116b6  composition.sha256
+146d3ca5168bb484b1e05ceebce38d1a02da2691242acad414dad64660a3ccf5  frames.py
+7c46496bc956d6d33343eff43a3b6b385e31d286bdfcb9cdc9e15a2fd36877b7  test_frames.py

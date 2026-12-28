@@ -1,0 +1,32 @@
+Control #11, run 52273564700, attempt 1, 65583b4614c45bec2488269a576f0b51ad5676fa
+3e7cd462a709668b24f38b35fb4ee067c921e0b34307b94bea7b2c66659403ad  18041772422.zip
+OVMF 125.21 s, QMP running True unavailable 35 accounted 35 [('width', 35)]
+SeaBIOS 125.22 s, QMP running True unavailable 34 accounted 34 [('width', 34)]
+Accounting only. No readiness decision. Physical return HOLD.
+
+Isolated Linux regressions after adding pre-OCR capture pairs
+test_pixel_observation (__main__.Disk.test_pixel_observation) ... ok
+test_ppm_full_frame (__main__.Disk.test_ppm_full_frame) ... ok
+test_pre_ocr_pair (__main__.Disk.test_pre_ocr_pair) ... ok
+test_release (__main__.Disk.test_release) ... ok
+test_retry_ocr (__main__.Disk.test_retry_ocr) ... ok
+test_short_prompt_window (__main__.Disk.test_short_prompt_window) ... ok
+test_stripe_causes_are_diagnostic_only (__main__.Disk.test_stripe_causes_are_diagnostic_only) ... ok
+test_timeout_does_not_confirm_kernel (__main__.Disk.test_timeout_does_not_confirm_kernel) ... ok
+test_width14_is_never_a_prompt (__main__.Disk.test_width14_is_never_a_prompt) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.185s
+
+OK
+----------------------------------------------------------------------
+Ran 3 tests in 1.157s
+
+OK
+882 synthetic full-screen console checks passed
+52 frame inputs, 936 two-frame cases, 312 positive, 624 negative, zero changes to prior decisions and counters
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
