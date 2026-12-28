@@ -1,0 +1,91 @@
+{
+  "batch_bytes": 768,
+  "objects": [
+    {
+      "asynchronous": true,
+      "capture": true,
+      "index": 0,
+      "pages": 32,
+      "role": "batch",
+      "writable": false
+    },
+    {
+      "asynchronous": true,
+      "capture": true,
+      "index": 1,
+      "pages": 1,
+      "role": "iris",
+      "writable": false
+    },
+    {
+      "asynchronous": true,
+      "capture": true,
+      "index": 2,
+      "pages": 128,
+      "role": "iris",
+      "writable": false
+    },
+    {
+      "asynchronous": true,
+      "capture": false,
+      "index": 3,
+      "pages": 3,
+      "role": "target",
+      "writable": true
+    },
+    {
+      "asynchronous": true,
+      "capture": true,
+      "index": 4,
+      "pages": 16,
+      "role": "iris",
+      "writable": false
+    },
+    {
+      "asynchronous": true,
+      "capture": true,
+      "index": 5,
+      "pages": 16,
+      "role": "iris",
+      "writable": false
+    },
+    {
+      "asynchronous": true,
+      "capture": true,
+      "index": 6,
+      "pages": 16,
+      "role": "iris",
+      "writable": false
+    },
+    {
+      "asynchronous": true,
+      "capture": true,
+      "index": 7,
+      "pages": 512,
+      "role": "iris",
+      "writable": false
+    },
+    {
+      "asynchronous": true,
+      "capture": false,
+      "index": 8,
+      "pages": 1,
+      "role": "iris",
+      "writable": true
+    }
+  ],
+  "pages": 725,
+  "sha256": "ef6efbf921a82c177595c6003cc9d9cc2f385483cdc225c659b870422fe49057",
+  "source": "CPU shim only",
+  "run": 52278269259,
+  "archive": "18042013532.zip",
+  "archive_sha256": "8b160b8c68f1b9477dd08eef413cf7c4b5975a16068152d07f2f8749d671ca3f",
+  "input": [
+    "f9ed514a85daab891403c8fef3aa7848abf34446",
+    "1eb8697916613ac5fd3904b228c56c35b58ee3ec"
+  ],
+  "mesa": [
+    "b69adc2adfbfe3eb985bd66cd06c61ca719ae9ae",
+    "5d72cf386d359199ed991d1da2930d82620e30e8"
+  ]
+}

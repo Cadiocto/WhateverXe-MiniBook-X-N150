@@ -1,3 +1,9 @@
+## GPU-RUN012 · TL12 · 2026-12-28T15:50:32+05:00 · Измерен набор объектов Iris в тесте Mesa
+
+На [06345677](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/06345677bfe827762af9de374ad3a74cde1bf021) проверен архив 18042013532 [Iris №2](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52278269259), контрольная сумма записи совпала с №1. [Измерено](../run012/tl12/evidence/iris-2.json) 725 страниц, девять объектов. Помимо 12 КиБ данных, WRITE запрошен ещё для одной страницы. Для различения объектов собрана дополнительная проверка ссылок в отдельной копии Mesa на CPU. Далее сравнить побайтно записи до и после наблюдения и проверить принадлежность второй страницы.
+
+[Сводка ABI](../run012/tl12/static_summary.py) проверена на принятой №7 отдельно. Paired №9 выполняется. Для повторного прогона Linux на 34a8ec70 исправлен PATH после отсутствия rustc, используется закреплённый Rust 1.97.0-nightly. Запуск на Chuwi и RUN013 HOLD.
+
 ## GPU-RUN012 · TL12 · 2026-12-28T15:45:39+05:00 · Проверен отказ на 46D4, приняты регрессии Mesa и контрольных протоколов
 
 На [f9ed514a](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/f9ed514a85daab891403c8fef3aa7848abf34446) [инвентаризация Iris №2](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52278269259/job/161671863465) собирает данные без GPU. Локально повторена [проверка функции n150_iris_check3_v1](../run012/tl12/iris/mesa/RESULTS.txt), 27 подмен полей, отдельный syncobj с прежним номером и баланс ссылок. Обе версии shim собраны. [Репетиция №13](../run012/tl12/return/return-13-check.txt) прошла обе проверки. При повторе Tesseract отвергнуты курсор и история, [94 изменённых протокола](../run012/tl12/return/test_rehearsal.py) отклонены.

@@ -22,3 +22,14 @@ sha256sum "$work/replay/observed.bin"
 python3 -IB "$here/test_inventory.py"
 python3 -IB "$here/inventory.py" "$work/replay/observed.bin"
 echo "Private Mesa and noop replay completed. No GPU execution."
+# The baseline above is immutable evidence. Instrument a private temporary
+# source after collecting it and require an identical second no-op record.
+backend="$work/private/mesa/src/gallium/drivers/iris/i915/iris_kmd_backend.c"
+python3 -IB "$here/roles.py" "$backend" > "$work/annotated.c"
+cp "$work/annotated.c" "$backend"
+ninja -C "$work/private/build" -j"${JOBS:-2}" src/gallium/targets/dri/libgallium-26.2.7.so
+bash "$v/first/noop/check.sh" "$work/private" "$work/control" "$pair" "$work/roles" 2>&1 | tee "$work/writers.log"
+cmp "$work/replay/observed.bin" "$work/roles/observed.bin"
+test "$(grep -c '^CPU writer .* role=target$' "$work/writers.log")" = 2
+test "$(grep -c '^CPU writer .* role=fine-fence$' "$work/writers.log")" = 2
+echo 'CPU replay byte match. Both writers identified. No GPU execution.'
