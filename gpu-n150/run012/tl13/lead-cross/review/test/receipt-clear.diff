@@ -1,0 +1,71 @@
+diff --git a/gpu-n150/run012/tl11/first/providers.c b/gpu-n150/run012/tl11/first/providers.c
+index 4c21a11..d4a2bc7 100644
+--- a/gpu-n150/run012/tl11/first/providers.c
++++ b/gpu-n150/run012/tl11/first/providers.c
+@@ -292,11 +292,19 @@ int
+ first_npe_receive(const struct first_id *n, n150_reader *take, void *endpoint,
+     struct n150_receipt *out)
+ {
+-    if (!n || !take || !endpoint || !out)
++    if (!out)
+         return EINVAL;
++    /* Match n150_receive on local rejections. Never leave a previous
++     * diagnostic in a reused result slot, even after a complete TAKE. */
++    if (!n || !take || !endpoint) {
++        *out = (struct n150_receipt){0};
++        return EINVAL;
++    }
+     if (!client.pending || client.live || client.pid != getpid() ||
+-        memcmp(n->word, client.id.word, sizeof(n->word)))
++        memcmp(n->word, client.id.word, sizeof(n->word))) {
++        *out = (struct n150_receipt){0};
+         return EPERM;
++    }
+     client.pending = false;
+     int err = n150_receive(&client.last, take, endpoint, out);
+     if (err == EAGAIN)
+diff --git a/gpu-n150/run012/tl13/platform/channel.c b/gpu-n150/run012/tl13/platform/channel.c
+index c3e9035..abff32d 100644
+--- a/gpu-n150/run012/tl13/platform/channel.c
++++ b/gpu-n150/run012/tl13/platform/channel.c
+@@ -137,6 +137,7 @@ int main(int argc, char **argv)
+     struct first_engine eng;
+     struct first_stop final;
+     struct n150_receipt result;
++    const struct n150_receipt empty = {0};
+     assert(!first_npe_begin(&id,&t));
+     if (strcmp(kind,"cancel")) {
+         assert(!first_iris_bind(19,56,&b));
+@@ -149,7 +150,9 @@ int main(int argc, char **argv)
+         pid_t extra=fork();
+         assert(extra>=0);
+         if (!extra) {
++            memset(&result, 0x5a, sizeof result);
+             assert(first_npe_receive(&id,c3_read_once,&e,&result)==EPERM);
++            assert(!memcmp(&result,&empty,sizeof result));
+             assert(c3_read_once(&e,&result)==EPERM);
+             _exit(0);
+         }
+@@ -158,7 +161,9 @@ int main(int argc, char **argv)
+     if (!strcmp(kind,"wrong")) {
+         struct first_id other = id;
+         other.word[2]++;
++        memset(&result, 0x5a, sizeof result);
+         assert(first_npe_receive(&other,c3_read_once,&e,&result)==EPERM);
++        assert(!memcmp(&result,&empty,sizeof result));
+     }
+     if (!strcmp(kind,"reopen") || !strcmp(kind,"deadline")) {
+         if (!strcmp(kind,"reopen")) assert(dup2(fd,e.fd)==e.fd);
+@@ -196,7 +201,12 @@ int main(int argc, char **argv)
+         assert(e.fd==-1);
+         reap(child);
+     }
++    /* In "good", result still has the valid stop from the first TAKE. */
+     assert(first_npe_receive(&id,c3_read_once,&e,&result)==EPERM);
++    assert(!memcmp(&result,&empty,sizeof result));
++    memset(&result, 0x5a, sizeof result);
++    assert(first_npe_receive(&id,NULL,&e,&result)==EINVAL);
++    assert(!memcmp(&result,&empty,sizeof result));
+     close(fd);
+     printf("PASS Linux stream %s, END once, simulated GPU\n", kind);
+     return 0;
