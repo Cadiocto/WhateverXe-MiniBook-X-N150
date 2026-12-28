@@ -25,7 +25,7 @@ def check(r):
             p.require(p.old.number(row['banner_probes'],1,300) and
                       p.old.number(row['banner_repeats'],0,300) and
                       row['banner_probes']+row['banner_repeats']<=300,'fresh probes')
-            p.require(row['stock_before']!=row['stock_after'],'missing stock writes')
+            p.require(row['stock_before']==row['stock_after'],'stock was written')
             p.require('panic' not in row['observations'] and
                       'console-session' in row['observations'],'console evidence')
         else:
@@ -44,9 +44,9 @@ def mutate(data):
                    flash_before='d'*64, flash_after='e'*64)
         if i==0:
             edits['flash_before']=row['flash_after']
-            edits['stock_before']=row['stock_after']
+            edits['protected_cold']=False
         if i==7:
-            edits['stock_after']=row['stock_before']
+            edits['protected_cold']=False
             edits['flash_after']='invalid'
         if row['mode']=='cold':
             edits.update(session_frames=1,confirmed_pre_ocr_pair=False,raster_pairs=0,

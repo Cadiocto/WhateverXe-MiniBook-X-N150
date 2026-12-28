@@ -359,7 +359,9 @@ def capture_pair(proc,current,sampled,deadline):
         return None
     previous=current.with_name('first.ppm')
     current.replace(previous)
-    time.sleep(.45)
+    # The gap is measured between complete frames. Raster comparison,
+    # QMP and the rename already consumed some of the first frame's life.
+    time.sleep(max(0, sampled+.45-time.monotonic()))
     if not live_guest(proc) or time.monotonic()>=deadline:
         return None
     qmp(proc,'screendump',filename=str(current))
@@ -378,7 +380,12 @@ def watch_first(proc,current,data,seen,deadline):
         # The worker reads only the original image, never QMP or the probe.
         # Only it updates data until the future joins.
         prior=pool.submit(screen_markers,str(current),data,True)
-        while time.monotonic()+.18<deadline and not cf.wait([prior],timeout=.18).done:
+        # Stop resampling at the verifier's limit. No frame or OCR result
+        # can attest both ends of a pair.
+        interval=.035
+        budget=1000-data.get('watch_frames',0)
+        while shots<budget and time.monotonic()+interval<deadline and not cf.wait(
+                [prior],timeout=interval).done:
             if not live_guest(proc) or time.monotonic()>=deadline:
                 return False,None
             probe.unlink(missing_ok=True)
@@ -627,7 +634,12 @@ def run_vm(root, tag, mode, uefi, *, media=None):
                         break
                     if mode!='cold' and 'login' in seen:
                         break
-                    time.sleep(.24)
+                    # Avoid a blind 240 ms slot after every completed OCR.
+                    if mode=='cold' and {'kernel','os'}<=seen and elapsed<60:
+                        last=-5
+                        time.sleep(.035)
+                    else:
+                        time.sleep(.24)
                 if mode=='cold' and not data['ok']:
                     rejected_control(p,d/'visible.ppm',data)
         finally:
