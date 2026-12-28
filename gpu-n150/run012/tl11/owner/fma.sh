@@ -19,7 +19,7 @@ for a in A0 A1; do
     [[ " ${base[*]} " == *" -fsanitize=address,undefined "* ]]
     file="$l/src/lkpi_pci.c"
     echo "$a candidate PCI $(git hash-object "$file")"
-    [[ $(git hash-object "$file") == 3b1261f936e97d7205b58382307b09d43dbe10bc ]]
+    [[ $(git hash-object "$file") == 592590bb50e66af48b5728c32e3413e30b894b1b ]]
     gcc "${base[@]}" -Wno-parentheses -Wno-unused-variable -Wno-unused-value -DI915 \
         -I"$src/contrib/linux/include" -I"$src/contrib/linux/include/uapi" -I"$i" -I"$u/illumos" \
         -include "$u/config.h" -c "$old/submission.c" -o i915.o

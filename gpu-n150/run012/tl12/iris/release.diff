@@ -1,0 +1,43 @@
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.inc
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.inc
+@@ -779,6 +779,19 @@
+ 	    !c->cpu_revoked || !lkpi_pci_io_closed(to_pci_dev(c->i915->drm.dev)) ||
+ 	    i915n_release_blocked(c->i915))
+ 		return -EIO;
++	/* Drop borrowed identity witnesses under the session mutex, before
++	 * the first put. Do not follow VMA pointers from the former execbuffer.
++	 * The receipt in c->session contains only values and survives. */
++	c->bound_file = NULL;
++	c->bound_ctx = NULL;
++	c->bound_owner = NULL;
++	c->source = NULL;
++	c->view = NULL;
++	c->pages = NULL;
++	c->reservation = NULL;
++	c->count = 0;
++	memset(c->pinned, 0, sizeof(c->pinned));
++	memset(c->objects, 0, sizeof(c->objects));
+ 	if (c->rq)
+ 		i915_request_put(c->rq);
+ 	if (c->timeline)
+@@ -823,6 +836,8 @@
+ 
+ 			if (!err)
+ 				err = release;
++			/* Even a rejected final receipt detaches this file. */
++			c->bound_file = NULL;
+ 			c->file = NULL;
+ 		}
+ 	}
+@@ -842,6 +857,11 @@
+ 		mutex_lock(&c->lock);
+ 	else if (!mutex_trylock(&c->lock))
+ 		return -EBUSY;
++	/* The original postclose may win while STOP is outside the lock.
++	 * A timed-out owner may also seal the session before postclose.
++	 * Neither may retain a borrowed file identity after detaching it. */
++	if (!file || file == c->file)
++		c->bound_file = NULL;
+ 	if (c->stopping) {
+ 		if (file && file == c->file)
+ 			c->file = NULL;

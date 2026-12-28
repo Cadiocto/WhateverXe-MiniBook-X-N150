@@ -18,6 +18,7 @@ struct i915n_check3 {
 	bool stopping, cpu_revoked;
 	void *owner, *ctx, *obj, *rq, *timeline;
 	struct drm_file *file;
+	struct drm_file *bound_file;
 	struct n150_check3_session session;
 };
 struct i915n_lifetime {

@@ -65,8 +65,24 @@ def stage(src, out):
                     git(d,'apply','--index','--whitespace=error-all',here/'kernel/teardown.diff')
                     git(d,'apply','--index','--whitespace=error-all',here/'kernel/controller.diff')
                     git(d,'apply','--index','--whitespace=error-all',here/'iommu/collect.diff')
+                    # TL12. Keep build 7 fully reversible. Use the same binary
+                    # layout in i915 and LinuxKPI without a userspace ioctl there.
+                    tw=here.parent/'tl12'
+                    terminal=Path('usr/src/uts/common/io/linuxkpi/src')
+                    headers=[str(terminal/f) for f in ('receipt.h','check3_abi.h')]
+                    require(not any((d/f).exists() for f in headers),'receipt collision')
+                    shutil.copyfile(tw/'stop/receipt.h',d/headers[0])
+                    wire=(here/'first/check3_abi.h').read_text()
+                    require(wire.count('#define DRM_IOCTL_I915_N150_CHECK3')==1,'wire definitions')
+                    (d/headers[1]).write_text(wire.split('#define DRM_IOCTL_I915_N150_CHECK3')[0]+'#endif\n')
+                    git(d,'add','-f','--',*headers)
+                    for path in ('iris/release.diff','stop/route.diff'):
+                        git(d,'apply','--index','--whitespace=error-all',tw/path)
                 require(git(d,'write-tree')==new,name+' index')
                 if files:
+                    for path in ('stop/route.diff','iris/release.diff'):
+                        git(d,'apply','--cached','-R',tw/path)
+                    git(d,'rm','-q','-f','--cached','--',*headers)
                     git(d,'apply','--cached','-R',here/'iommu/collect.diff')
                     git(d,'apply','--cached','-R',here/'kernel/controller.diff')
                     git(d,'apply','--cached','-R',here/'kernel/teardown.diff')

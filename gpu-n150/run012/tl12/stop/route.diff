@@ -1,0 +1,133 @@
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
+index df6bc3c97a67d8f6c08fccfaec507183a398fc35..13f81e918d9f400f1937a0c23b10c7b8fe836087 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
+@@ -1882,4 +1882,18 @@ static int i915n_check3_unbind(struct drm_i915_private *i915)
+ #endif
+ 
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE) && !defined(I915N_DISPLAY)
++static void i915n_snapshot_stop(struct i915n_check3 *c, int stop)
++{
++	if (stop == -EBUSY)
++		return;
++	mutex_lock(&c->lock);
++	if (!c->stopping && c->i915 && c->session.spent &&
++	    (stop || !c->session.live))
++		(void)lkpi_npe_snapshot_v1(&c->i915->drm, &c->session.last,
++					  c->session.primary, c->session.cleanup, stop);
++	mutex_unlock(&c->lock);
++}
++#endif
++
+ void i915_driver_remove(struct drm_i915_private *i915)
+ {
+@@ -1891,4 +1905,5 @@ void i915_driver_remove(struct drm_i915_private *i915)
+ 
+ #ifndef I915N_DISPLAY
++		i915n_snapshot_stop(&i915->i915n.check3, stop);
+ 		if (!stop)
+ 			stop = i915n_check3_unbind(i915);
+diff --git a/usr/src/uts/common/io/linuxkpi/include/linux/pci.h b/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
+index 2d19c4b88d88ca54f35932620c9ebdea7f25943c..2a28c087ccdf6833d82a0d3b4dba9bda177af7fc 100644
+--- a/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
++++ b/usr/src/uts/common/io/linuxkpi/include/linux/pci.h
+@@ -276,4 +276,10 @@ extern const struct i915n_check3_owner *lkpi_npe_probe_owner(
+ extern bool lkpi_npe_unbinding(struct drm_device *, uint64_t);
+ extern int lkpi_npe_cutoff(struct drm_device *, uint64_t);
++struct n150_check3_frame;
++struct lkpi_npe_stage;
++extern int lkpi_npe_snapshot_v1(struct drm_device *, const struct n150_check3_frame *,
++    int, int, int);
++extern int lkpi_npe_receipt_v1(struct lkpi_npe_stage *, const void *, unsigned,
++    uint64_t, void *, size_t);
+ extern void lkpi_npe_remove_result(struct drm_device *, int);
+ extern int lkpi_npe_quiesce(struct drm_device *, uint64_t, uint64_t *,
+diff --git a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+index 3b1261f936e97d7205b58382307b09d43dbe10bc..592590bb50e66af48b5728c32e3413e30b894b1b 100644
+--- a/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
++++ b/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+@@ -2521,4 +2521,5 @@ busy:
+  * Move the node reservation off the stack until the parent has decided.
+  */
++#include "receipt.h"
+ struct lkpi_npe_stage {
+ 	struct lkpi_pci_pending pending;
+@@ -2542,4 +2543,5 @@ struct lkpi_npe_stage {
+ 	int remove_error;
+ 	unsigned int last;
++	struct n150_channel terminal;
+ };
+ enum { LKPI_STAGED, LKPI_TAKING, LKPI_RETAINED,
+@@ -3448,4 +3450,72 @@ lkpi_npe_submit(struct lkpi_npe_stage *s, dev_info_t *dip,
+ }
+ 
++/*
++ * The independent console pins this stage until all receivers have left.
++ * Never dereference a former DRM or PCI client in TAKE/DISCONNECT. Only
++ * the trusted console can bind the original open serial and confirm that
++ * its timeout did not expire while the outer owner reclaimed the pages.
++ */
++int
++lkpi_npe_receipt_v1(struct lkpi_npe_stage *s, const void *console,
++    unsigned op, uint64_t serial, void *io, size_t bytes)
++{
++	struct n150_channel *q;
++	struct lkpi_pdev *lp;
++	unsigned state;
++	int err;
++
++	if (!s || !console || s->console != console || !serial ||
++	    servicing_interrupt())
++		return (EPERM);
++	q = &s->terminal;
++	if (op == N150_DISCONNECT && !io && !bytes)
++		return (n150_disconnect(q, serial, s->gen));
++	if (op == N150_TAKE && io && bytes == sizeof (struct n150_receipt))
++		return (n150_take(q, serial, s->gen, io));
++	state = __atomic_load_n(&s->state, __ATOMIC_ACQUIRE);
++	if (!(lp = s->lp) || lp->lp_stage != s || !s->pending.dip ||
++	    ddi_get_driver_private(s->pending.dip) != console)
++		return (EIO);
++	if (op == N150_OPEN && !io && !bytes) {
++		if (state != LKPI_ACTIVE || s->visited || s->removing ||
++		    !lkpi_npe_bound(s, lp) || lp->lp_removed ||
++		    __atomic_load_n(&s->submit_gate, __ATOMIC_ACQUIRE))
++			return (EPERM);
++		return (n150_open(q, serial, s->gen));
++	}
++	if (op != N150_FINISH || !io || bytes != sizeof (int))
++		return (EINVAL);
++	if (s->removing || !lp->lp_removed || lp->lp_busy_thread ||
++	    lp->lp_cmd_thread || (state != LKPI_SPENT && state != LKPI_HELD))
++		return (EBUSY);
++	err = *(int *)io;
++	if (!err && (state != LKPI_SPENT || !s->reported || s->remove_error ||
++	    s->bus || !s->gen || lp->lp_idle_done != s->gen ||
++	    lp->lp_drain_done != s->gen || !lkpi_pci_io_closed(&lp->lp_pdev)))
++		err = EIO;
++	return (n150_finish(q, serial, s->gen, err));
++}
++
++/* Called only by the reserved remove callback under the session mutex.
++ * Publication is a separate operation after the OUTER shutdown returns. */
++int
++lkpi_npe_snapshot_v1(struct drm_device *drm, const struct n150_check3_frame *m,
++    int primary, int cleanup, int stop)
++{
++	struct lkpi_pdev *lp;
++	struct lkpi_npe_stage *s;
++
++	if (!drm || !drm->dev || drm->dev->release != lkpi_pci_dev_release ||
++	    servicing_interrupt())
++		return (-EINVAL);
++	lp = lkpi_pdev(to_pci_dev(drm->dev));
++	if (lp->lp_busy_thread != curthread || lp->lp_cmd_thread != curthread ||
++	    !(s = lp->lp_stage) || !s->removing || s->reported ||
++	    s->lp != lp || s->drm != drm || lp->lp_removed ||
++	    !s->console || ddi_get_driver_private(s->pending.dip) != s->console)
++		return (-EPERM);
++	return (-n150_snapshot(&s->terminal, s->gen, m, primary, cleanup, stop));
++}
++
+ /* One remove, even across a busy GEM reservation. A failed or partial
+  * hardware transition retains the data and all module references. */

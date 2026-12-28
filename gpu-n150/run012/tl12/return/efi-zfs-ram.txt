@@ -1,0 +1,17 @@
+28 verified c893 blobs
+PERSISTENT success: only one trial
+PERSISTENT cancel: stored key removed
+PERSISTENT cancel error: pending choice remains
+PERSISTENT lost acknowledged writes: repeat after power loss
+PERSISTENT remove error: trial selected twice
+PERSISTENT read error: unexpected delayed trial
+PERSISTENT partial writes: all 4 stale labels select trial on fresh read
+PERSISTENT power cut: only final durable image excludes stale reads
+RAM only: invalid selection refused, cancel, restart, no label writes
+RAM only: pre-selection failure, restart with pool available
+RAM only: cold reset discards selection before and after assumed handoff
+HOST ONLY. No firmware, controller flush, loader config, reset or BE qualified.
+c893 RAM: 65536 schedules, 9920 repeat, 10880 delayed, 4096 clean volatile returns
+c893 RAM: 21 interrupted probes, 19 stale keys, 42 isolated selections, 0 fallback writes
+c893 RAM: 4 delayed choices after two normal selections, 2 unknown states rejected
+c893 RAM: invalid first payload hides later bootonce until next read, no fallback on import failure

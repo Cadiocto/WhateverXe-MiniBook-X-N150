@@ -30,6 +30,10 @@ struct i915n_check3 {
 	void *ctx, *rq, *timeline;
 	struct drm_i915_gem_object *obj;
 	struct drm_file *file;
+	struct drm_file *bound_file;
+	void *bound_ctx, *bound_owner, *source, *view, *pages, *reservation;
+	void *pinned[16], *objects[16];
+	unsigned count;
 	struct n150_check3_session session;
 };
 struct i915n_lifetime {

@@ -35,6 +35,10 @@ struct i915n_check3 {
 	bool halted, stopping, cpu_revoked;
 	void *owner, *ctx, *obj, *rq, *timeline;
 	struct drm_file *file;
+	struct drm_file *bound_file;
+	void *bound_ctx, *bound_owner, *source, *view, *pages, *reservation;
+	void *pinned[16], *objects[16];
+	unsigned count;
 	struct drm_i915_private *i915;
 	struct n150_check3_session session;
 };
