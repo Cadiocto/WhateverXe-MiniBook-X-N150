@@ -1,0 +1,15 @@
+tesseract 5.5.0
+14 28 prompt prompt accepted True pair_ms 466
+14 28 prompt cursor accepted False pair_ms 488
+14 28 prompt history accepted False pair_ms 466
+14 28 history history accepted False pair_ms None
+14 28 cursor cursor accepted False pair_ms None
+14 28 1 1 accepted False pair_ms None
+14 28 14 14 accepted False pair_ms None
+11 22 prompt prompt accepted True pair_ms 467
+11 22 prompt cursor accepted False pair_ms 469
+11 22 prompt history accepted False pair_ms 485
+11 22 history history accepted False pair_ms None
+11 22 cursor cursor accepted False pair_ms None
+11 22 1 1 accepted False pair_ms None
+11 22 11 11 accepted False pair_ms None

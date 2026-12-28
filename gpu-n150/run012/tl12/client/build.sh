@@ -16,12 +16,14 @@ src=("$a/first.c" "$a/providers.c")
 if [[ ${3:-} == linux-control ]]; then
     [[ $(uname -sm) == 'Linux x86_64' && -f $4/hostgl.h ]]
     cc=(gcc "${cc[@]}" -I"$4")
+    linker=(/usr/bin/ld -shared -z noexecstack)
     gl=(-l:libEGL.so.1 -l:libGLESv2.so.2 -ldl)
     ldd=(ldd -r)
 else
     [[ $# == 2 && $(uname -s) == SunOS && $(isainfo -k) == amd64 ]]
     cc=(/usr/gcc/14/bin/gcc "${cc[@]}" -D__EXTENSIONS__ -DEGL_NO_X11 -include sys/ioccom.h)
     mesa=/usr/lib/mesa/amd64
+    linker=(/usr/bin/ld -64 -G -B direct)
     gl=(-L"$mesa" -lEGL -lGLESv2 -ldl)
     export LD_LIBRARY_PATH_64="$mesa"
     ldd=(/usr/bin/ldd -r)
@@ -33,7 +35,12 @@ set -x
 "${cc[@]}" abi.c -o abi
 ./abi > "$out/abi.txt"
 so=qualification-capture.so
-"${cc[@]}" -fPIC -shared -Wl,-z,defs "${src[@]}" "${gl[@]}" -o "$so"
+# GCC 14 on OI adds its own library directory to both dynamic search
+# paths when driving the link. This C-only DSO needs neither that path
+# nor the GCC CRT. Keep normal driver links for the test executables.
+"${cc[@]}" -fPIC -c "${src[0]}" -o first.o
+"${cc[@]}" -fPIC -c "${src[1]}" -o providers.o
+"${linker[@]}" -z defs -z text -z now -o "$so" first.o providers.o "${gl[@]}" -lc
 readelf -W -h -d --dyn-syms "$so" > "$out/elf.txt"
 "${ldd[@]}" "./$so" > "$out/ldd.txt" 2>&1
 "${cc[@]}" "$a/no_context.c" "./$so" "${gl[@]}" -o deny

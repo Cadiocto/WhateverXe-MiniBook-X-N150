@@ -41,12 +41,16 @@ class Accounting(unittest.TestCase):
 
     def test_two_live_frames(self):
         row=dict(ok=True,running=True,mode='cold',observations=['console-session','os','kernel'],
-                 live_first_frames=1,session_frames=2,screen={'pixel-shell':2})
+                 live_first_frames=1,session_frames=2,screen={'pixel-shell':2},
+                 pre_ocr_pairs=1,raster_pairs=1,last_pair_ms=470,confirmed_pre_ocr_pair=True)
         cc.live_session(row)
         for extra in ({'live_first_frames':0},{'live_first_frames':None},
                       {'live_first_frames':True},{'live_first_frames':2},
                       {'screen':{'pixel-shell':1}},{'session_frames':1},
-                      {'running':False},{'ok':False},{'observations':['login']}):
+                      {'running':False},{'ok':False},{'observations':['login']},
+                      {'last_pair_ms':449},{'last_pair_ms':3001},{'last_pair_ms':True},
+                      {'pre_ocr_pairs':0},{'raster_pairs':2},{'raster_pairs':True},
+                      {'raster_pairs':0},{'confirmed_pre_ocr_pair':False}):
             with self.assertRaises(ValueError):
                 cc.live_session({**row,**extra})
 

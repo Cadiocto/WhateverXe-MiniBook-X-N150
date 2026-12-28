@@ -40,7 +40,22 @@ def geometry(frame):
     require(total<=h,'impossible band layout')
 
 
+def pair_counts(row):
+    fields={'pre_ocr_pairs','raster_pairs','confirmed_pre_ocr_pair','last_pair_ms'}
+    if not fields.intersection(row):
+        return
+    attempts=row.get('pre_ocr_pairs')
+    matched=row.get('raster_pairs',0)
+    require(row.get('mode')=='cold' and number(attempts,1,300) and
+            number(matched,0,attempts),'capture pair count')
+    require(number(row.get('last_pair_ms'),450,3000),'capture interval')
+    if 'confirmed_pre_ocr_pair' in row:
+        require(row['confirmed_pre_ocr_pair'] is True and matched and
+                row.get('session_frames')==2,'missing prompt pair')
+
+
 def check(row):
+    pair_counts(row)
     stats=row.get('screen',{})
     total=stats.get('stripe-unavailable',0)
     counts={k[13:]:v for k,v in stats.items() if k.startswith('stripe-cause-')}
@@ -77,7 +92,9 @@ def live_session(row):
     if row['mode']!='cold':
         return
     require('console-session' in row['observations'],'expected automatic console')
-    require(row.get('session_frames')==2,'two consecutive full prompts')
+    require(number(row.get('session_frames'),2,2),'two consecutive full prompts')
+    pair_counts(row)
+    require(row.get('confirmed_pre_ocr_pair') is True,'expected paired raster evidence')
     require(number(row.get('live_first_frames'),1,2000),'missing live first sample')
     counts=[row['screen'].get(k,0) for k in ('tail1-shell','tail2-shell','pixel-shell')]
     require(all(number(n,0,2000) for n in counts) and

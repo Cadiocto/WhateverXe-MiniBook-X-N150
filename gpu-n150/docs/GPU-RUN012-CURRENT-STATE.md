@@ -1,3 +1,9 @@
+## GPU-RUN012 · TL12 · 2026-12-28T15:29:32+05:00 · Исправлена компоновка DSO клиента, отрицательный контроль оставлен
+
+На [4357085d](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/4357085dcff5dcca5c757de95a12dbc14bf4895a) воспроизведён отказ на исходном ELF Paired №8 a84f0cd82f98c59f4495da4ba9a91d7b2312e3a4e196a982f2813954c5bc0545. [Разделены GCC и ld](../run012/tl12/client/build.sh). В Linux принята чистая DSO, отвергнута копия с тем же встроенным путём. Синтетические проверки 16+14 пройдены. Запрет RPATH/RUNPATH не менялся. Для испытания в OpenIndiana нужен следующий запуск после завершения Stock №8 и разбора его архива.
+
+Проверен [распознаватель с реальным Tesseract](../run012/tl12/return/pair-real-ocr.txt), обе правильные пары приняты и все 12 ложных отвергнуты. [Репетиция №12](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52275658667/job/161663142167) выполняется. Дальше сверить два независимых кадра на каждом холодном старте и все периоды прерывания. Физический запуск HOLD.
+
 ## GPU-RUN012 · TL12 · 2026-12-28T15:27:42+05:00 · Linux №18 принят локально, OpenIndiana №8 остановилась на проверке клиента
 
 На [7383cd0f](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/7383cd0f97e8c1b6fdb137cabe2229ea7a5ab1de) запущена [репетиция №12](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52275658667). Полный прогон в [чистой копии №8](../run012/tl12/evidence/linux-full8.txt) успешен. Проверены [описи Linux №18](../run012/tl12/evidence/linux-18.txt), 3376 входов и 2212 записей об объектах. На Linux повторены [DRI3 и графика](../run012/tl12/desktop/RESULTS.txt), 49 кадров Canvas, 12 кадров 3D с MSAA, 48 кадров четырёх кодеков на CPU. См. [учёт ресурсов](../run012/tl12/iris/RESOURCES-RU.md) и [сравнение 14 сценариев](../run012/tl12/evidence/stop-comparison.txt).
