@@ -1,0 +1,36 @@
+--- a/decode.c
++++ b/decode.c
+@@ -250,8 +250,15 @@
+         s->ctx->profile!=s->type->profile)
+         return -1;
+-    int64_t pts=av_rescale_q(f->best_effort_timestamp,s->fmt->streams[s->stream]->time_base,
+-                             (AVRational){1,1000000});
+-    if (pts<0 || (s->count && pts<=s->last_pts) || s->count==UINT_MAX ||
+-        (!s->playback && pts!=40000LL*s->count))
++    /* At 30000/1001 fps, 3003/90000 s is before a cut at 33367 us,
++     * but 6006/90000 s is not due on an audio clock reading 66733 us.
++     * With integer microsecond clocks these are opposite rounding rules.
++     * Always rescale the absolute timestamp to avoid accumulated drift. */
++    AVRational tb=s->fmt->streams[s->stream]->time_base;
++    int64_t stamp=f->best_effort_timestamp;
++    int64_t floor_us=av_rescale_q_rnd(stamp,tb,AV_TIME_BASE_Q,AV_ROUND_DOWN);
++    int64_t pts=av_rescale_q_rnd(stamp,tb,AV_TIME_BASE_Q,AV_ROUND_UP);
++    if (floor_us<0 || pts<floor_us || (s->count && pts<=s->last_pts) ||
++        s->count==UINT_MAX ||
++        (!s->playback && (floor_us!=pts || pts!=40000LL*s->count)))
+         return -1;
+     s->last_pts=pts;
+@@ -271,5 +278,5 @@
+     /* Seek lands at a random-access point. Validate and synchronize every
+      * reference picture, but never queue or present one before the cut. */
+-    if (pts<s->first_pts) {
++    if (floor_us<s->first_pts) {
+         s->preroll++;
+         return 0;
+--- a/avsync.c
++++ b/avsync.c
+@@ -260,3 +260,4 @@
+         check(i);
+     puts("A/V lookahead: VFR, EOF, no audio, VA frame lifetime and six refusals verified");
++    return 0;
+ }

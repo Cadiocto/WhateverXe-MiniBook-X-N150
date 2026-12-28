@@ -18,6 +18,7 @@ chmod +x "$out/cc"
 CC="$out/cc" bash tl11/media/build.sh tl06 "$out/player" "$headers"
 python3 -IB tl11/media/check.py "$out/player/probe" "$clips" --avsync "$out/player/avsync"
 python3 -IB "$here/seek.py" "$out/player/probe" "$clips"
+bash "$here/fractional.sh" "$clips" "$headers" "$out"
 python3 -IB tl11/media/colors.py "$out/player/libn150video.so" "$clips"
 gcc -std=gnu11 -Wall -Wextra -Werror -O2 -Itl11/media -Itl06/composition \
     -I"$headers/ffmpeg" -I"$headers/va" -I"$headers/libdrm" -I"$headers/libdrm/include/drm" \
