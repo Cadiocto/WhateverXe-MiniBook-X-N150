@@ -1,0 +1,20 @@
+{
+  "artifact": "18043267034.zip",
+  "attempt": 1,
+  "commit": "b9aa7744332c67367f441bda19250ee266c7aaf9",
+  "data_pages": 3,
+  "fine_fence_pages": 1,
+  "hardware": "NOT TESTED",
+  "objects": 9,
+  "observed_sha256": "ef6efbf921a82c177595c6003cc9d9cc2f385483cdc225c659b870422fe49057",
+  "pages": 725,
+  "parent": "2857b4646445ab5712070bc932c9f1ae9b937b01",
+  "rejected_omissions": 15,
+  "request_byte_match": true,
+  "run": 52279534690,
+  "sha256": "561d53a928a8bedc7aa770eef66add82707fe11edfc7af6816100719c57b1d1a",
+  "write_indexes": [
+    3,
+    8
+  ]
+}
