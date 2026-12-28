@@ -1,0 +1,12 @@
+51c248e3cdf53a81cf898a3702a08a3ce128a569c54b6dcb646e957e109870c6 review-69dbc34833fd0f1cd16687f4f8963e8014f8c808.zip
+HOLD. Static review only. No driver execution, installation or activation.
+Verified offline review, HOLD e97fa251ed8081ab628eb98e92a61dd110886005 52249025280
+paired 377 SDT, 2 SMAP, 29 misplaced exports detected (synthetic)
+paired 8 providers, 8 cross-profile substitutions refused, changed, missing, link, FIFO, linked directory rejected. HOLD
+stock 377 SDT, 2 SMAP, 29 misplaced exports detected (synthetic)
+stock 8 providers, 8 cross-profile substitutions refused, changed, missing, link, FIFO, linked directory rejected. HOLD
+Run 52249025280 attempt 1 offline SDK copies only
+Independent package/ from git archive 69dbc34833fd0f1cd16687f4f8963e8014f8c808
+review.py build x2 -> cmp PASS; calls.py x2 -> cmp PASS
+51c248e3cdf53a81cf898a3702a08a3ce128a569c54b6dcb646e957e109870c6  second.zip
+aa01a6d534ad7c25dff43d7f8166cb600a94738b735e211e0f312ada3faf76d7  calls.json

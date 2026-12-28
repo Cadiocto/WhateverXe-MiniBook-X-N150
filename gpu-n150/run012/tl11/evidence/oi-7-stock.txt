@@ -1,0 +1,17 @@
+HOLD. Single-profile static check only. No package or driver execution.
+stock e97fa251ed8081ab628eb98e92a61dd110886005 ff032266a5c4db0c817e1331ae5bc8996f706c0b run 52249025280 attempt 1
+stock/evidence 18038725894 sha256:65691281601a69cc9acdce5bcbce331f2e313c051057a0cfef12d40c74741d9a
+stock/native 18038620509 sha256:9f5bbc30bed36b1d54184cda92f7c2d557470bd349c70719b84bb76a8f6c9ae8
+A0 verified 14 ELF roles, 1808 module imports, 32 console imports, 0 private SDK definitions. drm_module.a 7e5af8ad0321f3a1e36799256031a23113aad4a6f82c908869000293f482cf02
+A0 CTF v2 12 DDI layouts matched genunix, dev_info 720 bytes, drm_device 8528 bytes
+SDK imports outside direct packaged owners A0 {'genunix': 303, 'npe': 27, 'rootnex': 2, 'specfs': 2, 'unix': 74}
+A1 verified 14 ELF roles, 1808 module imports, 32 console imports, 0 private SDK definitions. drm_module.a 1d517f164290b82258a598c7726e3e53a73d47550ca1231774c9bf9fb85cc024
+A1 CTF v2 12 DDI layouts matched genunix, dev_info 720 bytes, drm_device 8528 bytes
+SDK imports outside direct packaged owners A1 {'genunix': 303, 'npe': 27, 'rootnex': 2, 'specfs': 2, 'unix': 74}
+External OS components dtracestubs, fs/fifofs, misc/acpica, misc/pci_autoconfig, misc/pcie
+
+qemu-guard.jsonl (selected fields)
+preflight ACCEPT_KVM {'acl_refreshed': False, 'kvm_api': 12}
+vm ALLOW_READ_ONLY_QUERY None
+vm ALLOW_READ_ONLY_QUERY None
+vm ACCEPT_KVM {'acl_refreshed': False, 'kvm_api': 12}

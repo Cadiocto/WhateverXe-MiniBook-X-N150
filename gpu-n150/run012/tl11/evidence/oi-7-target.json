@@ -1,0 +1,80 @@
+{
+  "artifacts": {
+    "paired/evidence": {
+      "digest": "sha256:9d516c1fd98909a19bdade46cff615a32b3c41ab67b95b6d596caa0d318ac4f8",
+      "id": 18033599404,
+      "name": "TL11-paired-evidence-52249025280-1",
+      "size_in_bytes": 8930334
+    },
+    "paired/native": {
+      "digest": "sha256:2f4cfc7670c84722bd4789a8af5b0313880e2aabdfcee1707437c86678972391",
+      "id": 18034442377,
+      "name": "TL11-paired-native-52249025280-1",
+      "size_in_bytes": 42155255
+    },
+    "stock/evidence": {
+      "digest": "sha256:65691281601a69cc9acdce5bcbce331f2e313c051057a0cfef12d40c74741d9a",
+      "id": 18038725894,
+      "name": "TL11-stock-evidence-52249025280-1",
+      "size_in_bytes": 8764446
+    },
+    "stock/native": {
+      "digest": "sha256:9f5bbc30bed36b1d54184cda92f7c2d557470bd349c70719b84bb76a8f6c9ae8",
+      "id": 18038620509,
+      "name": "TL11-stock-native-52249025280-1",
+      "size_in_bytes": 41786284
+    }
+  },
+  "attempt": 1,
+  "boot": "HOST_ONLY_REPEAT_AND_DELAY_OBSERVED",
+  "branch": "agent/oi-intel-n150-gpu",
+  "device": "0000:00:02.0 8086:46d4 1e50:8039 rev 00",
+  "installable": false,
+  "isa": "amd64",
+  "native_build": "STATIC_PASS",
+  "physical_gpu": "NOT_TESTED",
+  "platform": "i86pc",
+  "repo": "Cadiocto/WhateverXe-MiniBook-X-N150",
+  "run": 52249025280,
+  "schema": "TL11-NATIVE-REVIEW-1",
+  "source": {
+    "commit": "e97fa251ed8081ab628eb98e92a61dd110886005",
+    "data_v1": true,
+    "lkpi_exports": [
+      "lkpi_npe_accept",
+      "lkpi_npe_bind",
+      "lkpi_npe_cancel",
+      "lkpi_npe_cutoff",
+      "lkpi_npe_data_alloc",
+      "lkpi_npe_data_discard",
+      "lkpi_npe_dormant",
+      "lkpi_npe_drain_command",
+      "lkpi_npe_gem_collect",
+      "lkpi_npe_gem_current",
+      "lkpi_npe_gem_visit",
+      "lkpi_npe_prepare",
+      "lkpi_npe_probe",
+      "lkpi_npe_probe_check3",
+      "lkpi_npe_probe_epoch",
+      "lkpi_npe_probe_owner",
+      "lkpi_npe_quiesce",
+      "lkpi_npe_remove_result",
+      "lkpi_npe_shutdown",
+      "lkpi_npe_submit",
+      "lkpi_npe_unbind",
+      "lkpi_npe_unbinding"
+    ],
+    "parent": "ff032266a5c4db0c817e1331ae5bc8996f706c0b",
+    "review_commit": "69dbc34833fd0f1cd16687f4f8963e8014f8c808",
+    "source_trees": {
+      "A0": "94e5a0a0f1025391c4472618874600f55892bc6e",
+      "A1": "bccbc209dc7930d7bc4a69f5530c51aba0e7f268",
+      "ddi": "a11e5592f13e2ec7975a7a5e804fefe023836494",
+      "gate": "7b2d6fe241bde941308ef2b6fa922129e6807490"
+    },
+    "tree": "bd84c4651c2da68bcc1dd13499653c93efcfee59",
+    "view_v1": true
+  },
+  "state": "HOLD",
+  "vm_driver": "NOT_TESTED"
+}

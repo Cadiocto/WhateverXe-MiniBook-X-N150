@@ -1,0 +1,132 @@
+{
+  "attempt": 1,
+  "commit": "e97fa251ed8081ab628eb98e92a61dd110886005",
+  "controller_abi": true,
+  "objects": {
+    "paired/A0/display": {
+      "calls": [],
+      "module_calls": [],
+      "module_sha256": "8cb5e8a8936482feffdf2feb4bfd07862ddcb8429f6b54c236502288d278733a",
+      "object_sha256": "7d5f38bb963faee22c4e2e9a1bfca7e3e8af55204ad2c81ae4fe782fe2b44c23",
+      "reserve_definitions": 1
+    },
+    "paired/A0/headless": {
+      "calls": [
+        {
+          "caller": "i915n_private_prepare",
+          "offset": "0xbac",
+          "target": "lkpi_npe_probe_owner"
+        },
+        {
+          "caller": "i915n_private_same",
+          "offset": "0xcbe",
+          "target": "lkpi_npe_probe_owner"
+        },
+        {
+          "caller": "i915n_private_register",
+          "offset": "0x71dc",
+          "target": "i915n_check3_reserve"
+        }
+      ],
+      "module_calls": [
+        {
+          "caller": "i915n_private_prepare",
+          "offset": "0x7b82c",
+          "target": "lkpi_npe_probe_owner"
+        },
+        {
+          "caller": "i915n_private_same",
+          "offset": "0x7b93e",
+          "target": "lkpi_npe_probe_owner"
+        },
+        {
+          "caller": "i915n_private_register",
+          "offset": "0x81e5c",
+          "target": "i915n_check3_reserve"
+        }
+      ],
+      "module_sha256": "f5fb7fc02dfe7d094fdfb84e9d0879fc0aea196e5a17d3b2b91ecd611559428c",
+      "object_sha256": "c2f09198548704ae8f957cb983bcff1b9cce4ea1b067fb8de988f68af48b2b12",
+      "reserve_definitions": 1
+    },
+    "paired/A1/display": {
+      "calls": [],
+      "module_calls": [],
+      "module_sha256": "b7d83d3b308f04adc4504b56aa889a8943bebb5fd860286ce345d389a597845f",
+      "object_sha256": "883fd0513e27c4e8249b9d646d2b6d23a32f0802276e9dcfbb4593a97391f3d3",
+      "reserve_definitions": 1
+    },
+    "paired/A1/headless": {
+      "calls": [
+        {
+          "caller": "i915n_private_prepare",
+          "offset": "0xbac",
+          "target": "lkpi_npe_probe_owner"
+        },
+        {
+          "caller": "i915n_private_same",
+          "offset": "0xcbe",
+          "target": "lkpi_npe_probe_owner"
+        },
+        {
+          "caller": "i915n_private_register",
+          "offset": "0x71dc",
+          "target": "i915n_check3_reserve"
+        }
+      ],
+      "module_calls": [
+        {
+          "caller": "i915n_private_prepare",
+          "offset": "0x7b82c",
+          "target": "lkpi_npe_probe_owner"
+        },
+        {
+          "caller": "i915n_private_same",
+          "offset": "0x7b93e",
+          "target": "lkpi_npe_probe_owner"
+        },
+        {
+          "caller": "i915n_private_register",
+          "offset": "0x81e5c",
+          "target": "i915n_check3_reserve"
+        }
+      ],
+      "module_sha256": "e294e0e006655df3815f484d003d69df9fdff6546a63236b6d1be36a96075a12",
+      "object_sha256": "9135e0a52d4ec35615912815ac7e9d375bf1477e9dd5b9fba07ef214e5c1fb00",
+      "reserve_definitions": 1
+    },
+    "stock/A0/display": {
+      "calls": [],
+      "module_calls": [],
+      "module_sha256": "2f30e9c1e88e6e556d8ed62f490ea146000934971474e2e568e6d0e8ac850e36",
+      "object_sha256": "a2cd130baf5c63476f9f0040c53e683a61459ca940bb6d086dbd9406822d2b69",
+      "reserve_definitions": 0
+    },
+    "stock/A0/headless": {
+      "calls": [],
+      "module_calls": [],
+      "module_sha256": "802cd392365fb6c28ae6a28537813e4999e5e293651fcb5bfe15da3e29b0c797",
+      "object_sha256": "d98b53c4eb5390ed6973a5a93e9b13c3d28b280670f7ea96e787b33035b46976",
+      "reserve_definitions": 0
+    },
+    "stock/A1/display": {
+      "calls": [],
+      "module_calls": [],
+      "module_sha256": "2767386bca0c5c12c8d8b2e105d50e4dab773fb181175f05999a80afbf865fc7",
+      "object_sha256": "f047bfb6383a89b915f7911fa37cdead14f5ffcaa3f3ed7d693273e76ff3f816",
+      "reserve_definitions": 0
+    },
+    "stock/A1/headless": {
+      "calls": [],
+      "module_calls": [],
+      "module_sha256": "d79815ccd912f031f5ad71bc1ca4b165c15fc96aae11787516e10e95166d1eaf",
+      "object_sha256": "84f8208f88e104d4729177bf3c5ace3be453803175427b4375805e92deb01c06",
+      "reserve_definitions": 0
+    }
+  },
+  "review_sha256": "51c248e3cdf53a81cf898a3702a08a3ce128a569c54b6dcb646e957e109870c6",
+  "run": 52249025280,
+  "runtime": "NOT TESTED",
+  "scope": "Direct calls in .text of input objects and linked i915n",
+  "state": "HOLD"
+}
