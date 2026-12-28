@@ -230,11 +230,13 @@ static bool check3_mia_reset(struct intel_gt *gt)
 	       !(status & GS_MIA_MASK);
 }
 
-/* The odd epoch blocks host admission. GuC can still update the
- * descriptors until MIA is in reset. Inspect them again under the
- * rpm_check lock order, including on each later owner retry.
+/* Capture the expected transition before rpm_check commits. An odd
+ * epoch alone is ambiguous after reopen. A drained queue may also
+ * have progressed to a new pair of equal pointers. Compare the same
+ * transport under the rpm_check lock order through STOP and retries.
  */
-static bool check3_ct_idle_closed(struct intel_guc_ct *ct)
+static bool check3_ct_idle_closed(struct i915n_check3 *c, struct intel_guc_ct *ct,
+				  bool capture)
 {
 	struct intel_guc_ct_buffer *tx = &ct->ctbs.send;
 	struct intel_guc_ct_buffer *rx = &ct->ctbs.recv;
@@ -244,8 +246,17 @@ static bool check3_ct_idle_closed(struct intel_guc_ct *ct)
 	spin_lock_irqsave(&tx->lock, flags);
 	spin_lock(&rx->lock);
 	spin_lock(&ct->requests.lock);
-	idle = (ct->rpm_epoch & 1) && !ct->opening &&
-	       tx->desc && rx->desc && !tx->broken && !rx->broken &&
+	if (capture)
+		idle = !c->halt_epoch && ct->enabled && !(ct->rpm_epoch & 1) &&
+		       ct->rpm_epoch < (u32)-2;
+	else
+		idle = (ct->rpm_epoch & 1) && ct->rpm_epoch == c->halt_epoch &&
+		       tx->desc == c->halt_tx && rx->desc == c->halt_rx &&
+		       tx->tail == c->halt_tail && rx->head == c->halt_head &&
+		       tx->size == c->halt_tx_size && rx->size == c->halt_rx_size &&
+		       rx->resv_space == c->halt_resv;
+	idle = idle && !ct->opening && tx->desc && rx->desc &&
+	       tx->desc != rx->desc && !tx->broken && !rx->broken &&
 	       tx->tail < tx->size && rx->head < rx->size &&
 	       rx->resv_space < rx->size &&
 	       !READ_ONCE(tx->desc->status) && !READ_ONCE(rx->desc->status) &&
@@ -257,23 +268,38 @@ static bool check3_ct_idle_closed(struct intel_guc_ct *ct)
 	       !atomic_read(&ct->requests.dispatching) &&
 	       list_empty(&ct->requests.pending) &&
 	       list_empty(&ct->requests.incoming);
+	if (capture && idle) {
+		c->halt_epoch = ct->rpm_epoch + 1;
+		c->halt_tx = tx->desc;
+		c->halt_rx = rx->desc;
+		c->halt_tail = tx->tail;
+		c->halt_head = rx->head;
+		c->halt_tx_size = tx->size;
+		c->halt_rx_size = rx->size;
+		c->halt_resv = rx->resv_space;
+	}
 	spin_unlock(&ct->requests.lock);
 	spin_unlock(&rx->lock);
 	spin_unlock_irqrestore(&tx->lock, flags);
 	return idle;
 }
 
-static bool check3_uc_held(struct intel_gt *gt)
+/* MIA access needs forcewake. After PM put only the CPU mappings and
+ * host state can be checked. Never treat them as a new MIA sample. */
+static bool check3_uc_held(struct i915n_check3 *c, struct intel_gt *gt, bool mmio)
 {
-	return check3_mia_reset(gt) &&
+	return (!mmio || check3_mia_reset(gt)) &&
+	       intel_uc_uses_guc(&gt->uc) == !!c->halt_epoch &&
+	       !intel_uc_uses_guc_submission(&gt->uc) && !intel_uc_uses_huc(&gt->uc) &&
+	       !intel_uc_uses_guc_rc(&gt->uc) &&
+	       !intel_uc_fw_is_loaded(&gt->uc.guc.fw) &&
 	       !intel_guc_is_fw_running(&gt->uc.guc) &&
 	       !READ_ONCE(gt->uc.guc.interrupts.enabled) &&
 	       !READ_ONCE(gt->uc.guc.ct.enabled) &&
 	       !READ_ONCE(gt->uc.guc.ct.opening) &&
 	       !atomic_read(&gt->uc.guc.ct.requests.dispatching) &&
 	       !atomic_read(&gt->uc.guc.outstanding_submission_g2h) &&
-	       (!intel_uc_uses_guc(&gt->uc) ||
-		check3_ct_idle_closed(&gt->uc.guc.ct));
+	       (!c->halt_epoch || check3_ct_idle_closed(c, &gt->uc.guc.ct, false));
 }
 
 static bool check3_workers_idle(struct intel_gt *gt)
@@ -351,8 +377,8 @@ static int check3_aux_stop(struct i915n_check3 *c, struct intel_gt *gt)
 	struct intel_guc *guc = &gt->uc.guc;
 	int err;
 
-	if (!intel_uc_uses_guc(&gt->uc) || c->aux_stopped)
-		return check3_uc_held(gt) ? 0 : -EIO;
+	if (!intel_uc_uses_guc(&gt->uc) || c->aux_stopped || c->halted)
+		return check3_uc_held(c, gt, true) ? 0 : -EIO;
 	if (intel_uc_uses_huc(&gt->uc) || intel_uc_uses_guc_submission(&gt->uc) ||
 	    intel_uc_uses_guc_rc(&gt->uc) || !intel_guc_is_fw_running(guc) ||
 	    !guc->interrupts.disable || !READ_ONCE(guc->ct.enabled) ||
@@ -363,18 +389,20 @@ static int check3_aux_stop(struct i915n_check3 *c, struct intel_gt *gt)
 
 	/* Both CT queues and their shadow indices must be consistent.
 	 * The odd epoch closes new CT traffic under the queue locks. */
+	if (!check3_ct_idle_closed(c, &guc->ct, true))
+		return -EIO;
 	err = intel_guc_ct_rpm_check(&guc->ct, true);
 	if (err)
 		return err < 0 ? err : -EIO;
 	if (i915n_owner_status(gt->i915, 0) ||
-	    !(READ_ONCE(guc->ct.rpm_epoch) & 1) ||
+	    READ_ONCE(guc->ct.rpm_epoch) != c->halt_epoch ||
 	    !check3_workers_idle(gt))
 		return -EIO;
 	intel_guc_disable_interrupts(guc);
 	if (READ_ONCE(guc->interrupts.enabled) ||
 	    i915n_owner_status(gt->i915, 0) || READ_ONCE(gt->reset.flags) ||
 	    !READ_ONCE(guc->ct.enabled) || !check3_workers_idle(gt) ||
-	    !check3_ct_idle_closed(&guc->ct))
+	    !check3_ct_idle_closed(c, &guc->ct, false))
 		return -EIO;
 	err = intel_reset_guc(gt);
 	if (err)
@@ -387,7 +415,7 @@ static int check3_aux_stop(struct i915n_check3 *c, struct intel_gt *gt)
 		return -EIO;
 	intel_uc_fw_sanitize(&guc->fw);
 	intel_guc_ct_sanitize(&guc->ct);
-	if (!check3_uc_held(gt))
+	if (!check3_uc_held(c, gt, true))
 		return -EIO;
 	c->aux_stopped = true;
 	return 0;
@@ -534,7 +562,7 @@ static int check3_halt(struct i915n_check3 *c)
 
 		err = -EIO;
 		if (!check3_stop_guard(c, gt) || !check3_workers_idle(gt) ||
-		    (pass && !check3_uc_held(gt)))
+		    (pass && !check3_uc_held(c, gt, true)))
 			goto out;
 		for (i = 0; i < I915_NUM_ENGINES; i++) {
 			struct i915n_stopped_engine *saved = &c->stopped[i];
@@ -586,7 +614,7 @@ static int check3_halt(struct i915n_check3 *c)
 			if (err)
 				goto out;
 		} else if (pass >= 2) {
-			if (!check3_uc_held(gt) || !check3_workers_idle(gt) ||
+			if (!check3_uc_held(c, gt, true) || !check3_workers_idle(gt) ||
 			    !check3_parked(gt) || !check3_stop_guard(c, gt))
 				goto out;
 			err = pass == 2 ? i915n_ggtt_restore(i915) : 0;
@@ -603,7 +631,8 @@ out:
 put:
 	intel_runtime_pm_put(&i915->runtime_pm, wake);
 	if (!err && (!check3_stop_guard(c, gt) || !check3_parked(gt) ||
-	    !check3_workers_idle(gt) || !check3_forcewake_idle(gt->uncore)))
+	    !check3_workers_idle(gt) || !check3_forcewake_idle(gt->uncore) ||
+	    !check3_uc_held(c, gt, false) || !check3_stop_guard(c, gt)))
 		err = -EIO;
 	if (!err) {
 		for (i = 0; i < I915_NUM_ENGINES; ++i) {

@@ -75,6 +75,9 @@ struct i915n_check3 {
 	struct mutex lock;
 	bool halted, aux_stopped;
 	u32 halt_mask, halt_seq;
+	/* Expected closed epoch and queue positions, never dereference these. */
+	const struct guc_ct_buffer_desc *halt_tx, *halt_rx;
+	u32 halt_epoch, halt_tail, halt_head, halt_tx_size, halt_rx_size, halt_resv;
 	u64 halt_generation;
 	struct i915n_stopped_engine stopped[8 * sizeof(u32)];
 	u64 private_epoch;

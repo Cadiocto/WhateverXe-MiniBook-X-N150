@@ -1,0 +1,10 @@
+A0
+52 stale GuC states accepted by local halt. PM 23, restore 12, retry 9, CT close 8. Epoch boundaries and STOP timeout retry checked. CPU only.
+52 stale GuC states rejected by local halt. PM 23, restore 12, retry 9, CT close 8. Epoch boundaries and STOP timeout retry checked. CPU only.
+Auxiliary GuC: late G2H before reset, after reset and on retry rejected, stale RUNNING rejected. RAM only.
+Headless GT: 3 streamers, three observations including after GGTT restore, 88 refusals and 6 changed retries, no extra STOP, wake references balanced. RAM only.
+A1
+52 stale GuC states accepted by local halt. PM 23, restore 12, retry 9, CT close 8. Epoch boundaries and STOP timeout retry checked. CPU only.
+52 stale GuC states rejected by local halt. PM 23, restore 12, retry 9, CT close 8. Epoch boundaries and STOP timeout retry checked. CPU only.
+Auxiliary GuC: late G2H before reset, after reset and on retry rejected, stale RUNNING rejected. RAM only.
+Headless GT: 3 streamers, three observations including after GGTT restore, 88 refusals and 6 changed retries, no extra STOP, wake references balanced. RAM only.

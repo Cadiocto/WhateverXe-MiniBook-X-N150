@@ -1,0 +1,27 @@
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/intel_device_info.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/intel_device_info.c
+index bbe3a24fe3d9b26c91eafc795efe888b8f03e054..85299e39d8ebb4294cc58137d19a21163d3ad2fd 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/intel_device_info.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/intel_device_info.c
+@@ -367,7 +367,9 @@
+ void intel_device_info_runtime_init_early(struct drm_i915_private *i915)
+ {
+ 	intel_ipver_early_init(i915);
++#if !defined(__illumos__) || !defined(IMMU_NPE_RETIRE)
+ 	intel_device_info_subplatform_init(i915);
++#endif
+ }
+
+ /**
+@@ -418,6 +420,12 @@
+ 	memcpy(runtime, &INTEL_INFO(i915)->__runtime, sizeof(*runtime));
+
+ 	runtime->device_id = device_id;
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE)
++	/* Paired probe checks IS_PLATFORM before early_probe. Classify
++	 * from PCI only, after the runtime copy and before that guard.
++	 * Leave IP register access in the normal early probe. */
++	intel_device_info_subplatform_init(i915);
++#endif
+ }
+
+ void intel_driver_caps_print(const struct intel_driver_caps *caps,

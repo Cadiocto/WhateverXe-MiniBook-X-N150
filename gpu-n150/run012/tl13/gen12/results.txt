@@ -1,0 +1,10 @@
+A0 headless paired 365 PCI entries, 184 supported predicates, 15 LP refusals restored, 5 ADL-N classified including 46D4 and rejected, 355 late masks unchanged
+A0 headless stock identical objects, late masks unchanged
+A0 display paired 365 PCI entries, 184 supported predicates, 15 LP refusals restored, 5 ADL-N classified including 46D4 and rejected, 355 late masks unchanged
+A0 display stock identical objects, late masks unchanged
+CPU only. No PCI probe, owner, MMIO or DMA.
+A1 headless paired 365 PCI entries, 184 supported predicates, 15 LP refusals restored, 5 ADL-N classified including 46D4 and rejected, 355 late masks unchanged
+A1 headless stock identical objects, late masks unchanged
+A1 display paired 365 PCI entries, 184 supported predicates, 15 LP refusals restored, 5 ADL-N classified including 46D4 and rejected, 355 late masks unchanged
+A1 display stock identical objects, late masks unchanged
+CPU only. No PCI probe, owner, MMIO or DMA.
