@@ -49,12 +49,21 @@ class Test(unittest.TestCase):
             media=p.Media.__new__(p.Media)
             media.stock=path/'stock'
             media.vars=path/'vars.fd'
+            media.transient=path/'cold'
+            media.other=path/'other'
             media.trial=path/'copy.qcow2'
             for f in (media.stock,media.vars,media.trial):
                 f.touch()
             blocks=[{'inserted':{'file':str(f),'ro':f==p.CODE}}
                     for f in (p.CODE,media.vars,media.trial)]
+            media.transient.touch()
+            blocks[2]['inserted']['image']={'backing-filename':str(media.other),
+                'backing-image':{'filename':str(media.other)}}
             media.confirm(path,'early',blocks,{})
+            wrong=deepcopy(blocks)
+            wrong[2]['inserted']['image']['backing-image']['filename']=str(media.stock)
+            with self.assertRaises(ValueError):
+                media.confirm(path,'early',wrong,{})
             for mode,data in [('cold',blocks),('early',blocks[:-1]),
                               ('early',blocks+blocks[:1])]:
                 with self.assertRaises(ValueError):
@@ -70,7 +79,7 @@ class Test(unittest.TestCase):
         doc.update(status=p.STATUS,trial_base_unchanged=True,guest_dataset='UNVERIFIED',
                    physical_return='UNVERIFIED')
         for i,row in enumerate(doc['runs']):
-            row.update(stock_before='d'*64,stock_after='d'*64,flash_before=str(i)*64,
+            row.update(protected_cold=True,stock_before='d'*64,stock_after='d'*64,flash_before=str(i)*64,
                        flash_after=str(i+1)*64,boot_route='f'*64,boot_next_absent=True,
                        shared_flash=True,excluded=True,disk='stock' if row['mode']=='cold' else 'trial')
         self.assertEqual(p.verify(doc),p.STATUS)
@@ -86,7 +95,7 @@ class Test(unittest.TestCase):
             rejected+=1
         for i in range(8):
             for key in ['stock_before','stock_after','flash_before','flash_after','boot_route',
-                        'boot_next_absent','excluded','shared_flash','disk','running','ok','id']:
+                        'protected_cold','boot_next_absent','excluded','shared_flash','disk','running','ok','id']:
                 trial=deepcopy(doc)
                 trial['runs'][i][key]='wrong'
                 with self.assertRaises(ValueError):

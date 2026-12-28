@@ -19,7 +19,7 @@ import return_review as receipt
 require = old.require
 STORE = uuid.UUID('aaf32c78-947b-439a-a180-2e144ec37792').bytes_le
 GLOBAL = uuid.UUID('8be4df61-93ca-11d2-aa0d-00e098032b8c').bytes_le
-STATUS = 'OVMF_PERSISTENT_STOCK_ONLY'
+STATUS = 'OVMF_PERSISTENT_EFI_FROZEN_STOCK'
 CODE = '/usr/share/OVMF/OVMF_CODE_4M.fd'
 
 
@@ -82,6 +82,9 @@ class Media:
         require(not self.other.samefile(self.base) and vm.sha(self.other) == vm.HASH,
                 'independent trial backing')
         self.overlay(self.base, self.stock)
+        self.stock.chmod(0o444)
+        self.transient = root/'cold.qcow2'
+        require(not self.transient.exists(), 'previous cold state')
 
     @staticmethod
     def overlay(base, dest):
@@ -90,15 +93,17 @@ class Media:
 
     def attach(self, d, mode):
         cold = mode == 'cold'
-        disk = self.stock if cold else self.trial
+        disk = self.transient if cold else self.trial
         require(not self.trial.exists(), 'trial disk not excluded')
-        if not cold:
-            self.overlay(self.other, self.trial)
+        # Repeat the same immutable root on each cold return. Keep VARS
+        # across all boots, discard scratch writes including first-boot state.
+        require(not self.transient.exists(), 'cold overlay still present')
+        self.overlay(self.stock if cold else self.other, disk)
         os.link(disk, d/'copy.qcow2')
         os.link(self.vars, d/'vars.fd')
         info = json.loads(sp.check_output(['qemu-img','info','--output=json',disk]))
         require(info['format']=='qcow2' and info['backing-filename']==str(
-                self.base if cold else self.other), 'backing chain')
+                self.stock if cold else self.other), 'backing chain')
 
     def confirm(self, d, mode, blocks, data):
         cold = mode == 'cold'
@@ -110,15 +115,22 @@ class Media:
                 {str(disk), str(nvram), CODE}, 'unexpected attachment')
         for b in attached:
             require(b['ro'] is (b['file']==CODE), 'pflash or disk mode')
-        require(disk.samefile(self.stock if cold else self.trial) and
-                disk.samefile(self.stock) is cold and nvram.samefile(self.vars),
+        require(disk.samefile(self.transient if cold else self.trial) and
+                not disk.samefile(self.stock) and nvram.samefile(self.vars),
                 'disk or flash identity')
-        data.update(disk='stock' if cold else 'trial', shared_flash=True)
+        entry=next(b for b in attached if b['file']==str(disk))
+        expected=str(self.stock if cold else self.other)
+        require(entry['image']['backing-filename']==expected and
+                entry['image']['backing-image']['filename']==expected,
+                'wrong QMP backing')
+        data.update(protected_cold=True, disk='stock' if cold else 'trial', shared_flash=True)
 
     def release(self, d, mode):
         (d/'vars.fd').unlink()
         (d/'copy.qcow2').unlink()
-        if mode != 'cold':
+        if mode == 'cold':
+            self.transient.unlink()
+        else:
             # A future cold start cannot reuse even a healthy trial overlay.
             self.trial.unlink()
         require(self.vars.stat().st_nlink==self.stock.stat().st_nlink==1 and
@@ -146,8 +158,8 @@ def verify(doc):
                     previous['boot_route']==row['boot_route'], 'state continuity')
         else:
             require(row['flash_before']!=row['flash_after'], 'no OVMF initialization')
-        if not cold:
-            require(row['stock_before']==row['stock_after'], 'write during trial')
+        require(row['protected_cold'] is True and row['stock_before']==row['stock_after'],
+                'unprotected stock overlay')
         previous = row
     return STATUS
 
@@ -178,7 +190,7 @@ def rehearse(root, vm):
             vm.record()
             row.update(boot_route=boot_route(media.vars.read_bytes()),boot_next_absent=True)
             vm.record()
-            require(mode=='cold' or before[1]==row['stock_after'], 'stock modified')
+            require(before[1]==row['stock_after'], 'stock modified')
             require(ok or mode!='cold', 'cold boot failed')
     finally:
         vm.record(base_unchanged=vm.sha(disk)==vm.HASH,
