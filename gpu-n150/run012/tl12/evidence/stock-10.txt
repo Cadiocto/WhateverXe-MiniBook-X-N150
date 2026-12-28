@@ -1,0 +1,12 @@
+HOLD. Single-profile static check only. No package or driver execution.
+stock 175b98e2e381fba7c37125dfb81fda39eb6dce28 353f95d9eae17899eebb2f351f134cc16a948af1 run 52291378633 attempt 1
+stock/evidence 18055680214 sha256:b30e71636eb68f292e6195123c1b30e6ecd8f45da35ca9e3999d0f412f271391
+stock/native 18053749427 sha256:6c0cf6376d1943953bbe1c89fab5938bf1fd9e236b6abfa9a497df746dc9d378
+A0 verified 14 ELF roles, 1808 module imports, 32 console imports, 0 private SDK definitions. drm_module.a 7e5af8ad0321f3a1e36799256031a23113aad4a6f82c908869000293f482cf02
+A0 CTF v2 12 DDI layouts matched genunix, dev_info 720 bytes, drm_device 8528 bytes
+SDK imports outside direct packaged owners A0 {'genunix': 303, 'npe': 27, 'rootnex': 2, 'specfs': 2, 'unix': 74}
+A1 verified 14 ELF roles, 1808 module imports, 32 console imports, 0 private SDK definitions. drm_module.a 1d517f164290b82258a598c7726e3e53a73d47550ca1231774c9bf9fb85cc024
+A1 CTF v2 12 DDI layouts matched genunix, dev_info 720 bytes, drm_device 8528 bytes
+SDK imports outside direct packaged owners A1 {'genunix': 303, 'npe': 27, 'rootnex': 2, 'specfs': 2, 'unix': 74}
+External OS components dtracestubs, fs/fifofs, misc/acpica, misc/pci_autoconfig, misc/pcie
+{'sha256': 'd63d48b0ffd072528e6a901b627c7ff33ae59b68ba2ba1244ca8a6c1939c80eb', 'dependencies': ['libEGL.so.1', 'libGLESv2.so.2', 'libc.so.1', 'libdl.so.1'], 'synthetic': 16, 'receipt_matrix': 14, 'hardware': 'NOT TESTED'}
