@@ -1,0 +1,13 @@
+{
+  "attempt": 1,
+  "boots": 8,
+  "candidate_installed": false,
+  "commit": "fe5dd77cbc4bc2453ca75e499d1d8cb7c94b717c",
+  "digest": "sha256:7dc1c92c6c933cbbdd1208dbb1842961c78ec7cd9ac18792985a2009611d7efc",
+  "id": 18043181733,
+  "installable": false,
+  "parent": "9698d65b710e0867d8cfa69aed77cb6b955021eb",
+  "physical_return": "UNVERIFIED",
+  "run": 52277311165,
+  "status": "OVMF_STOCK_ONLY"
+}

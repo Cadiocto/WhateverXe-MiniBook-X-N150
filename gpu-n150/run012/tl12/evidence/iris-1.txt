@@ -1,0 +1,91 @@
+c258936b597d93f455fff8e27c0ed326eb4c8a966c82301572fc93d945ac68bb  18041653854.zip
+60a8c3375cff2d37d0405741bf472a2f0ec61047
+73f06c901b530dd2a433e7a22f1d6e824a450c08
+b69adc2adfbfe3eb985bd66cd06c61ca719ae9ae
+5d72cf386d359199ed991d1da2930d82620e30e8
+sha256:2f740d72315b0d6e4e1710e8ae0138dc344b1f78fa8bed2075aa5f2aee290114
+3319b8fea1eac633bffaeaa36f27054b4c82a24be3ffe25ea01fb006a2c0093b  first.c
+fa64970197a1cc8321e99ebfa9ab324b054c6729f9b21fd1ce692c3c277e6fa9  first.h
+8fc701126991fef8e9d13c3863e94ccedfda905652542fbb479c08c86a34c923  policy.h
+1ed06889b4d2c7cdeecc6e74ae4dee05a0ae6acec828b5626804b7349800416d  software.c
+6ef9739e56800d0eff62184da55cb4b77e50430272f6d518ec2486aff84d97cd  checks.c
+d2467664dd9bb0e665f5a66402f8ef48b5bd94eafef09e21751af1ff70834811  ../../tl06/first/guarded.c
+76ae9edbf93b338f863048593b898653bfeff62b7299f8d54a30dd2a268b29da  /src/pair/A0/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+459e69ac62911796f2b8f3fc4a457acec127305fd9f9bb47d8137b19d3953c21  /src/pair/A0/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_request.c
+76ae9edbf93b338f863048593b898653bfeff62b7299f8d54a30dd2a268b29da  /src/pair/A1/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c
+459e69ac62911796f2b8f3fc4a457acec127305fd9f9bb47d8137b19d3953c21  /src/pair/A1/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_request.c
+d4a782a79f5641ca8e00ea49f645c9320fce00fe7dbe4d06d98e89d55582fdbe  /src/pair/gate/usr/src/uts/i86pc/io/pciex/npe.c
+5991dfb75663551a06efa6b78641f1356f831d11b544f36efd9462387cd8eaa8  /src/gpu-n150/run012/tl11/first/first.diff
+6a15c6eadcc099f3b119345aee2849809436aaab383b576346ac6aff445a0443  control/control/client.o
+CPU CHECK-3 transport nominal PASS
+CPU CHECK-3 transport refusal PASS
+CPU CHECK-3 transport revision PASS
+CPU CHECK-3 transport close PASS
+CPU CHECK-3 transport copyout PASS
+CPU CHECK-3 transport slab PASS
+CPU CHECK-3 transport context PASS
+CPU CHECK-3 transport othergem PASS
+CPU CHECK-3 transport nofence PASS
+CPU CHECK-3 transport swap PASS
+CPU CHECK-3 transport early PASS
+CPU CHECK-3 transport stale PASS
+CPU CHECK-3 transport rcs1 PASS
+CPU CHECK-3 transport reset PASS
+CPU CHECK-3 transport repeat PASS
+CPU CHECK-3 transport drain PASS
+CPU CHECK-3 transport busy PASS
+682dcd992052b68e36d32cd48239734a2ba07528443353786d2cba3eebadb72c  control/transport/qualification.so
+2a9c8e72e64406f942f2eafb1a99bdf43965f10c
+6a15c6eadcc099f3b119345aee2849809436aaab383b576346ac6aff445a0443  private/sdk.o
+d1f6a15cca7b6a17eb8d0030e8a0e0cddff7b504eaccc94295867b026dd36ccd  /src/gpu-n150/run012/tl11/first/mesa-26.2.7.diff
+cf4fea595983aa06134f155eeb1ca628c35e38c156679636f37da158adb78ddc  src/gallium/drivers/iris/libiris.a.p/iris_fence.c.o
+aad99bb9d81e77b6ca6fb6ef2a05d0c046e0a808a2ba7061b4823eafe49b99ca  src/gallium/drivers/iris/libiris.a.p/iris_draw.c.o
+6919e54fde5dd54d0a18607d3077520c31e61cf0a2f0236d36516597e2c3b44b  src/gallium/drivers/iris/libiris.a.p/iris_context.c.o
+832cd90aabeadf67c7a5bd2c6102076b437662b2dc55dd72435a79d48729dc15  src/gallium/drivers/iris/libiris.a.p/iris_bufmgr.c.o
+2be1bcf4d2f678dae479c9d63f637218961398665cb2874f7da1865a14740f2a  src/gallium/drivers/iris/libiris.a.p/iris_batch.c.o
+2df89341a69a2967fe622d95f64858c859cd1ad90b0976822c788ac84d263108  src/gallium/drivers/iris/libiris.a.p/i915_iris_kmd_backend.c.o
+dfd18411b28644bde9c5134ab30c3c1ad76013c8db99fba5ce7e44a7150a0e90  build/src/gallium/targets/dri/libgallium-26.2.7.so
+b2d804cbcc687002a60cf7deac530768ed6691f4573c900af322b041efe3070a  build/src/egl/libEGL.so.1.0.0
+82fbf6899e3cae5e413334f53eeef31e5fcc6ec83b968ca7f76d6730b87af1c6  build/src/mesa/glapi/es2api/libGLESv2.so.2.0.0
+CPU CHECK-3 transport nominal PASS
+CPU CHECK-3 transport refusal PASS
+CPU CHECK-3 transport revision PASS
+CPU CHECK-3 transport close PASS
+CPU CHECK-3 transport copyout PASS
+CPU CHECK-3 transport slab PASS
+CPU CHECK-3 transport context PASS
+CPU CHECK-3 transport othergem PASS
+CPU CHECK-3 transport nofence PASS
+CPU CHECK-3 transport swap PASS
+CPU CHECK-3 transport early PASS
+CPU CHECK-3 transport stale PASS
+CPU CHECK-3 transport rcs1 PASS
+CPU CHECK-3 transport reset PASS
+CPU CHECK-3 transport repeat PASS
+CPU CHECK-3 transport drain PASS
+CPU CHECK-3 transport busy PASS
+3e30e18a03a34cd5b627b2a3ebc41b3da720884d877dee4aa01a5afeda3dfb1e  private/linked/qualification.so
+CPU shim EGL 1.5 renderer Mesa Intel(R) Graphics (ADL-N)
+CPU shim op=1 err=0
+CPU shim op=2 err=0
+CPU shim EXECBUFFER2 #1 flags=0xc1801 context=1 objects=9 bytes=768 fences=1
+CPU shim matched context=1 target=14 signal=3. JOB denied.
+CPU shim op=3 err=-61
+CPU shim op=5 err=-61
+CPU shim client primary=10 provider=61 cleanup=61 sent=1 jobs=1 ends=1
+CPU shim EGL 1.5 renderer Mesa Intel(R) Graphics (ADL-N)
+CPU shim op=1 err=0
+CPU shim op=2 err=0
+CPU shim EXECBUFFER2 #1 flags=0xc1801 context=1 objects=9 bytes=768 fences=1
+CPU shim op=5 err=-61
+CPU shim client primary=10 provider=1 cleanup=61 sent=1 jobs=0 ends=1
+CPU shim Iris admission matched 9 objects, 768 bytes, one signal. Wrong access and duplicate refused. No execution.
+CPU shim matched 9 pinned VMA ranges, 768 bytes. Emission refused.
+16 CHECK-3 range and VMA changes refused before verification
+CHECK-3 host: 27 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+CPU shim Iris admission matched 9 objects, 768 bytes, one signal. Wrong access and duplicate refused. No execution.
+CPU shim matched 9 pinned VMA ranges, 768 bytes. Emission refused.
+16 CHECK-3 range and VMA changes refused before verification
+CHECK-3 host: 27 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+ef6efbf921a82c177595c6003cc9d9cc2f385483cdc225c659b870422fe49057  replay/observed.bin
+Private Mesa and noop replay completed. No GPU execution.

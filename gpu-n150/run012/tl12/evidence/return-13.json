@@ -1,0 +1,308 @@
+{
+  "base_unchanged": true,
+  "candidate_installed": false,
+  "efi_partition": true,
+  "image": "9cb3d5311f37ed4e0876f5b4b1af359bb521f5497c5c4e6ce8bf395681fc2d82",
+  "network": false,
+  "physical_gpu": false,
+  "runs": [
+    {
+      "confirmed_pre_ocr_pair": true,
+      "firmware": "OVMF",
+      "id": "stock-control",
+      "last_pair_ms": 482,
+      "live_first_frames": 1,
+      "mode": "cold",
+      "observations": [
+        "console-session",
+        "kernel",
+        "loader",
+        "os"
+      ],
+      "ok": true,
+      "pre_ocr_pairs": 1,
+      "raster_pairs": 1,
+      "running": true,
+      "screen": {
+        "earlier-login": 2,
+        "none": 12,
+        "pixel-shell": 2,
+        "retry-earlier-login": 2,
+        "retry-none": 3,
+        "tail-rejected-login-other": 2,
+        "tail1-other": 3,
+        "tail1-root-host-hash": 2,
+        "tail2-other": 3,
+        "tail2-root-host-hash": 2
+      },
+      "seconds": 24.02,
+      "session_frames": 2,
+      "single_overlay": true,
+      "tail_classes": [
+        [
+          "system",
+          "system",
+          "history",
+          "system",
+          "system"
+        ],
+        [
+          "system",
+          "system",
+          "history",
+          "system",
+          "system"
+        ]
+      ],
+      "watch_frames": 26
+    },
+    {
+      "firmware": "OVMF",
+      "id": "trial-0",
+      "mode": "early",
+      "observations": [],
+      "ok": true,
+      "running": true,
+      "seconds": 0.13,
+      "single_overlay": true
+    },
+    {
+      "confirmed_pre_ocr_pair": true,
+      "firmware": "OVMF",
+      "id": "return-0",
+      "last_pair_ms": 486,
+      "live_first_frames": 1,
+      "mode": "cold",
+      "observations": [
+        "console-session",
+        "kernel",
+        "loader",
+        "os"
+      ],
+      "ok": true,
+      "pre_ocr_pairs": 1,
+      "raster_pairs": 1,
+      "running": true,
+      "screen": {
+        "earlier-login": 2,
+        "none": 13,
+        "pixel-shell": 2,
+        "retry-earlier-login": 2,
+        "retry-none": 4,
+        "tail-rejected-login-other": 2,
+        "tail1-other": 4,
+        "tail1-root-host-hash": 2,
+        "tail2-other": 4,
+        "tail2-root-host-hash": 2
+      },
+      "seconds": 24.14,
+      "session_frames": 2,
+      "single_overlay": true,
+      "tail_classes": [
+        [
+          "system",
+          "history",
+          "system",
+          "system",
+          "system"
+        ],
+        [
+          "system",
+          "history",
+          "system",
+          "system",
+          "system"
+        ]
+      ],
+      "watch_frames": 33,
+      "watch_pairs": 1
+    },
+    {
+      "firmware": "OVMF",
+      "id": "trial-1",
+      "mode": "at-loader",
+      "observations": [
+        "loader",
+        "os"
+      ],
+      "ok": true,
+      "running": true,
+      "screen": {
+        "none": 2
+      },
+      "seconds": 1.79,
+      "single_overlay": true
+    },
+    {
+      "confirmed_pre_ocr_pair": true,
+      "firmware": "OVMF",
+      "id": "return-1",
+      "last_pair_ms": 483,
+      "live_first_frames": 1,
+      "mode": "cold",
+      "observations": [
+        "console-session",
+        "kernel",
+        "loader",
+        "os"
+      ],
+      "ok": true,
+      "pre_ocr_pairs": 1,
+      "raster_pairs": 1,
+      "running": true,
+      "screen": {
+        "earlier-login": 2,
+        "none": 12,
+        "pixel-shell": 2,
+        "retry-earlier-login": 2,
+        "retry-none": 3,
+        "tail-rejected-login-other": 2,
+        "tail1-other": 3,
+        "tail1-root-host-hash": 2,
+        "tail2-other": 3,
+        "tail2-root-host-hash": 2
+      },
+      "seconds": 23.06,
+      "session_frames": 2,
+      "single_overlay": true,
+      "tail_classes": [
+        [
+          "system",
+          "system",
+          "history",
+          "system",
+          "system"
+        ],
+        [
+          "system",
+          "system",
+          "history",
+          "system",
+          "system"
+        ]
+      ],
+      "watch_frames": 26,
+      "watch_pairs": 1
+    },
+    {
+      "firmware": "OVMF",
+      "id": "trial-2",
+      "mode": "after-kernel",
+      "observations": [
+        "kernel",
+        "loader",
+        "os"
+      ],
+      "ok": true,
+      "running": true,
+      "screen": {
+        "none": 9
+      },
+      "seconds": 11.69,
+      "single_overlay": true
+    },
+    {
+      "confirmed_pre_ocr_pair": true,
+      "firmware": "OVMF",
+      "id": "return-2",
+      "last_pair_ms": 481,
+      "live_first_frames": 1,
+      "mode": "cold",
+      "observations": [
+        "console-session",
+        "kernel",
+        "loader",
+        "os"
+      ],
+      "ok": true,
+      "pre_ocr_pairs": 1,
+      "raster_pairs": 1,
+      "running": true,
+      "screen": {
+        "earlier-login": 2,
+        "none": 12,
+        "pixel-shell": 2,
+        "retry-earlier-login": 2,
+        "retry-none": 3,
+        "tail-rejected-login-other": 2,
+        "tail1-other": 3,
+        "tail1-root-host-hash": 2,
+        "tail2-other": 3,
+        "tail2-root-host-hash": 2
+      },
+      "seconds": 22.85,
+      "session_frames": 2,
+      "single_overlay": true,
+      "tail_classes": [
+        [
+          "system",
+          "history",
+          "system",
+          "system",
+          "system"
+        ],
+        [
+          "system",
+          "history",
+          "system",
+          "system",
+          "system"
+        ]
+      ],
+      "watch_frames": 28,
+      "watch_pairs": 1
+    },
+    {
+      "confirmed_pre_ocr_pair": true,
+      "firmware": "OVMF",
+      "id": "repeat-cold",
+      "last_pair_ms": 480,
+      "live_first_frames": 1,
+      "mode": "cold",
+      "observations": [
+        "console-session",
+        "kernel",
+        "loader",
+        "os"
+      ],
+      "ok": true,
+      "pre_ocr_pairs": 1,
+      "raster_pairs": 1,
+      "running": true,
+      "screen": {
+        "earlier-login": 2,
+        "none": 12,
+        "pixel-shell": 2,
+        "retry-earlier-login": 2,
+        "retry-none": 3,
+        "tail-rejected-login-other": 2,
+        "tail1-other": 3,
+        "tail1-root-host-hash": 2,
+        "tail2-other": 3,
+        "tail2-root-host-hash": 2
+      },
+      "seconds": 23.13,
+      "session_frames": 2,
+      "single_overlay": true,
+      "tail_classes": [
+        [
+          "system",
+          "history",
+          "system",
+          "system",
+          "system"
+        ],
+        [
+          "system",
+          "history",
+          "system",
+          "system",
+          "system"
+        ]
+      ],
+      "watch_frames": 26
+    }
+  ],
+  "status": "independent-disk rehearsal only",
+  "uefi_path": true
+}

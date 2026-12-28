@@ -19,4 +19,6 @@ bash "$v/first/check.sh" "$work/control" "$pair"
 bash "$v/first/mesa.sh" "$mesa" "$work/control" "$work/private" full
 bash "$v/first/noop/check.sh" "$work/private" "$work/control" "$pair" "$work/replay"
 sha256sum "$work/replay/observed.bin"
+python3 -IB "$here/test_inventory.py"
+python3 -IB "$here/inventory.py" "$work/replay/observed.bin"
 echo "Private Mesa and noop replay completed. No GPU execution."
