@@ -36,9 +36,12 @@ with tempfile.TemporaryDirectory() as work:
     src=u/'i86pc/io/immu_dvma.c'
     old=src.read_text()
     git(w,'apply','--index','--whitespace=error-all',d/'bar-gate.diff')
+    assert git(w,'write-tree')=='78b944f40adf0e2e0d1cbd4f3ab0672591ef2504'
+    git(w,'apply','--index','--whitespace=error-all',d.parent/'drain/gate.diff')
     assert git(w,'write-tree')==(ROOT/'tl11/trees.txt').read_text().splitlines()[2].split()[2]
     h=(u/'common/sys/ddi_impldefs.h').read_text()
     g=src.read_text()
+    git(w,'apply','--index','-R',d.parent/'drain/gate.diff')
     git(w,'apply','--index','-R',d/'bar-gate.diff')
     assert git(w,'write-tree')=='7b2d6fe241bde941308ef2b6fa922129e6807490'
     for v in ('A0','A1'):

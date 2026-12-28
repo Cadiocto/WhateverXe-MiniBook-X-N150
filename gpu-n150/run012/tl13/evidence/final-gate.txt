@@ -1,0 +1,149 @@
+A0 4a09de2cdd492ca6c5162f2742d4a4aa599b7125 -> 604d8f2c40108b64ca954cfdce7f99eb21f7f3f7 verified
+A1 73c772f1ecd2ce11f83e189a019b65c2c656e4f9 -> b1e14c554cc6c6c4be20dbc2eb091bde657c991f verified
+gate 15556d2c473c5f14c04c66e71a2742301573b7be -> 901aced30d99b1f8d83561dc81ceb2fbdfe5e165 verified
+A0 private GU Misc GSE IER 0x08000000 -> 0, IMR 0xf7ffffff -> 0xffffffff, epochs 1 and UINT64_MAX. Epoch 0 unchanged. Other 3 object files identical. RAM only.
+paired headless intel_device_info_driver_create 0x2e 4 invalid inputs rejected, host ld -r only
+stock headless intel_device_info_runtime_init_early 0xc 4 invalid inputs rejected, host ld -r only
+paired display intel_device_info_driver_create 0x2e 4 invalid inputs rejected, host ld -r only
+stock display intel_device_info_runtime_init_early 0xc 4 invalid inputs rejected, host ld -r only
+A0 headless paired 365 PCI entries, 184 supported predicates, 15 LP refusals restored, 5 ADL-N classified including 46D4 and rejected, 355 late masks unchanged
+A0 headless stock identical objects, late masks unchanged
+A0 display paired 365 PCI entries, 184 supported predicates, 15 LP refusals restored, 5 ADL-N classified including 46D4 and rejected, 355 late masks unchanged
+A0 display stock identical objects, late masks unchanged
+CPU only. No PCI probe, owner, MMIO or DMA.
+52 stale GuC states rejected by local halt. PM 23, restore 12, retry 9, CT close 8. Epoch boundaries and STOP timeout retry checked. CPU only.
+NOOP ef6efbf921a82c177595c6003cc9d9cc2f385483cdc225c659b870422fe49057 725 pages, writes [3, 8]
+NOOP 18d21866c4d46f737d36005b61dba92768c45ebed5e3745567271bdaa54602fd 725 pages, writes [1, 3, 8]
+NOOP byte 164 d8 -> dc. Four identical batches b084f3193824cbe9c894f10c660c336795b3df3417dbd5d943120a54ea8e978b
+CPU #6 matches #5. SIMD8 BTI0, offset 2044, XOR, EOT. EU 112 SHA-256 72c1038c686b0ac9e3a0de1a00b399718ba5bd6734d61c96c674f8f9dc2eca6d
+Indirect fixture only. One reference and seven rejected changes.
+CPU-only old count=9 WA=1 fine=8 target=3 capture=-5 RAM old reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only raw count=9 WA=1 fine=8 target=3 capture=-61 RAM raw reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only fixture count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM fixture reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only all-bits count=9 WA=1 fine=8 target=3 capture=0 bit-rejections=8576 preemit=0 RAM all-bits reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only bad-code count=9 WA=1 fine=8 target=3 capture=-5 RAM bad-code reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only read-fail count=9 WA=1 fine=8 target=3 capture=-5 RAM read-fail reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only late-program count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-program reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-descriptor count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-descriptor reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-write count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-write reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only no-fine count=9 WA=1 fine=8 target=3 capture=-5 RAM no-fine reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only alias count=9 WA=1 fine=8 target=3 capture=-5 RAM alias reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only straddle count=9 WA=1 fine=8 target=3 capture=-5 RAM straddle reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only outside count=9 WA=1 fine=8 target=3 capture=-5 RAM outside reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only wrong-word count=9 WA=1 fine=8 target=3 capture=-5 RAM wrong-word reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only readonly count=9 WA=1 fine=8 target=3 capture=-5 RAM readonly reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only extra count=9 WA=1 fine=8 target=3 capture=-5 RAM extra reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only foreign-device count=9 WA=1 fine=8 target=3 capture=-5 RAM foreign-device reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only same-resv count=9 WA=1 fine=8 target=3 capture=-5 RAM same-resv reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only foreign-target count=9 WA=1 fine=8 target=3 capture=-1 RAM foreign-target reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only late-sg count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-sg reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-resv count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-resv reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-unpin count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-unpin reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-object count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-object reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only swapped-fence count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM swapped-fence reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only duplicate count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM duplicate reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only reset count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM reset reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only during-read count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM during-read reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only stale-result count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM stale-result reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only missing-store count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM missing-store reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only low-canary count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM low-canary reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only high-canary count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM high-canary reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only bad-generation count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM bad-generation reads=192 drops=0 stale=0 detached=0 stop_errno=5
+CPU-only blocked count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM blocked reads=192 drops=0 stale=0 detached=0 stop_errno=5
+CPU-only missing-drain count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM missing-drain reads=192 drops=0 stale=0 detached=0 stop_errno=110
+A1 private GU Misc GSE IER 0x08000000 -> 0, IMR 0xf7ffffff -> 0xffffffff, epochs 1 and UINT64_MAX. Epoch 0 unchanged. Other 3 object files identical. RAM only.
+paired headless intel_device_info_driver_create 0x2e 4 invalid inputs rejected, host ld -r only
+stock headless intel_device_info_runtime_init_early 0xc 4 invalid inputs rejected, host ld -r only
+paired display intel_device_info_driver_create 0x2e 4 invalid inputs rejected, host ld -r only
+stock display intel_device_info_runtime_init_early 0xc 4 invalid inputs rejected, host ld -r only
+A1 headless paired 365 PCI entries, 184 supported predicates, 15 LP refusals restored, 5 ADL-N classified including 46D4 and rejected, 355 late masks unchanged
+A1 headless stock identical objects, late masks unchanged
+A1 display paired 365 PCI entries, 184 supported predicates, 15 LP refusals restored, 5 ADL-N classified including 46D4 and rejected, 355 late masks unchanged
+A1 display stock identical objects, late masks unchanged
+CPU only. No PCI probe, owner, MMIO or DMA.
+52 stale GuC states rejected by local halt. PM 23, restore 12, retry 9, CT close 8. Epoch boundaries and STOP timeout retry checked. CPU only.
+NOOP ef6efbf921a82c177595c6003cc9d9cc2f385483cdc225c659b870422fe49057 725 pages, writes [3, 8]
+NOOP 18d21866c4d46f737d36005b61dba92768c45ebed5e3745567271bdaa54602fd 725 pages, writes [1, 3, 8]
+NOOP byte 164 d8 -> dc. Four identical batches b084f3193824cbe9c894f10c660c336795b3df3417dbd5d943120a54ea8e978b
+CPU #6 matches #5. SIMD8 BTI0, offset 2044, XOR, EOT. EU 112 SHA-256 72c1038c686b0ac9e3a0de1a00b399718ba5bd6734d61c96c674f8f9dc2eca6d
+Indirect fixture only. One reference and seven rejected changes.
+CPU-only old count=9 WA=1 fine=8 target=3 capture=-5 RAM old reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only raw count=9 WA=1 fine=8 target=3 capture=-61 RAM raw reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only fixture count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM fixture reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only all-bits count=9 WA=1 fine=8 target=3 capture=0 bit-rejections=8576 preemit=0 RAM all-bits reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only bad-code count=9 WA=1 fine=8 target=3 capture=-5 RAM bad-code reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only read-fail count=9 WA=1 fine=8 target=3 capture=-5 RAM read-fail reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only late-program count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-program reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-descriptor count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-descriptor reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-write count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-write reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only no-fine count=9 WA=1 fine=8 target=3 capture=-5 RAM no-fine reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only alias count=9 WA=1 fine=8 target=3 capture=-5 RAM alias reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only straddle count=9 WA=1 fine=8 target=3 capture=-5 RAM straddle reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only outside count=9 WA=1 fine=8 target=3 capture=-5 RAM outside reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only wrong-word count=9 WA=1 fine=8 target=3 capture=-5 RAM wrong-word reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only readonly count=9 WA=1 fine=8 target=3 capture=-5 RAM readonly reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only extra count=9 WA=1 fine=8 target=3 capture=-5 RAM extra reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only foreign-device count=9 WA=1 fine=8 target=3 capture=-5 RAM foreign-device reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only same-resv count=9 WA=1 fine=8 target=3 capture=-5 RAM same-resv reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only foreign-target count=9 WA=1 fine=8 target=3 capture=-1 RAM foreign-target reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only late-sg count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-sg reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-resv count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-resv reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-unpin count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-unpin reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-object count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-object reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only swapped-fence count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM swapped-fence reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only duplicate count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM duplicate reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only reset count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM reset reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only during-read count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM during-read reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only stale-result count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM stale-result reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only missing-store count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM missing-store reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only low-canary count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM low-canary reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only high-canary count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM high-canary reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only bad-generation count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM bad-generation reads=192 drops=0 stale=0 detached=0 stop_errno=5
+CPU-only blocked count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM blocked reads=192 drops=0 stale=0 detached=0 stop_errno=5
+CPU-only missing-drain count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM missing-drain reads=192 drops=0 stale=0 detached=0 stop_errno=110
+A0 1e3aa359ba42a1e41bfff4b140cd1d97590ff65ab6fbea021726b7fadc6497ac i915_driver.c 1416
+8086:46D4 -> ADLN -> adl_p_info -> Gen12. Probe predicate rejects before private_prepare (-ENODEV). 20 CPU predicate cases. No hardware.
+A1 1e3aa359ba42a1e41bfff4b140cd1d97590ff65ab6fbea021726b7fadc6497ac i915_driver.c 1416
+8086:46D4 -> ADLN -> adl_p_info -> Gen12. Probe predicate rejects before private_prepare (-ENODEV). 20 CPU predicate cases. No hardware.
+A0
+PCI -> probe -> create -> Gen12 ENODEV, display removed once, PCI disabled once, params and drvdata cleared. 12 earlier failures. RAM only.
+Private role: public control, 21 prepare and 38 register refusals, one owner snapshot, no replay. No device.
+Guarded irq_work. STOP before, during detach and in notification, pending HWSP, late replay passed.
+Auxiliary GuC: late G2H before reset, after reset and on retry rejected, stale RUNNING rejected. RAM only.
+Headless GT: 3 streamers, three observations including after GGTT restore, 88 refusals and 6 changed retries, no extra STOP, wake references balanced. RAM only.
+Watchdog: immediate admission cutoff, no BEGIN, contended lock, STOP retry, stale and incomplete release rejected
+Partial arm retained, ticket, revoke and owner busy, exactly one release
+late=1 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=2 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=3 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=4 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=5 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=6 retry=-5 stops=1 pins=1 refs=1 contexts=1
+Private remove: MSI, INTx, block MSI, 72 refusals, retry before STOP, no repeated DDI release, GT/GGTT/scratch/MMIO order, detach only after success. RAM only.
+Status pages: masks before PTE rollback, no MMIO in terminal cleanup, foreign mask retained. RAM only.
+PTE rollback: 31 refusals, preserved foreign PTEs, full TLB mask, retry without writes, timer/forcewake and uncore release. RAM only.
+VMA final release: GGTT and PPGTT, 25 refusals, retained on fence or epoch failure. RAM only.
+GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, 3 lease losses, 3 wrong kmap pages, fence and read errors passed
+A1
+PCI -> probe -> create -> Gen12 ENODEV, display removed once, PCI disabled once, params and drvdata cleared. 12 earlier failures. RAM only.
+Private role: public control, 21 prepare and 38 register refusals, one owner snapshot, no replay. No device.
+Guarded irq_work. STOP before, during detach and in notification, pending HWSP, late replay passed.
+Auxiliary GuC: late G2H before reset, after reset and on retry rejected, stale RUNNING rejected. RAM only.
+Headless GT: 3 streamers, three observations including after GGTT restore, 88 refusals and 6 changed retries, no extra STOP, wake references balanced. RAM only.
+Watchdog: immediate admission cutoff, no BEGIN, contended lock, STOP retry, stale and incomplete release rejected
+Partial arm retained, ticket, revoke and owner busy, exactly one release
+late=1 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=2 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=3 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=4 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=5 retry=-5 stops=1 pins=1 refs=1 contexts=1
+late=6 retry=-5 stops=1 pins=1 refs=1 contexts=1
+Private remove: MSI, INTx, block MSI, 72 refusals, retry before STOP, no repeated DDI release, GT/GGTT/scratch/MMIO order, detach only after success. RAM only.
+Status pages: masks before PTE rollback, no MMIO in terminal cleanup, foreign mask retained. RAM only.
+PTE rollback: 31 refusals, preserved foreign PTEs, full TLB mask, retry without writes, timer/forcewake and uncore release. RAM only.
+VMA final release: GGTT and PPGTT, 25 refusals, retained on fence or epoch failure. RAM only.
+GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, 3 lease losses, 3 wrong kmap pages, fence and read errors passed
+A0
+CHUWI Gate vs LinuxKPI: old mismatch, new byte match, 1408 changed bits and port-as-MMIO rejected. RAM only.
+A1
+CHUWI Gate vs LinuxKPI: old mismatch, new byte match, 1408 changed bits and port-as-MMIO rejected. RAM only.

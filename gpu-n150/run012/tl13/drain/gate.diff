@@ -1,0 +1,110 @@
+diff --git a/usr/src/uts/i86pc/io/immu_dvma.c b/usr/src/uts/i86pc/io/immu_dvma.c
+index ae0eeb20d97e65f65ec9ad6f0cf19810a328ed61..053d9305eec88c2e41e3b87d42dfb17037f1046b 100644
+--- a/usr/src/uts/i86pc/io/immu_dvma.c
++++ b/usr/src/uts/i86pc/io/immu_dvma.c
+@@ -1715,6 +1715,7 @@ typedef struct immu_isolation {
+ 	iommulib_handle_t handle;
+ 	domain_t domain;
+ 	uint64_t frame;
++	uint64_t last_engine, last_fabric; /* serial floors only */
+ 	int levels;
+ 	struct immu_payload *stranded;	/* uncertain DDI disposal */
+ 	boolean_t ready;	/* BAR preview only */
+@@ -2758,6 +2759,28 @@ immu_retire_walk(dev_info_t *dip, dev_info_t *pdip,
+ 	return (status);
+ }
+ 
++/* Immutable provider identities must survive the transition, callbacks
++ * outside devi locks and the final consuming read. Do not compare padding.
++ * Earlier non-cold offers do not participate in the UNITY transition. */
++static boolean_t
++immu_witness_match(const immu_isolation_t *x, const npe_retire_t *r)
++{
++	const npe_display_t *s;
++
++	if (!x)
++		return (B_TRUE);
++	s = &x->frozen.display;
++	return (x->last_engine > s->engine.baseline &&
++	    x->last_fabric > s->fabric.baseline &&
++	    r->nr_screen == s->screen &&
++	    r->nr_idle.read == s->engine.read &&
++	    r->nr_idle.cookie == s->engine.cookie &&
++	    r->nr_idle.baseline == s->engine.baseline &&
++	    r->nr_drain.read == s->fabric.read &&
++	    r->nr_drain.cookie == s->fabric.cookie &&
++	    r->nr_drain.baseline == s->fabric.baseline);
++}
++
+ /* Private v2. Admission (0) and one-shot release (5) are disjoint.
+  * 1..4 correspond to LKPI_STOP_SEAL..LKPI_STOP_DRAIN plus one.
+  * An interrupted transition can never resume; no partial receipt. */
+@@ -2790,6 +2813,8 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
+ 		immu_retire_exit(dip, pdip);
+ 		return (ENOTSUP);
+ 	}
++	if (!immu_witness_match(a->na_isolation, r))
++		goto fault;
+ 	if (op == CLAIMABLE) {
+ 		ok = (r->nr_stage == CLAIMABLE && !r->nr_idle_gen &&
+ 		    !r->nr_qi_gen && !r->nr_drain_gen);
+@@ -2833,7 +2858,9 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
+ 		    watermark.gen == gen && watermark.dip == dip &&
+ 		    watermark.owner == grant && watermark.sid == 0x10 &&
+ 		    watermark.did == did && watermark.kind == kind &&
+-		    watermark.serial >= source.baseline)
++		    watermark.serial >= source.baseline &&
++		    (!x || watermark.serial > (op == IDLE ?
++		    x->last_engine : x->last_fabric)))
+ 			error = source.read(source.cookie, &event);
+ 		else
+ 			error = EIO;
+@@ -2847,6 +2874,7 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
+ 			return (EBUSY);
+ 		}
+ 		if (error || a->na_isolation != x || !immu_activated(a) ||
++		    !immu_witness_match(x, r) ||
+ 		    r->nr_stage != IN_PROGRESS ||
+ 		    !immu_retire_owner(dip, pdip, grant, gen) ||
+ 		    !immu_retire_pinned(dip, pdip) ||
+@@ -2886,6 +2914,7 @@ i_ddi_npe_retire_v2(dev_info_t *dip, const void *grant, uint64_t gen,
+ 			return (EBUSY);
+ 		}
+ 		if (status != expect || r->nr_stage != IN_PROGRESS ||
++		    !immu_witness_match(a->na_isolation, r) ||
+ 		    r->nr_drain_gen != (op == DRAIN && !pending_drain ? gen : 0) ||
+ 		    r->nr_qi_gen != (op == DRAIN ? gen : 0) ||
+ 		    r->nr_idle_gen != (op == SEAL ? 0 : gen) ||
+@@ -4526,6 +4555,14 @@ immu_cold_witness(immu_isolation_t *x, uint_t kind)
+ 			return (B_FALSE);
+ 		last = a.serial;
+ 	}
++	/* Keep only the lower bounds from UNITY. A STOP observation
++	 * needs its own fresh sample and the new domain and grant. */
++	if (last > ~(uint64_t)0 - 2)
++		return (B_FALSE);
++	if (kind == NPE_ENGINE)
++		x->last_engine = last;
++	else
++		x->last_fabric = last;
+ 	return (B_TRUE);
+ }
+ 
+diff --git a/usr/src/uts/i86pc/io/immu_dvma.c b/usr/src/uts/i86pc/io/immu_dvma.c
+index 053d9305eec88c2e41e3b87d42dfb17037f1046b..289a65305e959100346fa8bda9eb2afb68f906c6 100644
+--- a/usr/src/uts/i86pc/io/immu_dvma.c
++++ b/usr/src/uts/i86pc/io/immu_dvma.c
+@@ -2274,9 +2274,11 @@ immu_payload_tree(dev_info_t *dip, pgtable_t *root, const npe_retire_t *r,
+ 	uint_t first, i, j;
+ 	boolean_t ok = B_FALSE;
+ 
++	if (!u || !root)
++		return (B_FALSE);
+ 	if (x && (r != &DEVI(dip)->devi_npe_audit.na_retire ||
+-	    r->nr_token.dip != dip || !u || x->unit != u ||
+-	    &x->domain != r->nr_domain || !root ||
++	    r->nr_token.dip != dip || x->unit != u ||
++	    &x->domain != r->nr_domain ||
+ 	    !immu_private_width(u, x->levels) ||
+ 	    !immu_private_page(x, root->hwpg_paddr)))
+ 		return (B_FALSE);
