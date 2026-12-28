@@ -98,10 +98,27 @@ ddi_taskq_dispatch(ddi_taskq_t *q, void (*run)(void *), void *arg, uint_t flags)
     job_arg = arg;
     return DDI_SUCCESS;
 }
+#ifndef PRIOR
+#define lkpi_npe_receipt_v1 interpose_receipt
+#endif
 #include "owner.inc"
+#undef lkpi_npe_receipt_v1
 #undef n150_c3_grant
 int
 #include "route.inc"
+#ifndef PRIOR
+static _Atomic unsigned hold, arrived, release;
+int interpose_receipt(struct lkpi_npe_stage *s, const void *c, unsigned op,
+    uint64_t serial, void *io, size_t n)
+{
+    int error=lkpi_npe_receipt_v1(s,c,op,serial,io,n);
+    if (hold==op) {
+        arrived=1;
+        while (!release) sched_yield();
+    }
+    return error;
+}
+#endif
 
 static void init(void)
 {

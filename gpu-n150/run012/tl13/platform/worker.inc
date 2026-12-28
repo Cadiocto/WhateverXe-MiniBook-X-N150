@@ -26,7 +26,11 @@ static int read_service(void *peer, struct n150_receipt *io)
 static void *read_worker(void *arg)
 {
     struct n150_receipt io;
-    int err = n150_receive(&accepted, read_service, &opening, &io);
+    int err;
+    do {
+        err = n150_receive(&accepted, read_service, &opening, &io);
+        if (err==EAGAIN) sched_yield();
+    } while (err==EAGAIN);
     if (err) assert(err == EPERM && !io.frame.stop.flags);
     else {
         assert(io.first_cleanup == EBUSY && !io.stop_error && !io.primary);
@@ -55,6 +59,7 @@ static void reset_service(void)
         .grant={.owner=8, .context=9, .generation=7, .flags=N150_C3_GRANT_OK}
     };
 }
+#include "close.inc"
 static void check_worker(void)
 {
     struct vgt_request req = {
@@ -125,6 +130,7 @@ static void check_worker(void)
         assert(service(VGT_READ,NULL,&r)==EPERM);
         assert(service(VGT_CLOSE,NULL,NULL)==EPERM);
     }
+    check_close(&req);
     puts("DDI worker fixture: missing providers, dispatch failure, early and active close, "
          "256 two-reader races, 128 IDLE losses. Exactly one receipt per published channel.");
 }

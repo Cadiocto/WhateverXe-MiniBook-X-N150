@@ -1,0 +1,69 @@
+stalled disconnect: gate=3 live=0 operation=5 shutdown=1 held=1
+stalled timeout: gate=3 live=0 operation=5 shutdown=1 held=1
+512 races against close, no replay or release
+512 races against timer, no replay or release
+CLOSE after OPEN rc=0 closed=0 taken=0 cleared=1
+CLOSE after TAKE rc=5 closed=0 taken=1 cleared=1
+CLOSE after denied TAKE rc=0 closed=1 taken=0 cleared=0
+DDI worker fixture: missing providers, dispatch failure, early and active close, 256 two-reader races, 128 IDLE losses. Exactly one receipt per published channel.
+stalled disconnect: gate=3 live=0 operation=5 shutdown=1 held=1
+stalled timeout: gate=3 live=0 operation=5 shutdown=1 held=1
+512 races against close, no replay or release
+512 races against timer, no replay or release
+CLOSE after OPEN rc=0 closed=1 taken=0 cleared=1
+CLOSE after TAKE rc=0 closed=0 taken=1 cleared=1
+CLOSE after denied TAKE rc=0 closed=1 taken=0 cleared=1
+DDI worker fixture: missing providers, dispatch failure, early and active close, 256 two-reader races, 128 IDLE losses. Exactly one receipt per published channel.
+patching file usr/src/uts/intel/io/vgatext/vgatext.c
+patching file usr/src/uts/intel/vgatext/Makefile
+patching file usr/src/uts/intel/io/vgatext/vgatext.c
+patching file usr/src/uts/intel/io/vgatext/vgatext.c
+0000000000001820 T npe_display_isolate
+PRIOR owner accepted mismatched upper 32 bits of stolen base
+PRIOR c893 RAM: properties accepted, matching BAR4 0x3001 refused, zero accepted
+PASS c893 live DSM: 256 GMS, 256 mismatches, 6 torn reads, 6 FMA, 64-bit bounds
+PASS c893 RAM: captured and moved BAR4, 96 single-bit changes refused
+PASS c893 vgatext CHUWI RAM transfer: 49 refusals, 2 retained, 2250 PTE mutations
+stock 0beedb729f845ebf4b281dfb9a4cc91f91928756afc8300b86c9b83d10090216 0 static Linux sites
+private c99dc9e7065ae1000819521acf736384bdc9f7f75da5d94cccdf0fffdb49504b 12 static Linux sites
+policy a0861025fe88fe75d2d6edf2db564d7436c8f8953b750414939e7b764e5c0c2d 12 static Linux sites
+PASS Linux stream good, END once, simulated GPU
+PASS Linux stream timeout, END once, simulated GPU
+PASS Linux stream disconnect, END once, simulated GPU
+PASS Linux stream idle, END once, simulated GPU
+PASS Linux stream drain, END once, simulated GPU
+PASS Linux stream missing, END once, simulated GPU
+PASS Linux stream reopen, END once, simulated GPU
+PASS Linux stream wrong, END once, simulated GPU
+PASS Linux stream fork, END once, simulated GPU
+PASS Linux stream deadline, END once, simulated GPU
+PASS Linux stream stale, END once, simulated GPU
+PASS Linux stream job, END once, simulated GPU
+PASS Linux stream early_eof, END once, simulated GPU
+PASS Linux stream short, END once, simulated GPU
+PASS Linux stream extra, END once, simulated GPU
+PASS Linux stream reserved, END once, simulated GPU
+PASS Linux stream status, END once, simulated GPU
+PASS Linux stream retry_data, END once, simulated GPU
+PASS Linux stream no_eof, END once, simulated GPU
+PASS Linux stream cancel, END once, simulated GPU
+01 PASS RAM
+02 PASS RAM
+03 PASS RAM
+04 PASS RAM
+05 PASS RAM
+06 PASS RAM
+07 PASS RAM
+08 PASS RAM
+09 PASS RAM
+10 PASS RAM
+11 PASS RAM
+12 PASS RAM
+13 PASS RAM
+14 PASS RAM
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.511s
+
+OK
+PASS

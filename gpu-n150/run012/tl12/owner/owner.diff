@@ -1,6 +1,6 @@
 --- a/usr/src/uts/intel/io/vgatext/vgatext.c
 +++ b/usr/src/uts/intel/io/vgatext/vgatext.c
-@@ -807 +807,494 @@
+@@ -807 +807,512 @@
  }
 +
 +#ifdef NPE_VGATEXT_OWNER
@@ -57,7 +57,7 @@
 + * this slot, even if an old callback survives failed teardown. Only
 + * boot-pinned platform functions are retained; no fd, task or client. */
 +static struct {
-+	volatile uint_t taken, live, expired, watching;
++	volatile uint_t taken, live, expired, watching, dropped;
 +	struct lkpi_npe_stage *stage;
 +	const void *console;
 +	uint64_t serial;
@@ -105,7 +105,8 @@
 +}
 +
 +enum { VGS_NEW, VGS_BINDING, VGS_QUEUED, VGS_ACTIVE, VGS_READY,
-+	VGS_READ, VGS_CLOSED };
++	VGS_READING, VGS_READ, VGS_CLOSED };
++static int vgt_disconnect(void);
 +static volatile uint_t vgt_phase;
 +
 +static boolean_t
@@ -310,6 +311,10 @@
 +		vgt_owner.console = s;
 +		vgt_owner.serial = serial;
 +		vgt_flag_write(&vgt_owner.watching, 1);
++		/* If CLOSE saw no channel, complete its disconnect here.
++		 * Racing closers share a single claim on the pinned slot. */
++		if (vgt_flag_read(&vgt_phase) == VGS_CLOSED)
++			(void) vgt_disconnect();
 +		if (vgt_late())
 +			vgt_expire(NULL);
 +		vgt_flag_write(&vgt_owner.live, 1);
@@ -424,7 +429,8 @@
 +{
 +	int error;
 +
-+	if (!vgt_flag_read(&vgt_owner.watching))
++	if (!vgt_flag_read(&vgt_owner.watching) ||
++	    atomic_cas_uint(&vgt_owner.dropped, 0, 1) != 0)
 +		return (0);
 +	error = lkpi_npe_receipt_v1(vgt_owner.stage, vgt_owner.console, 4,
 +	    vgt_owner.serial, NULL, 0);
@@ -472,7 +478,7 @@
 +		return (EINVAL);
 +	for (;;) {
 +		phase = vgt_flag_read(&vgt_phase);
-+		if (phase < VGS_QUEUED || phase > VGS_READY ||
++		if (phase < VGS_QUEUED || phase > VGS_READING ||
 +		    vgt_boot.opening != opening || vgt_boot.serial != serial ||
 +		    vgt_boot.process != process)
 +			return (EPERM);
@@ -481,17 +487,29 @@
 +
 +			if (phase != VGS_READY)
 +				return (EAGAIN);
++			if (atomic_cas_uint(&vgt_phase, phase, VGS_READING) != phase)
++				continue;
++			membar_enter();
 +			error = vgt_collect(reply);
 +			if (error)
-+				return (error);
-+			if (atomic_cas_uint(&vgt_phase, phase, VGS_READ) != phase) {
 +				*reply = (struct vgt_reply){ 0 };
-+				return (EPERM);
-+			}
-+			return (0);
++			membar_exit();
++			/* A failed comparison permits the real reader to
++			 * retry. CLOSE always wins over a pending copy. */
++			if (atomic_cas_uint(&vgt_phase, VGS_READING,
++			    error ? VGS_READY : VGS_READ) == VGS_READING)
++				return (error);
++			*reply = (struct vgt_reply){ 0 };
++			if (error)
++				(void) vgt_disconnect();
++			return (EPERM);
 +		}
-+		if (atomic_cas_uint(&vgt_phase, phase, VGS_CLOSED) == phase)
-+			return (vgt_disconnect());
++		if (atomic_cas_uint(&vgt_phase, phase, VGS_CLOSED) == phase) {
++			/* READING follows shutdown. TAKE either consumes
++			 * the reply or the reader disconnects on failure.
++			 * Never wait for the reader in the close path. */
++			return (phase == VGS_READING ? 0 : vgt_disconnect());
++		}
 +	}
 +}
 +#endif
