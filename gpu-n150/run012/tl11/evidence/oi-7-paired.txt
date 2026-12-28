@@ -1,0 +1,46 @@
+HOLD. Single-profile static check only. No package or driver execution.
+paired e97fa251ed8081ab628eb98e92a61dd110886005 ff032266a5c4db0c817e1331ae5bc8996f706c0b run 52249025280 attempt 1
+paired/evidence 18033599404 sha256:9d516c1fd98909a19bdade46cff615a32b3c41ab67b95b6d596caa0d318ac4f8
+paired/native 18034442377 sha256:2f4cfc7670c84722bd4789a8af5b0313880e2aabdfcee1707437c86678972391
+A0 verified 14 ELF roles, 1841 module imports, 70 console imports, 21 private SDK definitions. drm_module.a df04743c6cf3cf25aa053cd902473864e7d8789d03ddd12b2eafc6e817fc3f62
+A0 CTF v2 12 DDI layouts matched genunix, dev_info 1304 bytes, drm_device 8528 bytes
+SDK imports outside direct packaged owners A0 {'genunix': 303, 'npe': 27, 'rootnex': 2, 'specfs': 2, 'unix': 74}
+A1 verified 14 ELF roles, 1841 module imports, 70 console imports, 21 private SDK definitions. drm_module.a 412605a0c8f395c7ae46722147ff5b09e5446c6e18cf45f1288ede6cbf68bda6
+A1 CTF v2 12 DDI layouts matched genunix, dev_info 1304 bytes, drm_device 8528 bytes
+SDK imports outside direct packaged owners A1 {'genunix': 303, 'npe': 27, 'rootnex': 2, 'specfs': 2, 'unix': 74}
+External OS components dtracestubs, fs/fifofs, misc/acpica, misc/pci_autoconfig, misc/pcie
+
+qemu-guard.jsonl (selected fields)
+preflight ACCEPT_KVM {'acl_refreshed': False, 'kvm_api': 12}
+vm ALLOW_READ_ONLY_QUERY None
+vm ALLOW_READ_ONLY_QUERY None
+vm ACCEPT_KVM {'acl_refreshed': False, 'kvm_api': 12}
+
+calls.linked_calls, i915_driver.o and i915n before/after link:
+A0 headless input [{'caller': 'i915n_private_prepare', 'target': 'lkpi_npe_probe_owner', 'offset': '0xbac'}, {'caller': 'i915n_private_same', 'target': 'lkpi_npe_probe_owner', 'offset': '0xcbe'}, {'caller': 'i915n_private_register', 'target': 'i915n_check3_reserve', 'offset': '0x71dc'}] output [{'caller': 'i915n_private_prepare', 'target': 'lkpi_npe_probe_owner', 'offset': '0x7b82c'}, {'caller': 'i915n_private_same', 'target': 'lkpi_npe_probe_owner', 'offset': '0x7b93e'}, {'caller': 'i915n_private_register', 'target': 'i915n_check3_reserve', 'offset': '0x81e5c'}]
+A0 display input [] output []
+A1 headless input [{'caller': 'i915n_private_prepare', 'target': 'lkpi_npe_probe_owner', 'offset': '0xbac'}, {'caller': 'i915n_private_same', 'target': 'lkpi_npe_probe_owner', 'offset': '0xcbe'}, {'caller': 'i915n_private_register', 'target': 'i915n_check3_reserve', 'offset': '0x71dc'}] output [{'caller': 'i915n_private_prepare', 'target': 'lkpi_npe_probe_owner', 'offset': '0x7b82c'}, {'caller': 'i915n_private_same', 'target': 'lkpi_npe_probe_owner', 'offset': '0x7b93e'}, {'caller': 'i915n_private_register', 'target': 'i915n_check3_reserve', 'offset': '0x81e5c'}]
+A1 display input [] output []
+
+review.inspect_elf, strong and weak undefined symbols across 14 ELF per label:
+A0 vgatext_npe_transfer exports vgatext cross-ELF imports []
+A0 lkpi_npe_probe_check3 exports linuxkpi cross-ELF imports []
+A0 lkpi_npe_shutdown exports linuxkpi cross-ELF imports []
+A0 lkpi_npe_submit exports linuxkpi cross-ELF imports []
+A0 i915n_check3_reserve exports display,headless cross-ELF imports []
+A1 vgatext_npe_transfer exports vgatext cross-ELF imports []
+A1 lkpi_npe_probe_check3 exports linuxkpi cross-ELF imports []
+A1 lkpi_npe_shutdown exports linuxkpi cross-ELF imports []
+A1 lkpi_npe_submit exports linuxkpi cross-ELF imports []
+A1 i915n_check3_reserve exports display,headless cross-ELF imports []
+No cross-ELF import does not exclude internal or indirect calls.
+A1 headless objdump -drw --disassemble=i915_driver_probe_reserved
+   820b2:	44 0f b6 80 88 28 00 00 	movzbl 0x2888(%rax),%r8d
+   820ba:	41 8d 40 fa          	lea    -0x6(%r8),%eax
+   820be:	3c 03                	cmp    $0x3,%al
+   820c0:	0f 87 c2 01 00 00    	ja     82288 <i915_driver_probe_reserved+0x218>
+   820f4:	e8 37 96 ff ff       	call   7b730 <i915n_private_prepare>
+Graphics version outside 6..9 rejected before i915n_private_prepare.
+A1 headless objdump -drw --disassemble=i915n_private_register
+   81e5c:	e8 00 00 00 00       	call   81e61 <i915n_private_register+0x131>	81e5d: R_X86_64_PC32	i915n_check3_reserve-0x4
+No PCI attach or execution. HOLD.
