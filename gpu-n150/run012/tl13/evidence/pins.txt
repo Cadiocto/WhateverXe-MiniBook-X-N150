@@ -1,0 +1,68 @@
+PIN_VALIDATE 2 BO, placement OK and zero counted pins.
+PIN_VALIDATE 9 BO, placement OK and zero counted pins.
+PIN_VALIDATE 16 BO, placement OK and zero counted pins.
+PIN_VALIDATE 2 BO, placement OK and zero counted pins.
+Private counted pins, 30 acquisition/unwind cases and ordinary-role control.
+PIN_VALIDATE 9 BO, placement OK and zero counted pins.
+Private counted pins, 135 acquisition/unwind cases and ordinary-role control.
+PIN_VALIDATE 16 BO, placement OK and zero counted pins.
+Private counted pins, 240 acquisition/unwind cases and ordinary-role control.
+CPU shim Iris admission matched 9 objects, 768 bytes, one signal. Wrong access and duplicate refused. No execution.
+CPU shim matched 9 pinned VMA ranges, 768 bytes. Emission refused.
+16 CHECK-3 range and VMA changes refused before verification
+CHECK-3 visitor, DMA and VMA identity: changes in valid on all 3 pages and duplicate emission refused
+CHECK-3 rejected changes in observe and final valid on all 3 pages, no publication
+CHECK-3 host: 27 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+RAM fixture reads=192 drops=5 stale=0 detached=0 stop_errno=0
+RAM foreign reads=192 drops=5 stale=0 detached=0 stop_errno=0
+RAM wrong-ctx reads=0 drops=1 stale=0 detached=0 stop_errno=0
+RAM wrong-handle reads=96 drops=5 stale=0 detached=0 stop_errno=0
+RAM same-size reads=96 drops=3 stale=0 detached=0 stop_errno=0
+RAM bad-page reads=0 drops=3 stale=0 detached=0 stop_errno=0
+RAM prewritten reads=96 drops=3 stale=0 detached=0 stop_errno=0
+RAM swapped-fence reads=96 drops=5 stale=0 detached=0 stop_errno=0
+RAM no-observer reads=96 drops=5 stale=0 detached=0 stop_errno=0
+RAM duplicate reads=192 drops=5 stale=0 detached=0 stop_errno=0
+RAM reset reads=96 drops=5 stale=0 detached=0 stop_errno=0
+RAM during-read reads=192 drops=5 stale=0 detached=0 stop_errno=0
+RAM stale-result reads=192 drops=5 stale=0 detached=0 stop_errno=0
+RAM missing-store reads=192 drops=5 stale=0 detached=0 stop_errno=0
+RAM low-canary reads=192 drops=5 stale=0 detached=0 stop_errno=0
+RAM high-canary reads=192 drops=5 stale=0 detached=0 stop_errno=0
+RAM bad-generation reads=192 drops=0 stale=0 detached=0 stop_errno=5
+RAM blocked reads=192 drops=0 stale=0 detached=0 stop_errno=5
+RAM missing-drain reads=192 drops=0 stale=0 detached=0 stop_errno=110
+PIN_VALIDATE 2 BO, placement OK and zero counted pins.
+PIN_VALIDATE 9 BO, placement OK and zero counted pins.
+PIN_VALIDATE 16 BO, placement OK and zero counted pins.
+PIN_VALIDATE 2 BO, placement OK and zero counted pins.
+Private counted pins, 30 acquisition/unwind cases and ordinary-role control.
+PIN_VALIDATE 9 BO, placement OK and zero counted pins.
+Private counted pins, 135 acquisition/unwind cases and ordinary-role control.
+PIN_VALIDATE 16 BO, placement OK and zero counted pins.
+Private counted pins, 240 acquisition/unwind cases and ordinary-role control.
+CPU shim Iris admission matched 9 objects, 768 bytes, one signal. Wrong access and duplicate refused. No execution.
+CPU shim matched 9 pinned VMA ranges, 768 bytes. Emission refused.
+16 CHECK-3 range and VMA changes refused before verification
+CHECK-3 visitor, DMA and VMA identity: changes in valid on all 3 pages and duplicate emission refused
+CHECK-3 rejected changes in observe and final valid on all 3 pages, no publication
+CHECK-3 host: 27 admission refusals, one-shot, syncobj, retire retry, STOP refs passed
+RAM fixture reads=192 drops=5 stale=0 detached=0 stop_errno=0
+RAM foreign reads=192 drops=5 stale=0 detached=0 stop_errno=0
+RAM wrong-ctx reads=0 drops=1 stale=0 detached=0 stop_errno=0
+RAM wrong-handle reads=96 drops=5 stale=0 detached=0 stop_errno=0
+RAM same-size reads=96 drops=3 stale=0 detached=0 stop_errno=0
+RAM bad-page reads=0 drops=3 stale=0 detached=0 stop_errno=0
+RAM prewritten reads=96 drops=3 stale=0 detached=0 stop_errno=0
+RAM swapped-fence reads=96 drops=5 stale=0 detached=0 stop_errno=0
+RAM no-observer reads=96 drops=5 stale=0 detached=0 stop_errno=0
+RAM duplicate reads=192 drops=5 stale=0 detached=0 stop_errno=0
+RAM reset reads=96 drops=5 stale=0 detached=0 stop_errno=0
+RAM during-read reads=192 drops=5 stale=0 detached=0 stop_errno=0
+RAM stale-result reads=192 drops=5 stale=0 detached=0 stop_errno=0
+RAM missing-store reads=192 drops=5 stale=0 detached=0 stop_errno=0
+RAM low-canary reads=192 drops=5 stale=0 detached=0 stop_errno=0
+RAM high-canary reads=192 drops=5 stale=0 detached=0 stop_errno=0
+RAM bad-generation reads=192 drops=0 stale=0 detached=0 stop_errno=5
+RAM blocked reads=192 drops=0 stale=0 detached=0 stop_errno=5
+RAM missing-drain reads=192 drops=0 stale=0 detached=0 stop_errno=110

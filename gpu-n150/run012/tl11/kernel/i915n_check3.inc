@@ -185,16 +185,41 @@ static int check3_retired(void *arg, struct n150_c3_job *j,
 #include "gt/intel_engine_pm.h"
 #include "gt/uc/intel_guc_reg.h"
 
-static bool check3_ring_stopped(struct intel_engine_cs *engine)
+static bool check3_stop_guard(struct i915n_check3 *c, struct intel_gt *gt)
+{
+	struct drm_i915_private *i915 = c->i915;
+	struct i915n_lifetime *life = &i915->i915n;
+
+	return READ_ONCE(i915->gt[0]) == gt && !READ_ONCE(gt->reset.flags) &&
+	       !intel_gt_is_wedged(gt) && !i915n_owner_status(i915, 0) &&
+	       !lkpi_pci_io_closed(to_pci_dev(i915->drm.dev)) &&
+	       !atomic_read_acquire(&i915->irq_gate) &&
+	       READ_ONCE(life->irq_ready) && !READ_ONCE(life->irq_error) &&
+	       READ_ONCE(life->closed) && READ_ONCE(life->mmio_ready) &&
+	       atomic_read_acquire(&life->submission_gate) == I915N_SUBMIT_STOP &&
+	       READ_ONCE(c->session.live) &&
+	       READ_ONCE(c->session.last.grant.generation) == c->halt_generation &&
+	       READ_ONCE(gt->info.engine_mask) == c->halt_mask &&
+	       i915_reset_count(&i915->gpu_error) == c->halt_seq;
+}
+
+static bool check3_ring_stopped(struct intel_engine_cs *engine,
+				struct i915n_stopped_engine *saved, bool first)
 {
 	u32 mode, head, tail;
 
 	mode = ENGINE_READ_FW(engine, RING_MI_MODE);
 	head = ENGINE_READ_FW(engine, RING_HEAD);
 	tail = ENGINE_READ_FW(engine, RING_TAIL);
-	return mode != ~0U && head != ~0U && tail != ~0U &&
-	       (mode & (MODE_IDLE | STOP_RING)) == (MODE_IDLE | STOP_RING) &&
-	       (head & HEAD_ADDR) == (tail & TAIL_ADDR);
+	if (mode == ~0U || head == ~0U || tail == ~0U ||
+	    (mode & (MODE_IDLE | STOP_RING)) != (MODE_IDLE | STOP_RING) ||
+	    (head & HEAD_ADDR) != (tail & TAIL_ADDR))
+		return false;
+	/* Equal pointers at a new position are evidence of progress. */
+	head &= HEAD_ADDR | HEAD_WRAP_COUNT;
+	if (first)
+		saved->head = head;
+	return saved->head == head;
 }
 
 static bool check3_mia_reset(struct intel_gt *gt)
@@ -459,7 +484,7 @@ static int check3_halt(struct i915n_check3 *c)
 	struct intel_engine_cs *engine;
 	intel_wakeref_t wake;
 	unsigned int i, pass;
-	u32 mask, seq, resets[I915_NUM_ENGINES];
+	u32 mask;
 	int err;
 
 	if (!lkpi_pci_busmaster_owned(to_pci_dev(i915->drm.dev)))
@@ -481,28 +506,40 @@ static int check3_halt(struct i915n_check3 *c)
 		if (i915->gt[i] || life->gt[i] != I915N_GT_NONE)
 			return -EOPNOTSUPP;
 	mask = gt->info.engine_mask;
-	if (!(mask & BIT(RCS0)))
+	if (!(mask & BIT(RCS0)) || I915_NUM_ENGINES > ARRAY_SIZE(c->stopped))
 		return -EIO;
-	seq = i915_reset_count(&i915->gpu_error);
+	if (!c->halted) {
+		c->halt_mask = mask;
+		c->halt_seq = i915_reset_count(&i915->gpu_error);
+		c->halt_generation = c->session.last.grant.generation;
+	}
 	wake = intel_runtime_pm_get_if_in_use(&i915->runtime_pm);
 	if (!wake)
 		return -EBUSY;
 	err = i915n_irq_stop(i915);
 	if (err)
 		goto put;
+	if (!check3_stop_guard(c, gt)) {
+		err = -EIO;
+		goto put;
+	}
 	intel_uncore_forcewake_get(gt->uncore, FORCEWAKE_ALL);
-	/* First validate the entire engine set. Then stop each streamer.
-	 * Read back every ring again after the last stop. A delayed owner
-	 * retry can only recheck, never reissue, a completed stop. */
-	for (pass = 0; pass < 3; pass++) {
+	/* Pass 0 validates the entire engine set. Stop each streamer in
+	 * pass 1 and resample all rings in pass 2. GGTT restore and the
+	 * TLB invalidation can take time. In pass 3 verify the same rings
+	 * after both operations while forcewake is still held. A retry
+	 * may neither reissue STOP nor establish a new baseline. */
+	for (pass = 0; pass < 4; pass++) {
 		u32 seen = 0;
 
 		err = -EIO;
-		if (i915n_owner_status(i915, 0) || READ_ONCE(gt->reset.flags) ||
-		    !check3_workers_idle(gt) || (pass && !check3_uc_held(gt)))
+		if (!check3_stop_guard(c, gt) || !check3_workers_idle(gt) ||
+		    (pass && !check3_uc_held(gt)))
 			goto out;
 		for (i = 0; i < I915_NUM_ENGINES; i++) {
-			engine = gt->engine[i];
+			struct i915n_stopped_engine *saved = &c->stopped[i];
+
+			engine = READ_ONCE(gt->engine[i]);
 			if (!engine)
 				continue;
 			if (engine->id != i || engine->class >= MAX_ENGINE_CLASS ||
@@ -515,12 +552,18 @@ static int check3_halt(struct i915n_check3 *c)
 			    i915n_owner_status(i915, 0) || READ_ONCE(gt->reset.flags))
 				goto out;
 			seen |= BIT(i);
-			if (!pass) {
-				resets[i] = i915_reset_engine_count(&i915->gpu_error, engine);
-				continue;
+			if (!pass && !c->halted) {
+				saved->engine = engine;
+				saved->class_id = engine->class;
+				saved->base = engine->mmio_base;
+				saved->resets = i915_reset_engine_count(&i915->gpu_error, engine);
 			}
-			if (resets[i] != i915_reset_engine_count(&i915->gpu_error, engine))
+			if (saved->engine != engine || saved->class_id != engine->class ||
+			    saved->base != engine->mmio_base ||
+			    saved->resets != i915_reset_engine_count(&i915->gpu_error, engine))
 				goto out;
+			if (!pass)
+				continue;
 			if (pass == 1 && !c->halted) {
 				int stop = intel_engine_stop_cs(engine);
 
@@ -529,11 +572,11 @@ static int check3_halt(struct i915n_check3 *c)
 					goto out;
 				}
 			}
-			if (i915n_owner_status(i915, 0) || !check3_ring_stopped(engine))
+			if (!check3_stop_guard(c, gt) ||
+			    !check3_ring_stopped(engine, saved, pass == 1 && !c->halted))
 				goto out;
 		}
-		if (mask != seen || READ_ONCE(gt->info.engine_mask) != mask ||
-		    seq != i915_reset_count(&i915->gpu_error))
+		if (mask != seen || !check3_stop_guard(c, gt))
 			goto out;
 		if (!pass) {
 			err = check3_park(gt);
@@ -542,30 +585,37 @@ static int check3_halt(struct i915n_check3 *c)
 			err = check3_aux_stop(c, gt);
 			if (err)
 				goto out;
+		} else if (pass >= 2) {
+			if (!check3_uc_held(gt) || !check3_workers_idle(gt) ||
+			    !check3_parked(gt) || !check3_stop_guard(c, gt))
+				goto out;
+			err = pass == 2 ? i915n_ggtt_restore(i915) : 0;
+			if (err)
+				goto out;
 		}
 	}
-	if (!i915n_owner_status(i915, 0) && !READ_ONCE(gt->reset.flags) &&
-	    !atomic_read_acquire(&i915->irq_gate) && check3_uc_held(gt) &&
-	    check3_workers_idle(gt) && check3_parked(gt))
-		err = i915n_ggtt_restore(i915);
 out:
 	intel_uncore_forcewake_put(gt->uncore, FORCEWAKE_ALL);
-	if (!err && !i915n_owner_status(i915, 0))
+	if (!err && !check3_stop_guard(c, gt))
+		err = -EIO;
+	if (!err)
 		intel_uncore_forcewake_flush(gt->uncore, FORCEWAKE_ALL);
 put:
 	intel_runtime_pm_put(&i915->runtime_pm, wake);
-	if (!err && (i915n_owner_status(i915, 0) || READ_ONCE(gt->reset.flags) ||
-	    seq != i915_reset_count(&i915->gpu_error) || !check3_parked(gt) ||
-	    !check3_workers_idle(gt) || !check3_forcewake_idle(gt->uncore) ||
-	    READ_ONCE(gt->info.engine_mask) != mask))
+	if (!err && (!check3_stop_guard(c, gt) || !check3_parked(gt) ||
+	    !check3_workers_idle(gt) || !check3_forcewake_idle(gt->uncore)))
 		err = -EIO;
 	if (!err) {
 		for (i = 0; i < I915_NUM_ENGINES; ++i) {
-			engine = gt->engine[i];
+			struct i915n_stopped_engine *saved = &c->stopped[i];
+
+			engine = READ_ONCE(gt->engine[i]);
 			if (!!engine != !!(mask & BIT(i)) ||
-			    (engine && (engine->id != i || engine->gt != gt ||
-			     engine->class >= MAX_ENGINE_CLASS ||
-			     resets[i] != i915_reset_engine_count(&i915->gpu_error, engine)))) {
+			    (engine && (engine != saved->engine || engine->id != i ||
+			     engine->gt != gt || engine->i915 != i915 ||
+			     engine->class != saved->class_id || engine->uncore != gt->uncore ||
+			     engine->mmio_base != saved->base || life->requests[0][i] ||
+			     saved->resets != i915_reset_engine_count(&i915->gpu_error, engine)))) {
 				err = -EIO;
 				break;
 			}

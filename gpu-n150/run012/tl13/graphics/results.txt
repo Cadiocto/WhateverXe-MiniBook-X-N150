@@ -1,0 +1,17 @@
+gcc (Debian 14.2.0-19) 14.2.0
+Python 3.12.16
+TL09 userspace patch forward and reverse, pinned preimages and outputs PASS
+dri3.c: OK
+DRI3 libxcb local peer: 3 SCM_RIGHTS, linear XRGB8888 1200x1920, selector, cleanup, BadMatch, HOLD. EGL/GBM simulated.
+TL11 false acceptance in simulated EGL and peer, object size 9215999, advertised size 9216000
+TL11 false acceptance in simulated EGL and peer, object size 0, advertised size 9216000
+TL13 DRI3 PASS 11 paths, 1 GBM export per bind, 4 SCM_RIGHTS, EGL/GBM simulated.
+9 invalid layout and 11 stale frame cases refused before GBM export.
+32 iterations with ASan and UBSan, no real EGL/GPU.
+4e0777a6db25cb5faeb18b06b8bb4466a683640a5ec2d4b9948dcb91cbb20930  x11.c
+6853092fed411d925577265b2f6bd05539db7a7d62ef7df4a755aac6a55053b0  dri3.c
+Present pairing 300 synthetic frames with early Idle, 19 bad traces rejected
+Present #7 recomputed ZIP summary matches CI and checked-in evidence.
+1ec42282922cf72b4c950ecd059a04e351501ba16e125032e5d1c4dad35d30cb  18067814760.zip
+7295b16ac86202b7c4df335a310e58f217f4fa12f1a918b13b9317e60af0b002  ../evidence/present7.json
+Additional regression: 1024 consecutive ASan+UBSan runs passed after explicit XCB reply drain on selector rejection.

@@ -50,6 +50,12 @@ struct i915n_check3_owner {
 	int (*observe)(struct i915_request *, struct drm_i915_gem_object *,
 		       struct n150_c3_engine *);
 };
+/* Bound to the first successful STOP, including during delayed retries.
+ * No pointer is dereferenced from this record. */
+struct i915n_stopped_engine {
+	struct intel_engine_cs *engine;
+	u32 base, class_id, resets, head;
+};
 struct i915n_check3 {
 	struct drm_gem_object *source;
 	struct dma_resv *reservation;
@@ -68,6 +74,9 @@ struct i915n_check3 {
 	bool emitted;
 	struct mutex lock;
 	bool halted, aux_stopped;
+	u32 halt_mask, halt_seq;
+	u64 halt_generation;
+	struct i915n_stopped_engine stopped[8 * sizeof(u32)];
 	u64 private_epoch;
 	struct n150_check3_session session;
 	const struct i915n_check3_owner *owner;

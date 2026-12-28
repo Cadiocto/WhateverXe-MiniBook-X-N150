@@ -1,0 +1,172 @@
+{
+  "receipt": {
+    "attempt": 1,
+    "boots": 3,
+    "candidate_installed": false,
+    "commit": "57869b512526415a273f5582a302dca554679c31",
+    "digest": "sha256:defa33f8b705b440efce611c3804bd2876ef8e5d1cf39d88566c2e578f2cf23f",
+    "failed": [
+      "return-0"
+    ],
+    "id": 18068969410,
+    "installable": false,
+    "parent": "d63b46f6545aa28344ffb495c7852371f1467057",
+    "physical_return": "UNVERIFIED",
+    "run": 52342096132,
+    "status": "INCOMPLETE"
+  },
+  "report": {
+    "base_unchanged": true,
+    "candidate_installed": false,
+    "efi_partition": true,
+    "guest_dataset": "UNVERIFIED",
+    "image": "9cb3d5311f37ed4e0876f5b4b1af359bb521f5497c5c4e6ce8bf395681fc2d82",
+    "network": false,
+    "physical_gpu": false,
+    "physical_return": "UNVERIFIED",
+    "runs": [
+      {
+        "banner_probes": 15,
+        "banner_repeats": 73,
+        "boot_next_absent": true,
+        "boot_route": "92489720eda68ecd278642cc57f13339638e067d23279e92bf6f4af2dd02a6d4",
+        "confirmed_pre_ocr_pair": true,
+        "disk": "stock",
+        "excluded": true,
+        "firmware": "OVMF",
+        "flash_after": "749be344020c676f054c5ebac7730ae8cd78b1150733f3cabcc53a35ce001bcf",
+        "flash_before": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
+        "id": "stock-control",
+        "last_pair_ms": 481,
+        "live_first_frames": 1,
+        "mode": "cold",
+        "observations": [
+          "console-session",
+          "kernel",
+          "loader",
+          "os"
+        ],
+        "ok": true,
+        "pre_ocr_pairs": 1,
+        "raster_pairs": 1,
+        "running": true,
+        "screen": {
+          "earlier-login": 2,
+          "none": 4,
+          "pixel-shell": 2,
+          "retry-earlier-login": 2,
+          "retry-none": 4,
+          "tail-rejected-login-other": 2,
+          "tail1-other": 4,
+          "tail1-root-host-hash": 2,
+          "tail2-other": 4,
+          "tail2-root-host-hash": 2
+        },
+        "seconds": 29.94,
+        "session_frames": 2,
+        "shared_flash": true,
+        "single_overlay": true,
+        "stock_after": "acb4c2a4b9b3a2a7c78681721f9b0ecff1e3df723f4d2483b4bc55af9bd0c92b",
+        "stock_before": "6965fb064193785af94a8a9d4354c06be182a57870789726183f6db2b9e29c0b",
+        "tail_classes": [
+          [
+            "system",
+            "system",
+            "history",
+            "system",
+            "system"
+          ],
+          [
+            "system",
+            "system",
+            "history",
+            "system",
+            "system"
+          ]
+        ],
+        "watch_frames": 32,
+        "watch_pairs": 1
+      },
+      {
+        "boot_next_absent": true,
+        "boot_route": "92489720eda68ecd278642cc57f13339638e067d23279e92bf6f4af2dd02a6d4",
+        "disk": "trial",
+        "excluded": true,
+        "firmware": "OVMF",
+        "flash_after": "749be344020c676f054c5ebac7730ae8cd78b1150733f3cabcc53a35ce001bcf",
+        "flash_before": "749be344020c676f054c5ebac7730ae8cd78b1150733f3cabcc53a35ce001bcf",
+        "id": "trial-0",
+        "mode": "early",
+        "observations": [],
+        "ok": true,
+        "running": true,
+        "seconds": 0.11,
+        "shared_flash": true,
+        "single_overlay": true,
+        "stock_after": "acb4c2a4b9b3a2a7c78681721f9b0ecff1e3df723f4d2483b4bc55af9bd0c92b",
+        "stock_before": "acb4c2a4b9b3a2a7c78681721f9b0ecff1e3df723f4d2483b4bc55af9bd0c92b"
+      },
+      {
+        "banner_probes": 16,
+        "banner_repeats": 248,
+        "boot_next_absent": true,
+        "boot_route": "92489720eda68ecd278642cc57f13339638e067d23279e92bf6f4af2dd02a6d4",
+        "disk": "stock",
+        "excluded": true,
+        "firmware": "OVMF",
+        "flash_after": "266a9b228e752c988a7575ab89e17d83089b768aa0f8250964ed77f6890e0ac9",
+        "flash_before": "749be344020c676f054c5ebac7730ae8cd78b1150733f3cabcc53a35ce001bcf",
+        "id": "return-0",
+        "last_geometry": {
+          "bands": [
+            {
+              "gap": 8,
+              "height": 28,
+              "width": 293
+            },
+            {
+              "gap": 1,
+              "height": 23,
+              "width": 851
+            },
+            {
+              "gap": 5,
+              "height": 23,
+              "width": 585
+            },
+            {
+              "gap": 5,
+              "height": 23,
+              "width": 809
+            },
+            {
+              "gap": 10,
+              "height": 18,
+              "width": 333
+            }
+          ],
+          "height": 800,
+          "width": 1280
+        },
+        "mode": "cold",
+        "observations": [
+          "loader",
+          "os"
+        ],
+        "ok": false,
+        "running": true,
+        "screen": {
+          "earlier-login": 16,
+          "tail-rejected-login-other": 16
+        },
+        "seconds": 125.09,
+        "shared_flash": true,
+        "single_overlay": true,
+        "stock_after": "2bceaae84f3f293c282a6482d6a171067e6b9de211a233050ad2f02c72cd42fb",
+        "stock_before": "acb4c2a4b9b3a2a7c78681721f9b0ecff1e3df723f4d2483b4bc55af9bd0c92b"
+      }
+    ],
+    "status": "incomplete",
+    "trial_base_unchanged": true
+  }
+}

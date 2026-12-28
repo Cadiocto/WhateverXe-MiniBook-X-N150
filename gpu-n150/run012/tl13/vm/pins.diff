@@ -1,0 +1,95 @@
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_execbuffer.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_execbuffer.c
+index f63ef0a6af1bd89013c88f408cbb4060e4b7d155..f01b3436b9222e608c5b8e496913470634f83dfc 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_execbuffer.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_execbuffer.c
+@@ -3398,6 +3398,60 @@ eb_requests_create(struct i915_execbuffer *eb, struct dma_fence *in_fence,
+ 	return out_fence;
+ }
+
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE)
++/*
++ * PIN_VALIDATE establishes placement and a binding, not a counted pin.
++ * After ww_acquire_done() never rebind, allocate or take another ww lock.
++ * Take one explicit reference per VMA until the request no longer needs
++ * preemit checks. Keep the actual pointers for partial unwind.
++ */
++struct i915n_exec_pins {
++	struct i915_vma *vma[I915N_CHECK3_MAX_OBJECTS];
++	unsigned int count;
++};
++
++static int i915n_exec_hold(struct i915_execbuffer *eb, struct i915n_exec_pins *pins)
++{
++	struct i915n_check3 *c = &eb->i915->i915n.check3;
++	unsigned int i;
++
++	if (!c->owner)
++		return c->private_epoch ? -EPERM : 0;
++	if (!c->private_epoch || !eb->vma || !eb->args || pins->count ||
++	    eb->buffer_count < 2 || eb->buffer_count > I915N_CHECK3_MAX_OBJECTS ||
++	    eb->buffer_count != eb->args->buffer_count || !eb->gem_context ||
++	    !eb->gem_context->vm || i915n_memory_closed(eb->i915))
++		return -EPERM;
++	for (i = 0; i < eb->buffer_count; i++) {
++		const struct eb_vma *ev = &eb->vma[i];
++		struct i915_vma *v = ev->vma;
++		unsigned int flags;
++
++		if (!v || !v->obj || !v->obj->base.resv || !v->resource ||
++		    v->vm != eb->gem_context->vm || i915_vma_is_ggtt(v) ||
++		    i915_vma_is_closed(v) || !(ev->flags & __EXEC_OBJECT_HAS_PIN) ||
++		    !drm_mm_node_allocated(&v->node))
++			return -EIO;
++		assert_vma_held(v);
++		/* Non-blocking subset of try_qad_pin(), fail on contention. */
++		flags = atomic_read(&v->flags);
++		if (!(flags & I915_VMA_LOCAL_BIND) ||
++		    (flags & (I915_VMA_ERROR | I915_VMA_OVERFLOW)) ||
++		    ((flags + 1) & I915_VMA_OVERFLOW) ||
++		    !atomic_try_cmpxchg(&v->flags, &flags, flags + 1))
++			return -EBUSY;
++		pins->vma[pins->count++] = v;
++	}
++	return 0;
++}
++
++static void i915n_exec_drop(struct i915n_exec_pins *pins)
++{
++	while (pins->count)
++		i915_vma_unpin(pins->vma[--pins->count]);
++}
++#endif
++
+ static int
+ i915_gem_do_execbuffer(struct drm_device *dev,
+ 		       struct drm_file *file,
+@@ -3406,6 +3460,9 @@ i915_gem_do_execbuffer(struct drm_device *dev,
+ {
+ 	struct drm_i915_private *i915 = to_i915(dev);
+ 	struct i915_execbuffer eb;
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE)
++	struct i915n_exec_pins i915n_pins = { 0 };
++#endif
+ 	struct dma_fence *in_fence = NULL;
+ 	struct sync_file *out_fence = NULL;
+ 	int out_fence_fd = -1;
+@@ -3562,6 +3619,9 @@ i915_gem_do_execbuffer(struct drm_device *dev,
+ 	}
+
+ #if defined(__illumos__) && defined(IMMU_NPE_RETIRE)
++	err = i915n_exec_hold(&eb, &i915n_pins);
++	if (err)
++		goto err_request;
+ 	err = i915n_check3_capture(&eb);
+ 	if (err)
+ 		goto err_request;
+@@ -3575,6 +3635,9 @@ i915_gem_do_execbuffer(struct drm_device *dev,
+ 	err = eb_submit(&eb);
+
+ err_request:
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE)
++	i915n_exec_drop(&i915n_pins);
++#endif
+ 	eb_requests_get(&eb);
+ 	err = eb_requests_add(&eb, err);
+

@@ -28,15 +28,29 @@ def join(client, composite):
         summary['trace_sha256'] = hashlib.sha256(data.encode('ascii')).hexdigest()
         result[name] = summary
         streams.append(rows)
+    # In movie() both windows, both event selectors, one client pixmap
+    # and two output pixmaps coexist on one connection. Their XIDs cannot
+    # overlap. The general-purpose TL12 analyzer still handles other layouts.
+    left, right = streams
+    source = left[0]['pixmap']
+    output = (right[0]['pixmap'], right[1]['pixmap'])
+    if len({source, *output, left[0]['window'], left[0]['selector'],
+            right[0]['window'], right[0]['selector']}) != 7:
+        raise ValueError('resource alias in timed scene')
     delays = []
     previous_end = 0
+    previous_ust = previous_msc = 0
     for i, (a, b) in enumerate(zip(*streams, strict=True), 1):
-        if (a['window'] == b['window'] or a['selector'] == b['selector'] or
-                a['pixmap'] == b['pixmap'] or int(a['serial']) != i or int(b['serial']) != i or
+        if (a['pixmap'] != source or b['pixmap'] != output[(i-1) % 2] or
+                int(a['serial']) != i or int(b['serial']) != i or
+                any(t['target_msc'] != '0' or t['audio_pts_us'] or
+                    t['video_pts_us'] for t in (a, b)) or
                 previous_end > int(a['submit_us']) or
                 max(int(a['complete_us']), int(a['idle_us'])) > int(b['submit_us']) or
-                int(a['ust_us']) > int(b['ust_us']) or int(a['msc']) > int(b['msc'])):
+                not previous_ust <= int(a['ust_us']) <= int(b['ust_us']) or
+                not previous_msc <= int(a['msc']) <= int(b['msc'])):
             raise ValueError(f'wrong frame or stage at {i}')
+        previous_ust, previous_msc = int(b['ust_us']), int(b['msc'])
         previous_end = max(int(b['complete_us']), int(b['idle_us']))
         delays.append(int(b['complete_us']) - int(a['submit_us']))
     result['input_submit_to_output_complete_us'] = metrics['percentiles'](delays)

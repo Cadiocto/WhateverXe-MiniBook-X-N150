@@ -11,14 +11,15 @@ TABLE=Path(__file__).with_name('console-pixels.json')
 FONTS=(12,14,16,18,20,22,24,28,32)
 
 
-def fonts(base):
+def fonts(base,prompts=None):
+    prompts=PROMPTS if prompts is None else prompts
     for h in FONTS:
         for style in ('n','b') + (('v',) if h in (14,16) else ('g',) if h==22 else ()):
             filename='Gallant19.bdf' if style=='g' else f'ter-u{h}{style}.bdf'
             data=(base/filename).read_text('latin1')
             w=int(re.search(r'^FONTBOUNDINGBOX (\d+) ',data,re.M)[1])
             glyphs={}
-            for c in set(''.join(PROMPTS)):
+            for c in set(''.join(prompts)):
                 chunk=data.split(f'\nENCODING {ord(c)}\n',1)[1].split('ENDCHAR',1)[0]
                 if f'BBX {w} {h} ' not in chunk:
                     raise ValueError('variable glyph size')
@@ -27,7 +28,7 @@ def fonts(base):
                     raise ValueError('glyph height')
                 glyphs[c]=[bytes(int(bit) for bit in bin(int(row,16))[2:].zfill(len(row)*4)[:w])
                            for row in bits]
-            for prompt in PROMPTS:
+            for prompt in prompts:
                 yield w,h,[b''.join(glyphs[c][i] for c in prompt) for i in range(h)]
 
 

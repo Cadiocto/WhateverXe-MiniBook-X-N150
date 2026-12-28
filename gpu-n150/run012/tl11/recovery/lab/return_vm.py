@@ -15,6 +15,7 @@ import uuid
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import console_pixels
+import release_pixels
 
 CI = Path(__file__).resolve().parents[4] / "ci"
 IMAGE = "openindiana-202610-build.qcow2"
@@ -465,6 +466,8 @@ def rejected_control(proc, ppm, data):
     screen=data.get('screen',{})
     reasons=sum(v for k,v in screen.items() if k.startswith('stripe-cause-'))
     check(reasons==screen.get('stripe-unavailable',0),'stripe accounting mismatch')
+    data['prompt_visible_at_rejection']=console_pixels.match(ppm)
+    data['release_visible_at_rejection']=release_pixels.match(ppm)
     lines=console_pixels.raster(ppm)
     if not lines:
         return
@@ -498,7 +501,9 @@ def kernel_probe(frame):
             seen.update(markers(text,True))
         if seen.intersection(('kernel','panic')):
             break
-    return seen.intersection(('os','loader','kernel','panic'))
+    if 'panic' not in seen and 'kernel' not in seen and release_pixels.match(frame):
+        seen.update(('kernel','raster-release'))
+    return seen.intersection(('os','loader','kernel','panic','raster-release'))
 
 
 def watch_kernel(proc,d,data,seen,deadline):
@@ -511,7 +516,10 @@ def watch_kernel(proc,d,data,seen,deadline):
     end=min(deadline, time.monotonic()+45)
     def harvest(jobs):
         for job in jobs:
-            seen.update(job.result())
+            observation=job.result()
+            if 'raster-release' in observation:
+                data['exact_release']=data.get('exact_release',0)+1
+            seen.update(observation-{'raster-release'})
             pending.pop(job).unlink()
     with cf.ThreadPoolExecutor(2) as pool:
         while time.monotonic()<end:

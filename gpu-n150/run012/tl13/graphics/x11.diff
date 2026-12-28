@@ -1,0 +1,46 @@
+--- a/x11.c
++++ b/x11.c
+@@ -5,0 +6 @@
++#include <sys/stat.h>
+@@ -81,0 +83,2 @@
++	/* Error unwinding frees X and GL resources named by this frame.
++	 * Require a fresh or completely unbound frame before installing any. */
+@@ -82,0 +86,3 @@
++	    f->display || f->context || f->target ||
++	    f->window || f->selector || f->pixmap || f->serial ||
++	    f->desktop || f->desktop_fb || f->src_fb || f->src_rb ||
+@@ -106 +112,9 @@
+-	/* EGL borrows this fd for the duration of image creation. */
++	/* X names the full stride, including the last row's padding. Reject
++	 * unknown extents and short exports before either consumer sees them.
++	 * The metadata alone cannot identify a DMA-BUF or prove device ownership. */
++	struct stat st;
++	if (fstat(fd, &st) || st.st_size < (off_t)(pitch * 1920)) {
++		close(fd);
++		return -1;
++	}
++	/* EGL borrows the exact same export that XCB will later consume. */
+@@ -117,2 +131,2 @@
+-	close(fd);
+-	if (!img)
++	if (!img) {
++		close(fd);
+@@ -119,0 +134 @@
++	}
+@@ -137 +152,2 @@
+-	if (rc == N150_X_UNKNOWN)
++	if (rc == N150_X_UNKNOWN) {
++		close(fd);
+@@ -138,0 +155 @@
++	}
+@@ -147,4 +164 @@
+-	fd = gbm_bo_get_fd(bo);
+-	if (fd < 0)
+-		goto fail;
+-	/* xcb takes the second fd. Never close it here, even on X errors. */
++	/* XCB takes the export even if X rejects the request. */
+@@ -154,0 +169 @@
++	fd = -1;
+@@ -163,0 +179,2 @@
++	if (fd >= 0)
++		close(fd);

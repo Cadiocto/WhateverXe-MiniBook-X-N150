@@ -1,0 +1,146 @@
+--- a/dri3.c
++++ b/dri3.c
+@@ -20 +20,3 @@
+-enum { ACCEPT, REJECT, LOST };
++enum { ACCEPT, REJECT, LOST, SHORT, EMPTY, INIT_FAIL, IMPORT_FAIL,
++    SELECT_REJECT, SELECT_LOST, PADDED, SHORT_PADDED };
++static int mode_in_client;
+@@ -22 +24,3 @@
+-static uint32_t stride = 4800;
++static uint32_t stride = 4800, offset, width = 1200, height = 1920;
++static uint32_t format = GBM_FORMAT_XRGB8888;
++static off_t actual;
+@@ -28,3 +32,3 @@
+-uint32_t gbm_bo_get_width(struct gbm_bo *b) { OWN(b); return 1200; }
+-uint32_t gbm_bo_get_height(struct gbm_bo *b) { OWN(b); return 1920; }
+-uint32_t gbm_bo_get_format(struct gbm_bo *b) { OWN(b); return GBM_FORMAT_XRGB8888; }
++uint32_t gbm_bo_get_width(struct gbm_bo *b) { OWN(b); return width; }
++uint32_t gbm_bo_get_height(struct gbm_bo *b) { OWN(b); return height; }
++uint32_t gbm_bo_get_format(struct gbm_bo *b) { OWN(b); return format; }
+@@ -32 +36 @@
+-uint32_t gbm_bo_get_offset(struct gbm_bo *b, int i) { OWN(b); assert(!i); return 0; }
++uint32_t gbm_bo_get_offset(struct gbm_bo *b, int i) { OWN(b); assert(!i); return offset; }
+@@ -61 +65 @@
+-        EGL_DMA_BUF_PLANE0_PITCH_EXT,4800,EGL_DMA_BUF_PLANE0_MODIFIER_LO_EXT,0,
++        EGL_DMA_BUF_PLANE0_PITCH_EXT,(EGLint)stride,EGL_DMA_BUF_PLANE0_MODIFIER_LO_EXT,0,
+@@ -66,0 +71 @@
++    if (mode_in_client == IMPORT_FAIL) return NULL;
+@@ -83,0 +89 @@
++    if (mode_in_client == INIT_FAIL) return -1;
+@@ -108 +114,7 @@
+-        assert(recvmsg(fd,&msg,MSG_WAITALL) == 4 && !(msg.msg_flags & MSG_CTRUNC));
++        ssize_t nr=recvmsg(fd,&msg,MSG_WAITALL);
++        if (!nr && (mode==SHORT || mode==EMPTY || mode==INIT_FAIL ||
++                    mode==IMPORT_FAIL || mode==SELECT_REJECT || mode==SHORT_PADDED)) {
++            assert(!eid && !pix && !imported);
++            return;
++        }
++        assert(nr == 4 && !(msg.msg_flags & MSG_CTRUNC));
+@@ -131 +142,0 @@
+-                eid=sel.eid;
+@@ -132,0 +144,6 @@
++                if (mode==SELECT_LOST) return;
++                if (mode!=SELECT_REJECT) {
++                    eid=sel.eid;
++                    continue;
++                }
++                rep[0]=0; rep[1]=8; rep[8]=XCB_PRESENT_SELECT_INPUT; rep[10]=128;
+@@ -135,0 +153 @@
++                continue;
+@@ -137 +154,0 @@
+-            continue;
+@@ -143,2 +160,2 @@
+-            assert(r.width==1200 && r.height==1920 && r.size==4800*1920 &&
+-                r.depth==24 && r.bpp==32 && r.stride==4800 && r.pixmap && r.pixmap!=eid);
++            assert(r.width==1200 && r.height==1920 && r.size==stride*1920 &&
++                r.depth==24 && r.bpp==32 && r.stride==stride && r.pixmap && r.pixmap!=eid);
+@@ -151 +168 @@
+-            assert(a.st_dev==b.st_dev && a.st_ino==b.st_ino && a.st_size==r.size);
++            assert(a.st_dev==b.st_dev && a.st_ino==b.st_ino && a.st_size==actual);
+@@ -154 +171 @@
+-            if (mode==ACCEPT) { pix=r.pixmap; continue; }
++            if (mode==ACCEPT || mode==PADDED || mode==SHORT || mode==EMPTY) { pix=r.pixmap; continue; }
+@@ -159 +176 @@
+-            assert(mode==ACCEPT && pix && pix==id);
++            assert((mode==ACCEPT || mode==PADDED || mode==SHORT || mode==EMPTY) && pix && pix==id);
+@@ -174,0 +192,8 @@
++    mode_in_client=mode;
++    uint32_t pitch=(mode==PADDED || mode==SHORT_PADDED) ? 4864 : 4800;
++    stride=pitch;
++    actual=(off_t)pitch*1920;
++    if (mode==SHORT) --actual;
++    if (mode==EMPTY) actual=0;
++    if (mode==SHORT_PADDED) actual-=pitch-4800;
++    assert(!ftruncate(storage.fd,actual));
+@@ -195 +220,22 @@
+-    stride=4800;
++    stride=4796;
++    assert(n150_bind(&f,&storage,&display,c,21)<0);
++    stride=4801;
++    assert(n150_bind(&f,&storage,&display,c,21)<0);
++    stride=pitch; offset=4;
++    assert(n150_bind(&f,&storage,&display,c,21)<0);
++    offset=0; format=GBM_FORMAT_ARGB8888;
++    assert(n150_bind(&f,&storage,&display,c,21)<0);
++    format=GBM_FORMAT_XRGB8888; width=1199;
++    assert(n150_bind(&f,&storage,&display,c,21)<0);
++    width=1200; height=1919;
++    assert(n150_bind(&f,&storage,&display,c,21)<0);
++    height=1920;
++#ifndef BEFORE
++    struct n150_frame stale[]={
++        {.display=&display}, {.context=&context}, {.target=&image},
++        {.window=21}, {.selector=11}, {.pixmap=22}, {.serial=1},
++        {.desktop=1}, {.desktop_fb=1}, {.src_fb=1}, {.src_rb=1}
++    };
++    for (size_t i=0; i<sizeof(stale)/sizeof(*stale); i++)
++        assert(n150_bind(&stale[i],&storage,&display,c,21)<0);
++#endif
+@@ -198,2 +244,15 @@
+-    assert(serial==2 && imports==1 && fcntl(last,F_GETFD)<0 && errno==EBADF);
+-    if (mode==ACCEPT) {
++    assert(fcntl(last,F_GETFD)<0 && errno==EBADF);
++#ifdef BEFORE
++    assert(serial==2 && imports==1 && !rc && f.selector && f.pixmap && !n150_unbind(&f));
++    printf("TL11 false acceptance in simulated EGL and peer, object size %d, advertised size 9216000\n",
++           mode==EMPTY ? 0 : 9215999);
++#else
++    assert(serial==1);
++    if (mode==SHORT || mode==EMPTY || mode==SHORT_PADDED ||
++            mode==IMPORT_FAIL || mode==INIT_FAIL) {
++        assert(rc<0 && imports==(mode==IMPORT_FAIL || mode==INIT_FAIL) && drops==(mode==INIT_FAIL));
++        assert(!f.phase && !f.connection && !f.image && !f.selector && !f.pixmap && !f.bo);
++        goto done;
++    }
++    assert(imports==1);
++    if (mode==ACCEPT || mode==PADDED) {
+@@ -203,3 +262,15 @@
+-    if (mode==LOST)
+-        assert(f.phase==N150_HOLD && f.bo==&storage && f.pixmap && !drops && n150_unbind(&f));
+-    else assert(f.phase==N150_FREE && !f.bo && !f.connection && drops==1);
++    if (mode==LOST || mode==SELECT_LOST) {
++        assert(f.phase==N150_HOLD && f.bo==&storage && f.selector && !drops && n150_unbind(&f));
++        assert(!!f.pixmap==(mode==LOST));
++    } else assert(f.phase==N150_FREE && !f.bo && !f.connection && drops==1 &&
++                  !f.selector && !f.pixmap && !f.image);
++    if (mode==SELECT_REJECT) {
++        /* xcb_request_check can return on the error before its internal
++         * barrier response. Drain replies before disconnecting the peer. */
++        xcb_get_input_focus_reply_t *sync=
++            xcb_get_input_focus_reply(c,xcb_get_input_focus(c),NULL);
++        assert(sync && !xcb_connection_has_error(c));
++        free(sync);
++    }
++done:;
++#endif
+@@ -213 +284,7 @@
+-    run(ACCEPT); run(REJECT); run(LOST);
++    run(SHORT); run(EMPTY);
++#ifndef BEFORE
++    run(ACCEPT); run(REJECT); run(LOST); run(INIT_FAIL); run(IMPORT_FAIL);
++    run(SELECT_REJECT); run(SELECT_LOST); run(PADDED); run(SHORT_PADDED);
++    puts("TL13 DRI3 PASS 11 paths, 1 GBM export per bind, 4 SCM_RIGHTS, EGL/GBM simulated.");
++    puts("9 invalid layout and 11 stale frame cases refused before GBM export.");
++#endif
+@@ -215 +291,0 @@
+-    puts("DRI3 libxcb local peer: 3 SCM_RIGHTS, linear XRGB8888 1200x1920, selector, cleanup, BadMatch, HOLD. EGL/GBM simulated.");
