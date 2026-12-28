@@ -1,0 +1,9 @@
+48 448 4 BO 546 pages, beyond 39: [0, 1, 2, 3]
+48 744 9 BO 726 pages, beyond 39: [0, 1, 3, 7, 8]
+39 448 4 BO 546 pages, beyond 39: []
+39 744 9 BO 726 pages, beyond 39: []
+RAM n=4 bytes=448 tables=9 RO=545 RW=1 uncovered=1/2
+RAM n=4 bytes=448 tables=9 RO=544 RW=2 uncovered=0/2
+RAM n=9 bytes=744 tables=17 RO=721 RW=5 uncovered=2/3
+RAM n=9 bytes=744 tables=17 RO=720 RW=6 uncovered=0/3
+PASS two synthetic receipts, no execution. WA corrected in host test metadata only.

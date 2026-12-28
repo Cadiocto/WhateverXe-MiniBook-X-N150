@@ -1,0 +1,22 @@
+Host checks with undefined
+PASS RCS file 35960 bytes off stack, device, topology, 39-bit VM, legacy Iris and context chain, GEM, CPU map, EXECBUFFER2, syncobj, GEM_WAIT, BUSY, timestamp, reset, next-batch GEM while pending, deferred close, 32 modeled receipts, 2 opens, cross-team refusal, stale retained, GPU=NOT_RUN
+unaltered VA: B_BAD_VALUE, reached=0, out of range: 5 BO / 549 pages
+single original high address BO 0: B_BAD_VALUE
+single original high address BO 1: B_BAD_VALUE
+single original high address BO 3: B_BAD_VALUE
+single original high address BO 7: B_BAD_VALUE
+single original high address BO 8: B_BAD_VALUE
+synthetic 39-bit placement, original flags: reached host callback; writable-mask=0x10a; stops here
+synthetic 39-bit placement, BO1 without WRITE: reached host callback; writable-mask=0x108; stops here
+PASS metadata only; zero jobs queued, GPU NOT RUN
+Host checks with address,undefined
+PASS RCS file 35960 bytes off stack, device, topology, 39-bit VM, legacy Iris and context chain, GEM, CPU map, EXECBUFFER2, syncobj, GEM_WAIT, BUSY, timestamp, reset, next-batch GEM while pending, deferred close, 32 modeled receipts, 2 opens, cross-team refusal, stale retained, GPU=NOT_RUN
+unaltered VA: B_BAD_VALUE, reached=0, out of range: 5 BO / 549 pages
+single original high address BO 0: B_BAD_VALUE
+single original high address BO 1: B_BAD_VALUE
+single original high address BO 3: B_BAD_VALUE
+single original high address BO 7: B_BAD_VALUE
+single original high address BO 8: B_BAD_VALUE
+synthetic 39-bit placement, original flags: reached host callback; writable-mask=0x10a; stops here
+synthetic 39-bit placement, BO1 without WRITE: reached host callback; writable-mask=0x108; stops here
+PASS metadata only; zero jobs queued, GPU NOT RUN

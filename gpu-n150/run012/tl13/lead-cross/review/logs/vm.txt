@@ -1,0 +1,1 @@
+PASS Iris VM snapshots, 39-bit sparse walk, 1026 PTEs, 17 refusals, 15 table drifts, 256 BOs across 512 GiB, RAM only GPU=NOT_RUN
