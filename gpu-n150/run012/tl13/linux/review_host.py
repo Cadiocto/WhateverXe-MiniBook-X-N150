@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Offline review of two pinned TL13 Linux runs. No archive member is executed."""
+"""Offline review of pinned TL13 Linux runs. No archive member is executed."""
 from pathlib import Path
 import re
 import sys
@@ -15,6 +15,8 @@ import review as rv
 import matrix
 
 PINS = {
+    22: (52356723267, 18077370193, '111da9276c8985547895cbe7b5d0d69c2e7f5c9a',
+         'ab12c02e3767e4b6029e83f846d897b1c05d27c719e702621e26d58dc06e80dd'),
     20: (52343747086, 18070426927, '28892883253f0b7f3612ad4652930dbbbde2ae64',
          '711133bd8237544ab7f93e001f375ca053a7fb802b446f21556bfa382ddd87e8'),
     21: (52348776825, 18073236352, 'cd47b81671c49d8eaee602f634c1cfad299cfdfc',
@@ -28,13 +30,13 @@ CONTROLS = dict(cancel='STOP retry', consumed='late=6 retry=-5 stops=1 pins=1 re
                 poststop='72 refusals', private='38 register refusals', words='6144 corrupt words rejected')
 
 
-def gate(clean):
+def gate(clean, extra=()):
     with tempfile.TemporaryDirectory() as work:
         temp = Path(work)
         copy_gate(clean, temp)
         git(temp, 'init', '-q')
         git(temp, 'add', '-f', '.')
-        for path in PATCHES:
+        for path in PATCHES+extra:
             git(temp, 'apply', '--index', '--whitespace=error-all', ROOT/path)
         tree = git(temp, 'write-tree')
         rows = {name: rv.file_digest(temp/name) for name in git(temp, 'ls-files').splitlines()}
@@ -127,7 +129,7 @@ def review(number, artifacts, stage, overlay):
         inputs = rv.checksums(read('inputs.sha256'))
         profile = read('profile.json')
         info = rv.obj(profile)
-        require(len(inputs) == 3376 and inputs['profile.json'] == rv.sha(profile) and
+        require(len(inputs) == (3380 if number == 22 else 3376) and inputs['profile.json'] == rv.sha(profile) and
                 info['inputs'] == trees and info['gate_files_checked'] is True and
                 info['native_executed'] is False and info['profile'] == 'stock' and
                 info['pin'] == rv.GATE and trees['ddi'] == tl04_ddi.NEW_TREE, 'profile')
@@ -153,7 +155,7 @@ def review(number, artifacts, stage, overlay):
     return inputs, receipt, objects
 
 
-def main(artifacts, clean, before, after):
+def main(artifacts, clean, before, after, final=None):
     overlay = gate(clean)
     a, d1, old = review(20, artifacts, before, overlay)
     b, d2, new = review(21, artifacts, after, overlay)
@@ -170,10 +172,27 @@ def main(artifacts, clean, before, after):
         require(all(p.startswith(('headless/', 'display/')) for p in delta)
                 and sum(p.endswith('/i915_gem_execbuffer.o') for p in delta) == 2, 'object delta')
         print(*key, 'changed object records', len(delta))
+    if final:
+        c, d3, last = review(22, artifacts, final, gate(clean, ('tl13/platform/bar-gate.diff',)))
+        require(d2 == d3, 'DDI changed')
+        changed = {p for p in b.keys() | c.keys() if b.get(p) != c.get(p)}
+        require(changed == {'profile.json', 'gate/usr/src/uts/common/sys/ddi_impldefs.h',
+            'gate/usr/src/uts/i86pc/io/immu_dvma.c'} | {
+            label+'/usr/src/contrib/linux/drivers/gpu/drm/i915/'+f for label in rv.LABELS
+            for f in ('i915n_guard.inc','i915n_iris.inc','i915n_iris_ref.inc')}, 'source delta 22')
+        for key in new:
+            require(new[key].keys() == last[key].keys(), 'object paths changed')
+            delta = [p for p,h in new[key].items() if h!=last[key][p]]
+            print(*key, 'changed object records in 22',len(delta))
+            if key[0]=='paired':
+                require(len(delta) == 1 and delta[0].startswith('headless/') and
+                        delta[0].endswith('/i915_gem_execbuffer.o'), 'paired Iris headless')
+            else:
+                require(not delta, 'stock must be unchanged')
     print('Host evidence only. Object bodies unavailable. No native or hardware claim.')
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 5:
-        raise SystemExit('usage: review_host.py ARTIFACTS CLEAN_C893 STAGED20 STAGED21')
+    if len(sys.argv) not in (5,6):
+        raise SystemExit('usage: review_host.py ARTIFACTS CLEAN_C893 STAGED20 STAGED21 [STAGED22]')
     main(*(Path(x).resolve() for x in sys.argv[1:]))
