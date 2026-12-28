@@ -1,0 +1,75 @@
+Git receipt, archive source, inventory and hash verified. TL11-return-52275658667-1
+Head, parent and tree: 7383cd0f97e8c1b6fdb137cabe2229ea7a5ab1de 4fc2c856c9cbdc31a69b93e815f07246097079df ddd9d6368f66c0dc59f4905aa0da35155e531895
+Archive 18043245360 sha256:968781cab1dd2d7915efe246cb080eefe1a4cb4bafebcf5e632da6f9ec9e27be
+OVMF 125.17 s, QMP running True unavailable 34 accounted 34 [('width', 34)]
+SeaBIOS 25.5 s, QMP running True unavailable 0 accounted 0 []
+SeaBIOS 0.1 s, QMP running True unavailable 0 accounted 0 []
+SeaBIOS 25.22 s, QMP running True unavailable 0 accounted 0 []
+SeaBIOS 7.0 s, QMP running True unavailable 0 accounted 0 []
+SeaBIOS 25.21 s, QMP running True unavailable 0 accounted 0 []
+SeaBIOS 13.87 s, QMP running True unavailable 0 accounted 0 []
+SeaBIOS 25.04 s, QMP running True unavailable 0 accounted 0 []
+SeaBIOS 24.18 s, QMP running True unavailable 0 accounted 0 []
+Accounting only. No readiness decision. Physical return HOLD.
+id mode ok live_first_frames pre_ocr_pairs last_pair_ms raster_pairs confirmed_pre_ocr_pair
+stock-control cold False 1 1 471 - -
+stock-legacy-control cold True 1 1 470 1 True
+trial-0 early True - - - - -
+return-0 cold True 1 1 469 1 True
+trial-1 at-loader True - - - - -
+return-1 cold True 1 1 473 1 True
+trial-2 after-kernel True - - - - -
+return-2 cold True 1 1 471 1 True
+repeat-cold cold True 1 1 468 1 True
+Independent return review REJECTED: uefi_path
+
+Linux in an isolated source tree after adding prefetch of the first full PS1
+test_ppm_full_frame (__main__.Disk.test_ppm_full_frame) ... ok
+test_pre_ocr_pair (__main__.Disk.test_pre_ocr_pair) ... ok
+test_release (__main__.Disk.test_release) ... ok
+test_retry_ocr (__main__.Disk.test_retry_ocr) ... ok
+test_short_prompt_window (__main__.Disk.test_short_prompt_window) ... ok
+test_stripe_causes_are_diagnostic_only (__main__.Disk.test_stripe_causes_are_diagnostic_only) ... ok
+test_timeout_does_not_confirm_kernel (__main__.Disk.test_timeout_does_not_confirm_kernel) ... ok
+test_watch_during_prior_ocr (__main__.Disk.test_watch_during_prior_ocr) ... ok
+test_width14_is_never_a_prompt (__main__.Disk.test_width14_is_never_a_prompt) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 2.105s
+
+OK
+----------------------------------------------------------------------
+Ran 3 tests in 1.285s
+
+OK
+882 synthetic full-screen console checks passed
+52 frame inputs, 936 two-frame cases, 312 positive, 624 negative, zero changes to prior decisions and counters
+
+Linux Tesseract 5.5.0, QMP mock and delayed prior OCR
+14 28 prompt prompt accepted True pair_ms 490
+14 28 prompt cursor accepted False pair_ms 469
+14 28 prompt history accepted False pair_ms 470
+11 22 prompt prompt accepted True pair_ms 470
+11 22 prompt cursor accepted False pair_ms 469
+11 22 prompt history accepted False pair_ms 466
+Same environment, ordinary pair capture
+14 28 prompt prompt accepted True pair_ms 481
+14 28 prompt cursor accepted False pair_ms 469
+14 28 prompt history accepted False pair_ms 470
+14 28 history history accepted False pair_ms None
+14 28 cursor cursor accepted False pair_ms None
+14 28 1 1 accepted False pair_ms None
+14 28 14 14 accepted False pair_ms None
+11 22 prompt prompt accepted True pair_ms 472
+11 22 prompt cursor accepted False pair_ms 510
+11 22 prompt history accepted False pair_ms 481
+11 22 history history accepted False pair_ms None
+11 22 cursor cursor accepted False pair_ms None
+11 22 1 1 accepted False pair_ms None
+11 22 11 11 accepted False pair_ms None
+Diagnostic checks
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK

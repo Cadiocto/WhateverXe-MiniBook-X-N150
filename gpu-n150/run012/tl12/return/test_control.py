@@ -54,6 +54,15 @@ class Accounting(unittest.TestCase):
             with self.assertRaises(ValueError):
                 cc.live_session({**row,**extra})
 
+    def test_watch_counts(self):
+        row=dict(mode='cold',watch_frames=2,watch_pairs=1,pre_ocr_pairs=1,last_pair_ms=470)
+        cc.pair_counts(row)
+        cc.pair_counts(dict(mode='cold',watch_frames=0))
+        for extra in ({'watch_pairs':2},{'watch_frames':0},{'pre_ocr_pairs':0},
+                      {'watch_pairs':True},{'watch_frames':-1},{'mode':'after-kernel'}):
+            with self.assertRaises(ValueError):
+                cc.pair_counts({**row,**extra})
+
     def test_clock_and_vm(self):
         for extra in ({'seconds':float('nan')},{'seconds':False},{'running':1},
                       {'single_overlay':False},{'running':None}):

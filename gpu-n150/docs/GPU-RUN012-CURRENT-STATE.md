@@ -1,3 +1,9 @@
+## GPU-RUN012 · TL12 · 2026-12-28T15:45:39+05:00 · Проверен отказ на 46D4, приняты регрессии Mesa и контрольных протоколов
+
+На [f9ed514a](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/f9ed514a85daab891403c8fef3aa7848abf34446) [инвентаризация Iris №2](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52278269259/job/161671863465) собирает данные без GPU. Локально повторена [проверка функции n150_iris_check3_v1](../run012/tl12/iris/mesa/RESULTS.txt), 27 подмен полей, отдельный syncobj с прежним номером и баланс ссылок. Обе версии shim собраны. [Репетиция №13](../run012/tl12/return/return-13-check.txt) прошла обе проверки. При повторе Tesseract отвергнуты курсор и история, [94 изменённых протокола](../run012/tl12/return/test_rehearsal.py) отклонены.
+
+В [исходниках A0 и A1](../run012/tl12/evidence/guard.txt) воспроизведено решение i915_driver_probe_reserved на 20 значениях поколения. При достижении этой проверки 46D4 получает -ENODEV до i915n_private_prepare. Защита сохранена. Дальше сверить результаты нативной №9 и опись девяти объектов Iris. Запуск на Chuwi и RUN013 HOLD.
+
 ## GPU-RUN012 · TL12 · 2026-12-28T15:42:21+05:00 · OVMF прошёл восемь этапов, частная Mesa сформировала запрос в CPU shim
 
 На [fe5dd77c](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/commit/fe5dd77cbc4bc2453ca75e499d1d8cb7c94b717c) завершена [репетиция №13](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52277311165/job/161668628942). Оба рецензента подтвердили [OVMF_STOCK_ONLY](../run012/tl12/evidence/return-13-accepted.json), 8/8. [Отчёт](../run012/tl12/evidence/return-13.json) содержит пять холодных запусков, включая возврат после остановки до загрузчика, в загрузчике и после старта ядра. Каждая пара снята с живой VM до OCR с промежутком 480–486 мс. Диск не изменился. Кандидата и GPU в VM нет. Доказательств восстановления Chuwi нет.

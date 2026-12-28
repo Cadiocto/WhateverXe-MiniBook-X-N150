@@ -1,0 +1,36 @@
+Git receipt, archive source, inventory and hash verified. TL11-return-52277311165-1
+Head, parent and tree: fe5dd77cbc4bc2453ca75e499d1d8cb7c94b717c 9698d65b710e0867d8cfa69aed77cb6b955021eb 41c1c955e711d2ac834d2ff7389ef96e437fd29a
+Archive 18043181733 sha256:7dc1c92c6c933cbbdd1208dbb1842961c78ec7cd9ac18792985a2009611d7efc
+OVMF 24.02 s, QMP running True unavailable 0 accounted 0 []
+OVMF 0.13 s, QMP running True unavailable 0 accounted 0 []
+OVMF 24.14 s, QMP running True unavailable 0 accounted 0 []
+OVMF 1.79 s, QMP running True unavailable 0 accounted 0 []
+OVMF 23.06 s, QMP running True unavailable 0 accounted 0 []
+OVMF 11.69 s, QMP running True unavailable 0 accounted 0 []
+OVMF 22.85 s, QMP running True unavailable 0 accounted 0 []
+OVMF 23.13 s, QMP running True unavailable 0 accounted 0 []
+Both QMP observations present on cold sessions.
+Accounting only. No readiness decision. Physical return HOLD.
+id mode ok live_first_frames pre_ocr_pairs last_pair_ms raster_pairs confirmed_pre_ocr_pair
+stock-control cold True 1 1 482 1 True
+trial-0 early True - - - - -
+return-0 cold True 1 1 486 1 True
+trial-1 at-loader True - - - - -
+return-1 cold True 1 1 483 1 True
+trial-2 after-kernel True - - - - -
+return-2 cold True 1 1 481 1 True
+repeat-cold cold True 1 1 480 1 True
+{
+  "attempt": 1,
+  "boots": 8,
+  "candidate_installed": false,
+  "commit": "fe5dd77cbc4bc2453ca75e499d1d8cb7c94b717c",
+  "digest": "sha256:7dc1c92c6c933cbbdd1208dbb1842961c78ec7cd9ac18792985a2009611d7efc",
+  "id": 18043181733,
+  "installable": false,
+  "parent": "9698d65b710e0867d8cfa69aed77cb6b955021eb",
+  "physical_return": "UNVERIFIED",
+  "run": 52277311165,
+  "status": "OVMF_STOCK_ONLY"
+}
+Full OVMF receipt validated with both reviewers. Rejected 94 of 94 changed reports.

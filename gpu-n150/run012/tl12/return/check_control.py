@@ -41,6 +41,13 @@ def geometry(frame):
 
 
 def pair_counts(row):
+    if 'watch_frames' in row or 'watch_pairs' in row:
+        n=row.get('watch_frames')
+        watched=row.get('watch_pairs',0)
+        attempts=row.get('pre_ocr_pairs',0)
+        require(row.get('mode')=='cold' and number(n,0,1000) and
+                number(attempts,0,300) and number(watched,0,min(n,attempts)),
+                'watch counts')
     fields={'pre_ocr_pairs','raster_pairs','confirmed_pre_ocr_pair','last_pair_ms'}
     if not fields.intersection(row):
         return
@@ -51,7 +58,7 @@ def pair_counts(row):
     require(number(row.get('last_pair_ms'),450,3000),'capture interval')
     if 'confirmed_pre_ocr_pair' in row:
         require(row['confirmed_pre_ocr_pair'] is True and matched and
-                row.get('session_frames')==2,'missing prompt pair')
+                number(row.get('session_frames'),2,2),'missing prompt pair')
 
 
 def check(row):

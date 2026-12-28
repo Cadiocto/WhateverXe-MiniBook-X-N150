@@ -1,0 +1,40 @@
+TL12 partial Mesa 26.2.7 CPU verification, Linux x86_64. Hardware HOLD.
+Git dependencies
+meson 53d4f7dc2dee749a973c9caa102473802644a386
+ninja 2daa09ba270b0a43e1929d29b073348aa985dfaa
+mako 6e514adcef6194bcf7fedc1b83078e110caaaadf
+markupsafe 28ace20b140d15c083e1cbc163ee6b7778ba098c
+libdrm aa85ef05e1c3f8a79ef269761119bdc22e52e167
+Stock tl11/first/mesa.sh full setup stopped:
+Run-time dependency LLVM found: NO (tried config-tool)
+mesa/meson.build:2012:11: ERROR: Neither a subproject directory nor a llvm.wrap file was found.
+Isolated partial check.sh exit 0. Object hashes describe this output directory only.
+pinned=b69adc2adfbfe3eb985bd66cd06c61ca719ae9ae patched=2a9c8e72e64406f942f2eafb1a99bdf43965f10c
+6a15c6eadcc099f3b119345aee2849809436aaab383b576346ac6aff445a0443  sdk.o
+d1f6a15cca7b6a17eb8d0030e8a0e0cddff7b504eaccc94295867b026dd36ccd  mesa-26.2.7.diff
+0000000000000000 T n150_iris_check3_v1
+0000000000013f80 t drm_shim_driver_init
+000000000001b47d T ioctl
+0000000000005e50 t n150_shim_exec
+0000000000006140 T n150_shim_snapshot
+0000000000004e80 t n150_shim_wait
+07b0cc7e7e7ef409a1aa06c20be409266a04ff42e9aa075c6d031556964495f8  real-iris/gallium_drivers_iris_i915_iris_kmd_backend.c.o
+c1e7c457d330f83401a3768d6174916224f69b71d6d82ab7bab4d52cf07f6aa2  real-iris/gallium_drivers_iris_iris_batch.c.o
+aa49247e41d98dca65f13698e89b19c73408b814cbdc765cdedd45a47e0886a0  real-iris/gallium_drivers_iris_iris_bufmgr.c.o
+6038a7e7ee721e07fe3ede7d968a8bd4f5279973b8fb70443818235171abc23a  real-iris/gallium_drivers_iris_iris_context.c.o
+f081ac40d20340e0e12c0fe1fab12c30e2718f1012d60f6903915c83fe9c9241  real-iris/gallium_drivers_iris_iris_draw.c.o
+b03d85d48595f9d0d496d1061bcd1443958bde4555c90583e83fd0a45cc837d4  real-iris/gallium_drivers_iris_iris_fence.c.o
+980d9ad7e593b8a467d9b7b17d498766c55f668e200822110278230644ea6f71  libintel_noop_drm_shim.so
+a310f6d57a9a6958bc43a1d309f3e8b19d968bb274f83b719827941e9e66488d  partial/shim/libn150_noop.so
+2aad227569881af2550ba149fad09b58a95d832304e554798aaac7c9dfc0c925  probe
+Mesa observer CPU: 27 field mismatches, same-number different object, duplicate OPEN/BIND, ref balance. No GPU.
+Partial CPU fixture only. Full Mesa, transport and noop/check.sh still required.
+Inputs from tl11/first
+9b8fb16ef0bb83a6f9c095524f9a5d0afd3e384eb40c81bae405e963cc3da790  providers.c
+9f96bbad2e1116d90db5ad3f3179582a7e8f3b7a886b9b26dcf58eb0b2dd369a  noop/build.py
+b624e8617ed3df7323035f73a35b46c9f0c170e3413857a57586212ccd9a03f5  noop/wait.c
+68f00f01d86b56b85f3126da98a6386e081be713ab977c6af8ebe9d5c73c8494  noop/snapshot.c
+TL12 sources
+e5de2b66fd0ac12e3512ee5a6e0343a2116affb184bc7314414f11dc2d038ea8  check.sh
+324bc621143273c1d1e3b50cc9854c2c8d27c975fcc083920ad45cdc79cc8ec2  fixture.c
+28cf36c6c3739bd2e76c3b867521030663c39e0785eafa3dc05550a17f51e1e4  objects.py

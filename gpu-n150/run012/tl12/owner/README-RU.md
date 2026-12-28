@@ -26,3 +26,13 @@ python3 -IB "$v/ci/host_providers.py" "$FULL/tests" "$NEW/console/private.o"
 bash "$w/stop/check.sh"
 for a in A0 A1; do bash "$w/iris/check.sh" "$FULL/view/work/$a"; done
 ```
+
+## Допуск Intel 46D4
+
+[Проверка](admission.py) по исходникам A0 и A1 прослеживает 0x46D4 из INTEL_ADLN_IDS через adl_p_info и GEN12_FEATURES. Вход i915_driver_probe проверяет lkpi_pci_probe_permitted. Даже если ранняя проверка и создание объекта пройдены, в i915_driver_probe_reserved условие GRAPHICS_VER > 9 приводит к -ENODEV до i915n_private_prepare и i915_driver_early_probe. [Протокол](../evidence/guard.txt) воспроизводит само условие в памяти при 20 значениях поколения с неактивными дополнительными исключениями. Это проверка решения по поколению, без вызова PCI. Поддержка ID в таблице не означает работоспособности. Без отдельного доказательства пригодности Gen12, владельца платформы, независимых наблюдателей, доказанной команды, отзыва всех ресурсов и пути возврата допуск должен остаться закрыт.
+
+Проверка из корня ветки с подготовленными деревьями.
+
+```bash
+python3 -IB gpu-n150/run012/tl12/owner/admission.py "$FULL/view/work"
+```
