@@ -1,0 +1,6 @@
+paired A0/headless.elf generation gate rejects Gen12 before private_prepare, -ENODEV
+paired A0/linuxkpi.elf receipt bcmp relocations 2, memcmp 0
+paired A1/headless.elf generation gate rejects Gen12 before private_prepare, -ENODEV
+paired A1/linuxkpi.elf receipt bcmp relocations 2, memcmp 0
+40/40 ELF. vgatext_npe_check3: one definition, zero named imports in this set.
+Indirect calls and external modules are outside this check. Physical GPU NOT TESTED.

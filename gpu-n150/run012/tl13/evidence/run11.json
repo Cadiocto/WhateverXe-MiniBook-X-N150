@@ -1,0 +1,68 @@
+{
+  "repo": "Cadiocto/WhateverXe-MiniBook-X-N150",
+  "branch": "agent/oi-intel-n150-gpu",
+  "review_base": "17057c57bab331cf4100de0286a9b1b8f6eae90b",
+  "review_tree": "f11ec416282467d69f75f9065cb78740ae81d13f",
+  "workflow": ".github/workflows/oi-intel-n150-tl11.yml",
+  "run": 52306499965,
+  "attempt": 1,
+  "url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52306499965",
+  "sha": "f7736daf4cb38e95ff26b3ae130e4a4591bbbb12",
+  "conclusion": "success",
+  "review_head": "d95889f5dbb63419363d461a96750e6948e04fa0",
+  "review_zip_sha256": "19ff8308add79ed3b9be133470be8e214e30d160875ba3b7eeb697a849bf06f4",
+  "jobs": [
+    {
+      "id": 161766076490,
+      "name": "native (paired)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52306499965/job/161766076490",
+      "completed_at": "2026-12-28T14:44:46Z"
+    },
+    {
+      "id": 161766076965,
+      "name": "native (stock)",
+      "conclusion": "success",
+      "html_url": "https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52306499965/job/161766076965",
+      "completed_at": "2026-12-28T15:30:15Z"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 18063281293,
+      "name": "TL11-stock-evidence-52306499965-1",
+      "size_in_bytes": 8789118,
+      "digest": "sha256:11232b28e39de9d49f42ffae1b36f615549d3cac290442503079c041c20ba0ab",
+      "expires_at": "2027-01-27T15:30:05Z",
+      "archive_download_url": "https://api.github.com/repos/Cadiocto/WhateverXe-MiniBook-X-N150/actions/artifacts/18063281293/zip"
+    },
+    {
+      "id": 18062219431,
+      "name": "TL11-stock-native-52306499965-1",
+      "size_in_bytes": 41786836,
+      "digest": "sha256:5938279bd40a48e848df9856ce695ac93fded388bf64512369471d7ba0c04558",
+      "expires_at": "2027-01-27T15:30:08Z",
+      "archive_download_url": "https://api.github.com/repos/Cadiocto/WhateverXe-MiniBook-X-N150/actions/artifacts/18062219431/zip"
+    },
+    {
+      "id": 18057924002,
+      "name": "TL11-paired-evidence-52306499965-1",
+      "size_in_bytes": 8960992,
+      "digest": "sha256:ae77fd055ac88a4c102429b0b09291c06b454e64514710ca0c331f57db0bb35f",
+      "expires_at": "2027-01-27T14:44:32Z",
+      "archive_download_url": "https://api.github.com/repos/Cadiocto/WhateverXe-MiniBook-X-N150/actions/artifacts/18057924002/zip"
+    },
+    {
+      "id": 18057869028,
+      "name": "TL11-paired-native-52306499965-1",
+      "size_in_bytes": 42168545,
+      "digest": "sha256:c9414d356406237d7b1b1f19fdef68c1261ecb825955258d149f47edeb368f6c",
+      "expires_at": "2027-01-27T14:44:36Z",
+      "archive_download_url": "https://api.github.com/repos/Cadiocto/WhateverXe-MiniBook-X-N150/actions/artifacts/18057869028/zip"
+    }
+  ],
+  "native": "STATIC_PASS",
+  "installable": false,
+  "hardware": "NOT_TESTED",
+  "physical_return": "UNVERIFIED"
+}
