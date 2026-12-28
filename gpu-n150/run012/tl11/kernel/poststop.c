@@ -340,6 +340,16 @@ static int i915n_uncore_dispose(struct drm_i915_private *i)
 	return fault == UNCORE ? -EIO : 0;
 }
 static void kvfree(void *p) { assert(p == &gt && disposed++ == 10); }
+/* This teardown fixture has no bound reader. Receipt delivery is exercised
+ * in iommu/chain.sh with the joined LinuxKPI implementation. */
+static int lkpi_npe_snapshot_v1(struct drm_device *dev,
+    const struct n150_check3_frame *m, int primary, int cleanup, int stop)
+{
+	(void)primary; (void)cleanup; (void)stop;
+	assert(dev == &gpu.drm && m == &gpu.i915n.check3.session.last);
+	assert(gpu.i915n.check3.lock);
+	return -EPERM;
+}
 #include "path.h"
 static void handler(void) { assert(0); }
 static void setup(int f)

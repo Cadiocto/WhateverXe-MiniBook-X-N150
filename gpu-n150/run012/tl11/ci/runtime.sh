@@ -8,6 +8,9 @@ mkdir oi-tl11
 cp -R gpu-n150/ci oi-tl11/ci
 git apply --whitespace=error-all --directory=oi-tl11 "$d/native.diff"
 cp "$d"/{linkage,overlay,diagnose,i86pc}.py oi-tl11/ci/
+bash "$d/../../tl12/client/stage.sh" oi-tl11/ci/client-src
+bash -n oi-tl11/ci/client-src/build.sh
+
 printf '%s\n' "$1" > oi-tl11/ci/profile.txt
 python3 -IB oi-tl11/ci/i86pc.py --test
 bash -n oi-tl11/ci/guest_a01.sh

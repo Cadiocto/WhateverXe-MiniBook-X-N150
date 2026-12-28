@@ -25,7 +25,7 @@
      return "$rc"
  }
 
-@@ -119,14 +124,16 @@
+@@ -119,14 +124,18 @@
  /usr/gnu/bin/tar --no-same-owner -xf "$work/gpu-inputs.tar" -C "$work"
  rm -f "$work/gpu-inputs.tar"
  # Verify every source byte in both pair exports before running any build tool.
@@ -47,10 +47,12 @@
 +        (cd "$a" && python3 "$C/verify.py" "../$a.sha256")
 +    done
 +)
++cp -R "$C/client-src" "$work/"
++step check3-client /usr/bin/bash "$work/client-src/build.sh" "$E/client" "$C/client-src.sha256"
  python3 -I -B "$C/tl04_ddi.py" "$work/input/pair" > "$E/ddi-initial.txt"
  ln -s "$work/input/vendor" "$work/vendor"
 
-@@ -192,7 +199,7 @@
+@@ -192,7 +201,7 @@
  sed "s|directory = \"../vendor\"|directory = \"$work/input/vendor\"|" \
      "$work/input/cargo-config" > "$CARGO_HOME/config.toml"
  grep -F "$work/input/vendor" "$CARGO_HOME/config.toml"
@@ -59,7 +61,7 @@
 
  phase_start shared-target-sdk
  . "$C/gate_sdk_a01.sh" "$work" "$E"
-@@ -244,13 +251,14 @@
+@@ -244,13 +253,14 @@
      export CARGO_TARGET_DIR=$work/out/$label/cargo-target
      export PKGREPO=$work/out/$label/packages/repo.redist
      export REPO=$src LINUX=$src/usr/src/contrib/linux
@@ -76,7 +78,7 @@
      mkdir -p "$work/bin" "$E/link-maps/$label"
      export RUN012_REAL_LD=/usr/bin/ld
      export RUN012_LINK_MAP_DIR=$E/link-maps/$label
-@@ -276,6 +284,9 @@
+@@ -276,6 +286,9 @@
          display=0
          [[ $variant == display ]] && display=1
          step "$label-i915n-$variant-setup" /usr/bin/dmake setup VARIANT="$variant" DISPLAY="$display"
@@ -86,7 +88,7 @@
          # Run the final target directly for the same reason as the shared modules:
          # dependency emission must reach the actual compiler recipe after setup.
          step "$label-i915n-$variant-all" /usr/bin/dmake build-all BUILD_STATE=.build 'COMPILE=$(COMPILE.tu)' 'DEPFLAGS=-MD -MF' VARIANT="$variant" DISPLAY="$display"
-@@ -367,4 +378,7 @@
+@@ -367,4 +380,7 @@
  cmp "$E/a0-sdk-files.sha256" "$E/a1-sdk-files.sha256"
  pkg list -Hv > "$E/packages-after-a01.txt"
  cmp "$E/packages-before-a01.txt" "$E/packages-after-a01.txt"

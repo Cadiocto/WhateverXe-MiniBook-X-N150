@@ -18,7 +18,7 @@ echo 'static const struct n150_check3_ops check3_ops = { .stop = check3_stop };'
 sed -n '/^static int check3_collect(/,/^}/p; /^static int check3_close_file(/,/^}/p; /^int i915n_check3_cancel(/,/^}/p' "$dir/i915n_check3.inc" >>"$t/path.h"
 sed -n '/^static bool i915n_unbinding(/,/^}/p; /^static int i915n_unbind_irq(/,/^}/p;
     /^bool i915n_terminal(/,/^}/p; /^static bool i915n_terminal_owner(/,/^}/p; /^static int i915n_private_release(/,/^}/p;
-    /^static int i915n_check3_unbind(/,/^}/p; /^void i915_driver_remove(/,/^}/p' "$dir/i915_driver.c" >>"$t/path.h"
+    /^static int i915n_check3_unbind(/,/^}/p; /^static void i915n_snapshot_stop(/,/^}/p; /^void i915_driver_remove(/,/^}/p' "$dir/i915_driver.c" >>"$t/path.h"
 sed -n '/^static void i915_pci_remove(/,/^}/p' "$dir/i915_pci.c" >>"$t/path.h"
 "${CC:-cc}" -std=gnu11 -Wall -Wextra -Werror -O2 -I"$t" -I"$dir" -fsanitize=undefined \
     -fno-sanitize-recover=all "$here/poststop.c" -o "$t/check"

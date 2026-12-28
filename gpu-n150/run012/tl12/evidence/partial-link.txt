@@ -1,0 +1,27 @@
+vgatext imports and missing-import controls 11
+i_ddi_npe_bar_v1 rootnex
+i_ddi_npe_buffer_v1 rootnex
+i_ddi_npe_data_v1 rootnex
+i_ddi_npe_isolate_v1 rootnex
+i_ddi_npe_offer_v1 rootnex
+i_ddi_npe_retire_v2 rootnex
+i_ddi_npe_view_v1 rootnex
+immu_isolate_batch rootnex
+immu_qinv_exclude rootnex
+immu_retire_batch rootnex
+immu_retire_confirm rootnex
+i_ddi_npe_detach_held genunix
+i_ddi_npe_dma_free_checked genunix
+i_ddi_npe_map_as_v1 genunix
+i_ddi_npe_retire_pin_locked genunix
+i_ddi_npe_unload_v1 genunix
+npe_display_isolate npe
+npe_display_transfer npe
+vgatext_npe_check3 vgatext
+vgatext_npe_transfer vgatext
+iommulib_npe_pin iommulib
+iommulib_npe_unpin iommulib
+npe and rootnex 6 imports and 6 missing-import controls
+A0 PCI + DMA partial link, 6 imports, 24 entries and 6 missing-import controls
+A1 PCI + DMA partial link, 6 imports, 24 entries and 6 missing-import controls
+Linux object groups only. Full Gate and target ELF require the native runner.
