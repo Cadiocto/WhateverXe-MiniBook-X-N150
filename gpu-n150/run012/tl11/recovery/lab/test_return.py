@@ -10,6 +10,59 @@ import return_vm as vm
 
 
 class Disk(unittest.TestCase):
+    def test_watch_during_prior_ocr(self):
+        import threading
+        class Guest:
+            def poll(self):
+                return None
+
+        def trial(before='ordinary',second='prompt',watch=True):
+            release=threading.Event()
+            qmp_thread=threading.get_ident()
+            seen={'kernel','os'}
+            data={'mode':'cold','single_overlay':True}
+            captures=[]
+            def command(proc,cmd,**args):
+                self.assertEqual(threading.get_ident(),qmp_thread)
+                if cmd=='query-status':
+                    return {'running':True,'status':'running'}
+                self.assertEqual(cmd,'screendump')
+                path=Path(args['filename'])
+                captures.append(path.name)
+                path.write_text([before,'prompt',second][len(captures)-1])
+                if len(captures)==3:
+                    release.set()
+
+            def read(path,*args):
+                tag=Path(path).read_text()
+                if tag==before and watch:
+                    # An earlier OCR can finish after a new PS1 has gone.
+                    self.assertTrue(release.wait(4))
+                    self.assertEqual(Path(path).read_text(),before)
+                return 'panic: stopped' if tag=='panic' else 'ordinary'
+
+            with tempfile.TemporaryDirectory() as td, \
+                    patch.object(vm,'qmp',side_effect=command), \
+                    patch.object(vm,'ocr',side_effect=read), \
+                    patch.object(vm,'magnify',return_value=b'frame'), \
+                    patch.object(vm.console_pixels,'match',
+                                 side_effect=lambda p:Path(p).read_text()=='prompt'):
+                ok=vm.sample_screen(Guest(),Path(td),data,seen,vm.time.monotonic()+10,watch=watch)
+            if watch:
+                self.assertEqual(captures,['visible.ppm','probe.ppm','probe.ppm'])
+            if ok and vm.goal('cold',seen):
+                self.assertEqual(data.get('watch_frames'),1)
+                self.assertEqual(data.get('watch_pairs'),1)
+                self.assertEqual(data.get('raster_pairs'),1)
+                self.assertEqual(data.get('session_frames'),2)
+                self.assertTrue(data['confirmed_pre_ocr_pair'])
+                return True
+            return False
+        self.assertFalse(trial(watch=False))
+        self.assertTrue(trial())
+        self.assertFalse(trial(second='cursor'))
+        self.assertFalse(trial(before='panic'))
+
     def test_pre_ocr_pair(self):
         class Guest:
             def poll(self):

@@ -352,7 +352,58 @@ def live_guest(proc):
     return proc.poll() is None and running(qmp(proc,'query-status'))
 
 
-def sample_screen(proc,d,data,seen,deadline):
+def capture_pair(proc,current,sampled,deadline):
+    # Both samples and all QMP calls belong to the same thread.
+    if not live_guest(proc) or time.monotonic()+.45>=deadline:
+        return None
+    previous=current.with_name('first.ppm')
+    current.replace(previous)
+    time.sleep(.45)
+    if not live_guest(proc) or time.monotonic()>=deadline:
+        return None
+    qmp(proc,'screendump',filename=str(current))
+    interval=time.monotonic()-sampled
+    if not current.is_file() or not .45<=interval<=3 or not live_guest(proc):
+        return None
+    return previous,interval
+
+
+def watch_first(proc,current,data,seen,deadline):
+    """Observe the transition to PS1 during OCR of the last negative frame."""
+    probe=current.with_name('probe.ppm')
+    shots=0
+    pair=None
+    with cf.ThreadPoolExecutor(1) as pool:
+        # The worker reads only the original image, never QMP or the probe.
+        # Only it updates data until the future joins.
+        prior=pool.submit(screen_markers,str(current),data,True)
+        while time.monotonic()+.18<deadline and not cf.wait([prior],timeout=.18).done:
+            if not live_guest(proc) or time.monotonic()>=deadline:
+                return False,None
+            probe.unlink(missing_ok=True)
+            qmp(proc,'screendump',filename=str(probe))
+            sampled=time.monotonic()
+            shots+=1
+            if not probe.is_file() or sampled>=deadline:
+                return False,None
+            if console_pixels.match(probe):
+                pair=capture_pair(proc,probe,sampled,deadline)
+                if pair is None:
+                    return False,None
+                break
+        seen.update(prior.result())
+    data['watch_frames']=data.get('watch_frames',0)+shots
+    seen.difference_update(('login','console-session'))
+    data.pop('session_frames',None)
+    if 'panic' in seen or time.monotonic()>=deadline:
+        return False,None
+    if pair:
+        probe.replace(current)
+        data['watch_pairs']=data.get('watch_pairs',0)+1
+    return True,pair
+
+
+def sample_screen(proc,d,data,seen,deadline,watch=False):
     """Use independent QMP frames. A raster hit only schedules a second sample."""
     cold=data['mode']=='cold'
     retry=cold and {'kernel','os'}<=seen
@@ -363,20 +414,20 @@ def sample_screen(proc,d,data,seen,deadline):
     if not current.is_file() or sampled>=deadline:
         return False
     frames=[current]
-    if retry and not data.get('session_frames') and console_pixels.match(current):
-        # A full pair of Tesseract passes can outlast the first prompt.
-        # Save two distinct captures *before* OCR. No frame reuse or input.
-        if not live_guest(proc) or time.monotonic()+.45>=deadline:
-            return False
-        previous=d/'first.ppm'
-        current.replace(previous)
-        time.sleep(.45)
-        if not live_guest(proc) or time.monotonic()>=deadline:
-            return False
-        qmp(proc,'screendump',filename=str(current))
-        interval=time.monotonic()-sampled
-        if not current.is_file() or not .45<=interval<=3 or not live_guest(proc):
-            return False
+    pair=None
+    if retry:
+        # Do not carry an OCR-only prompt into another capture.
+        data.pop('session_frames',None)
+        if console_pixels.match(current):
+            pair=capture_pair(proc,current,sampled,deadline)
+            if pair is None:
+                return False
+        elif watch:
+            ready,pair=watch_first(proc,current,data,seen,deadline)
+            if pair is None:
+                return ready
+    if pair:
+        previous,interval=pair
         frames=[previous,current]
         data['pre_ocr_pairs']=data.get('pre_ocr_pairs',0)+1
         data['last_pair_ms']=round(interval*1000)
@@ -490,7 +541,7 @@ def run_vm(root, tag, mode, uefi):
                     delay=sample_delay(mode,seen,elapsed,data.get('session_frames',0))
                     if not goal(mode,seen) and elapsed-last > delay:
                         last=elapsed
-                        if not sample_screen(p,d,data,seen,deadline):
+                        if not sample_screen(p,d,data,seen,deadline,watch=elapsed<60):
                             break
                         if data.get('session_frames')==1:
                             # Separate screenshots in time even when OCR is slow.
