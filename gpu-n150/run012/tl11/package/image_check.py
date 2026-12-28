@@ -51,7 +51,45 @@ def file_at(root,relative):
         os.close(fd)
 
 
-def compare(root,targets,load=file_at):
+# c893 krtld/kobj.c:3150-3159 defers SDT and x86 SMAP relocations.
+# Keep these separate from both ordinary dependencies and resolved imports.
+DIRECT={'npe':'misc/pcie','rootnex':'misc/acpica'}
+
+
+def outstanding(archive,profile):
+    proof=rv.obj(rv.read(archive,f'profiles/{profile}/static.json'))
+    rows=[proof['dependencies'][role]['sdk_imports_without_packaged_provider']
+          for role in rv.LABELS]
+    rv.require(rows[0]==rows[1],'provider gap drift between A0 and A1')
+    return rows[0]
+
+
+def check_exports(gaps,functions):
+    deferred={'sdt':0,'smap':0}
+    needed={}
+    unknown={}
+    for role,imports in gaps.items():
+        rv.require(role in rv.PROVIDERS and len(set(imports))==len(imports),'SDK gap source')
+        for name in sorted(imports):
+            if name.startswith('__dtrace_probe_'):
+                deferred['sdt']+=1
+            elif name in ('smap_disable','smap_enable'):
+                deferred['smap']+=1
+            elif role in DIRECT and DIRECT[role] in rv.NEEDED[role]:
+                needed.setdefault(DIRECT[role],[]).append(name)
+            else:
+                unknown.setdefault(role,[]).append(name)
+    result={}
+    for dep,names in needed.items():
+        missing=sorted(set(names)-functions.get(dep,set()))
+        state=('NO_ELF' if dep not in functions else
+               'MISSING_FUNCTIONS' if missing else 'FUNCTION_NAMES_ONLY')
+        result[dep]={'state':state,'required':len(names),'missing':missing}
+    return {'deferred_by_krtld':deferred,'external_functions':result,
+            'no_direct_owner':unknown,'runtime_abi':'UNVERIFIED'}
+
+
+def compare(root,targets,load=file_at,*,gaps=None):
     rv.require(set(OUTSIDE)|{'dtracestubs'}==set(rv.EXTERNAL),'external inventory changed')
     rv.require(set(targets)==set(rv.PROFILES),'profile coverage')
     for profile,target in targets.items():
@@ -60,6 +98,7 @@ def compare(root,targets,load=file_at):
     providers={}
     missing=[]
     outside={}
+    functions={}
     for role,relative in rv.PROVIDERS.items():
         try:
             digest=rv.sha(load(root,relative))
@@ -73,6 +112,7 @@ def compare(root,targets,load=file_at):
         try:
             data=load(root,relative)
             elf=rv.inspect_elf(data,dep)
+            functions[dep]=elf['functions']
             outside[dep]={'sha256':rv.sha(data),'needed':elf['deps'],'state':'ELF_ONLY'}
         except (OSError,ValueError,struct.error,zlib.error):
             outside[dep]={'state':'UNVERIFIED'}
@@ -83,7 +123,10 @@ def compare(root,targets,load=file_at):
     status='INCOMPLETE' if missing else 'MIXED_OR_DIFFERENT'
     if len(matched)==1:
         status='EXACT_PROVIDER_SET'
-    return {'state':'HOLD','installable':False,'runtime_abi':'UNVERIFIED',
+    checks=None
+    if len(matched)==1 and gaps is not None:
+        checks=check_exports(gaps[next(iter(matched))],functions)
+    return {'state':'HOLD','sdk_gap_check':checks,'installable':False,'runtime_abi':'UNVERIFIED',
             'provider_state':status,'exact_profiles':sorted(matched),
             'matches':providers,'unreadable':missing,'rotfb12':rotfb,'external':outside,
             'skipped_by_primary_loader':['dtracestubs']}
@@ -97,11 +140,12 @@ def inspect(root,review,digest):
     rv.require(rv.sha(archive)==digest,'changed review')
     with zipfile.ZipFile(io.BytesIO(archive)) as z:
         targets={p:rv.obj(rv.read(z,f'profiles/{p}/TARGET.json')) for p in rv.PROFILES}
+        gaps={p:outstanding(z,p) for p in rv.PROFILES}
     del archive
     fd=os.open(root,os.O_RDONLY|os.O_NOFOLLOW|os.O_DIRECTORY)
     try:
-        first=compare(fd,targets)
-        rv.require(first==compare(fd,targets),'offline tree changed between reads')
+        first=compare(fd,targets,gaps=gaps)
+        rv.require(first==compare(fd,targets,gaps=gaps),'offline tree changed between reads')
     finally:
         os.close(fd)
     return {**first,'run':meta['run'],'attempt':meta['attempt'],'review_sha256':digest}
