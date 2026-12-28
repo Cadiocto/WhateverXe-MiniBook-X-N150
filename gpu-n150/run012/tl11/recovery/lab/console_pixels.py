@@ -39,16 +39,24 @@ def signatures(base):
     return rows
 
 
-def raster(ppm):
+def _why(trace, reason):
+    if trace is not None:
+        trace['reason']=reason
+
+
+def raster(ppm, trace=None):
     try:
         raw=Path(ppm).read_bytes()
     except OSError:
+        _why(trace, 'read')
         return False
     header=re.match(rb'P6\s+(\d{1,4})\s+(\d{1,4})\s+255\s',raw)
     if not header:
+        _why(trace, 'header')
         return False
     width,height=map(int,header.groups())
     if not (0<width<=2048 and 0<height<=1536 and len(raw)-header.end()==width*height*3):
+        _why(trace, 'geometry-or-size')
         return False
     # On a color console, use the exact majority RGB background.
     # Treat any differing channel as ink. Never threshold away a dim line.
@@ -61,28 +69,38 @@ def raster(ppm):
         table=one[:bg]+bytes(1)+one[bg+1:]
         bits|=int.from_bytes(values.translate(table),'little')
     bits=bits.to_bytes(width*height,'little')
+    if trace is not None:
+        trace['background_permille']=bits.count(0)*1000//len(bits)
     if bits.count(1)*2>=len(bits):
+        _why(trace, 'foreground-majority')
         return False
     return [bits[i:i+width] for i in range(0,len(bits),width)]
 
 
-def bottom_row(lines):
+def bottom_row(lines, trace=None):
     """Magnify the last complete stripe. Preserve every non-background pixel."""
     if not lines:
         return None
     ink=[i for i,row in enumerate(lines) if 1 in row]
     if not ink:
+        _why(trace, 'blank')
         return None
     last=first=ink[-1]
     while first>0 and 1 in lines[first-1]:
         first-=1
     height=last-first+1
+    if trace is not None:
+        trace['height']=height
     if not 6<=height<=32:
+        _why(trace, 'height')
         return None
     rows=lines[first:last+1]
     x=min(row.index(1) for row in rows)
     right=max(row.rindex(1) for row in rows)+1
+    if trace is not None:
+        trace['width']=right-x
     if not 80<=right-x<=480:
+        _why(trace, 'width')
         return None
     # Add a white border but never crop between visible characters.
     w=4*(right-x)+40

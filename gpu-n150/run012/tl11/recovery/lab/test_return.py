@@ -10,6 +10,75 @@ import return_vm as vm
 
 
 class Disk(unittest.TestCase):
+    def test_control_diagnostics(self):
+        class Guest:
+            def __init__(self,result):
+                self.result=result
+            def poll(self):
+                return self.result
+        for exitcode,active in [(None,True),(None,False),(1,False)]:
+            data={'ok':False,'screen':{'stripe-cause-height':2,'stripe-unavailable':2}}
+            rows=[bytes(7)]*2+[b'\0\x01\0\0\x01\0\0']*4+[bytes(7)]*3+[b'\x01'+bytes(6)]
+            status={'running':active,'status':'running' if active else 'paused'}
+            guest=Guest(exitcode)
+            with patch.object(vm,'qmp',return_value=status) as query, \
+                    patch.object(vm.console_pixels,'raster',return_value=rows):
+                vm.rejected_control(guest,'unused',data)
+                self.assertIs(data['running'],active)
+                self.assertFalse(data['ok'])
+                if exitcode is None:
+                    query.assert_called_once_with(guest,'query-status')
+                else:
+                    query.assert_not_called()
+                self.assertEqual(data['last_geometry'],{'width':7,'height':10,'bands':[
+                    {'gap':0,'height':1,'width':1},{'gap':3,'height':4,'width':4}]})
+                data['screen']['stripe-unavailable']+=1
+                with self.assertRaises(ValueError):
+                    vm.rejected_control(guest,'unused',data)
+
+    def test_stripe_causes_are_diagnostic_only(self):
+        def frame(width,height):
+            bg,fg=b'\x01\x01\x11', b'\x01\x01\x12'
+            row=fg*width+bg*(512-width)
+            return b'P6\n512 80\n255\n'+row*height+bg*(512*(80-height))
+
+        def result(status,output=b''):
+            return vm.sp.CompletedProcess([],status,output,b'private-message')
+
+        text='OpenIndiana\nSunOS Release 5.11\nLast login: private-name\n?'
+        cases=[
+            ('read',None,None), ('header',b'P5',None),
+            ('geometry-or-size',frame(80,6)[:-1],None),
+            ('foreground-majority',b'P6\n2 1\n255\n'+bytes(range(6)),None),
+            ('blank',frame(0,0),None),
+            ('height',frame(80,5),None), ('height',frame(80,33),None),
+            ('width',frame(79,6),None), ('width',frame(481,6),None),
+            ('ocr-empty',frame(80,6),result(0)),
+            ('ocr-failed',frame(480,32),result(1,b'private-message')),
+            ('ocr-timeout',frame(128,12),vm.sp.TimeoutExpired('ocr',4))]
+        data={'screen':{},'mode':'cold','single_overlay':True}
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/'frame.ppm'
+            for i,(reason,pixels,output) in enumerate(cases,1):
+                with self.subTest(reason=reason):
+                    if pixels is not None:
+                        p.write_bytes(pixels)
+                    found={'kernel','os'}
+                    with patch.object(vm.sp,'run',side_effect=[output]) as proc:
+                        vm.observe_session(data,found,1,text,text,p)
+                    self.assertEqual(proc.call_count,int(output is not None))
+                    self.assertEqual(found,{'kernel','os'})
+                    self.assertFalse(vm.goal('cold',found))
+                    self.assertNotIn('session_frames',data)
+                    self.assertEqual(data['stripe_last_unavailable']['reason'],reason)
+                    self.assertNotIn('private-',str(data))
+                    counts=data['screen']
+                    self.assertEqual(counts['stripe-unavailable'],i)
+                    self.assertEqual(sum(v for k,v in counts.items()
+                                         if k.startswith('stripe-cause-')),i)
+        self.assertEqual(data['stripe_last_unavailable'],{
+            'reason':'ocr-timeout','height':12,'width':128,'background_permille':962})
+
     def test_color_console(self):
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp)/'frame.ppm'

@@ -1,0 +1,31 @@
+A 0c696c5ffd52115caab35b1662e81b8942d88456
+B 0c696c5ffd52115caab35b1662e81b8942d88456 plus TL diagnostic patch
+e6736fe0e6247d2d757adab42497420806e45cd862a01083d7d6c7a78637d2bc  tl11-stripe-diag.patch
+Gate BDF c893fd03ad8b8be59f62b9f3a1573835ff5b1b67
+orig
+Ran 15 tests in 0.016s
+
+OK
+Ran 3 tests in 1.039s
+
+OK
+882 synthetic full-screen console checks passed
+copy
+Ran 16 tests in 0.027s
+
+OK
+Ran 3 tests in 0.984s
+
+OK
+882 synthetic full-screen console checks passed
+52 frame inputs, 936 two-frame cases, 312 positive, 624 negative, zero changes to prior decisions and counters
+PASS reverse to identical bytes
+C TL patch plus rejected-control QMP and foreground geometry, no input
+Ran 17 tests in 0.030s
+
+OK
+Ran 3 tests in 0.989s
+
+OK
+882 synthetic full-screen console checks passed
+52 frame inputs, 936 two-frame cases, 312 positive, 624 negative, zero changes to prior decisions and counters

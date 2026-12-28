@@ -139,15 +139,18 @@ def magnify(ppm):
     return bytes(enlarged)
 
 
-def ocr(ppm, pixels=None, mode=6):
+def ocr(ppm, pixels=None, mode=6, trace=None):
     try:
         result=sp.run(['tesseract',ppm if pixels is None else 'stdin','stdout','--psm',str(mode)],
                       env=dict(os.environ,OMP_THREAD_LIMIT='1',OMP_NUM_THREADS='1'),
                       input=pixels,capture_output=True,timeout=4)
         if result.returncode==0:
             return result.stdout.decode(errors='replace')
+        if trace is not None:
+            trace['reason']='ocr-failed'
     except sp.TimeoutExpired:
-        pass
+        if trace is not None:
+            trace['reason']='ocr-timeout'
     return None
 
 
@@ -221,8 +224,15 @@ def observe_session(data,found,streak,text,other,ppm):
     elif 'shell' not in forms and 'history' in data['tail_classes'][0]:
         # A cropped line can only explain a failure. Never grant a receipt
         # on this output, even if it happens to contain a full prompt.
-        stripe=console_pixels.bottom_row(console_pixels.raster(ppm))
-        detail=ocr(ppm,stripe,7) if stripe else None
+        trace={}
+        stripe=console_pixels.bottom_row(console_pixels.raster(ppm,trace),trace)
+        detail=ocr(ppm,stripe,7,trace) if stripe else None
+        if not detail:
+            # One fixed reason per unavailable stripe, no OCR or guest text.
+            reason=trace.setdefault('reason','ocr-empty' if stripe else 'no-stripe')
+            key='stripe-cause-'+reason
+            stats[key]=stats.get(key,0)+1
+            data['stripe_last_unavailable']=trace
         stats_key='stripe-'+(session(detail) if detail else 'unavailable')
         stats[stats_key]=stats.get(stats_key,0)+1
     # A previous login notice, bare # or OS name cannot confirm a session.
@@ -320,6 +330,35 @@ def qmp(proc,name=None,**args):
         return row['return']
 
 
+def rejected_control(proc, ppm, data):
+    """Sample a rejected control before QEMU exits. No effect on boot decisions."""
+    data['running']=proc.poll() is None and running(qmp(proc,'query-status'))
+    screen=data.get('screen',{})
+    reasons=sum(v for k,v in screen.items() if k.startswith('stripe-cause-'))
+    check(reasons==screen.get('stripe-unavailable',0),'stripe accounting mismatch')
+    lines=console_pixels.raster(ppm)
+    if not lines:
+        return
+    # Last five contiguous foreground bands, newest first. Even a single
+    # isolated pixel contributes one row. No coordinates, raw RGB or OCR.
+    geometry={'width':len(lines[0]),'height':len(lines),'bands':[]}
+    data['last_geometry']=geometry
+    i=len(lines)-1
+    while i>=0 and len(geometry['bands'])<5:
+        end=i
+        while i>=0 and 1 not in lines[i]:
+            i-=1
+        if i<0:
+            break
+        bottom=i
+        while i>=0 and 1 in lines[i]:
+            i-=1
+        rows=lines[i+1:bottom+1]
+        left=min(r.index(1) for r in rows)
+        right=max(r.rindex(1) for r in rows)
+        geometry['bands'].append({'gap':end-bottom,'height':bottom-i,'width':right-left+1})
+
+
 def run_vm(root, tag, mode, uefi):
     d=root/tag
     d.mkdir()
@@ -380,6 +419,8 @@ def run_vm(root, tag, mode, uefi):
                     if mode!='cold' and 'login' in seen:
                         break
                     time.sleep(.24)
+                if mode=='cold' and not data['ok']:
+                    rejected_control(p,d/'visible.ppm',data)
         finally:
             # Only the disposable child VM process is stopped. No guest commands.
             if p.poll() is None:
