@@ -1,0 +1,23 @@
+Full host regression on committed revision. Exit code 0. No load or physical GPU.
+3d2fc03db59ad20b18edeb4af3cc55e7f14ca4a3
+79a47cf736c42d9fb699b9990f76f23954f89492
+Local full transcript SHA-256, includes host paths and timing
+4cc8c9f9fc0721e4472a1c20bfbc8840fba07c67fd93a5dd78d422ca58a3dc72
+16 synthetic cases. Private export, 1120 bytes, 3072 words, failures, duplicate and busy. No GPU.
+A0 4a09de2cdd492ca6c5162f2742d4a4aa599b7125 -> 94e5a0a0f1025391c4472618874600f55892bc6e verified
+A1 73c772f1ecd2ce11f83e189a019b65c2c656e4f9 -> bccbc209dc7930d7bc4a69f5530c51aba0e7f268 verified
+Client CPU regressions and five-provider link complete. Hardware HOLD.
+GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, 3 lease losses, 3 wrong kmap pages, fence and read errors passed
+PASS TL09 Linux host only
+Private remove: MSI, INTx, block MSI, 72 refusals, retry before STOP, no repeated DDI release, GT/GGTT/scratch/MMIO order, detach only after success. RAM only.
+Private role: public control, 21 prepare and 38 register refusals, one owner snapshot, no replay. No device.
+RAM only: UNITY -> owned XLATE -> NPE -> LKPI -> private 12 KiB -> STOP, 5 distinct WAIT addresses
+TL11 Linux-only tests complete. HOLD.
+TL11 desktop Linux CPU-only regressions PASS
+Watchdog: immediate admission cutoff, no BEGIN, contended lock, STOP retry, stale and incomplete release rejected
+av1 Main CPU YUV420p = NV12 after deinterleave 12 frames, unique hashes in display order, 40 ms PTS spacing
+ddi a11e5592f13e2ec7975a7a5e804fefe023836494 -> a11e5592f13e2ec7975a7a5e804fefe023836494 verified
+gate 15556d2c473c5f14c04c66e71a2742301573b7be -> 7b2d6fe241bde941308ef2b6fa922129e6807490 verified
+h264 High CPU YUV420p = NV12 after deinterleave 12 frames, unique hashes in display order, 40 ms PTS spacing
+hevc Main CPU YUV420p = NV12 after deinterleave 12 frames, unique hashes in display order, 40 ms PTS spacing
+vp9 Profile 0 CPU YUV420p = NV12 after deinterleave 12 frames, unique hashes in display order, 40 ms PTS spacing
