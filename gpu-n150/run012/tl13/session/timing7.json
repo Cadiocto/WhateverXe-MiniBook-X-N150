@@ -1,0 +1,163 @@
+{
+  "artifact": 18067814760,
+  "audio_to_display_us": null,
+  "gpu": "UNVERIFIED",
+  "run": 52340558274,
+  "scanout": "UNVERIFIED",
+  "separate_audio": {
+    "agreeing_cases": 6,
+    "dispatched": 84,
+    "dropped": 3,
+    "failed_syncs": 1,
+    "preroll": 33,
+    "scope": "Separate CPU tests with simulated VA. No clock correspondence to timed Xvfb.",
+    "total_syncs": 121
+  },
+  "sha256": "1ec42282922cf72b4c950ecd059a04e351501ba16e125032e5d1c4dad35d30cb",
+  "timing": {
+    "client_cpu_one_core_ppm": 6327,
+    "client_cpu_us": 75910,
+    "client_release_pair_us": {
+      "maximum": 23306,
+      "minimum": 9120,
+      "p50": 16112,
+      "p95": 22215,
+      "p99": 22265,
+      "samples": 300
+    },
+    "client_submit_to_output_complete_us": {
+      "maximum": 40358,
+      "minimum": 24427,
+      "p50": 32377,
+      "p95": 39429,
+      "p99": 39516,
+      "samples": 300
+    },
+    "complete_at_or_after_next_goal": {
+      "certain": [
+        {
+          "max_us": 420,
+          "min_us": 359,
+          "serial": 20
+        },
+        {
+          "max_us": 434,
+          "min_us": 373,
+          "serial": 50
+        }
+      ],
+      "longest_certain_run": 1,
+      "tested_following_goals": 299,
+      "uncertain": []
+    },
+    "frames": 300,
+    "goal_to_output_complete": {
+      "lower_us": {
+        "maximum": 40373,
+        "minimum": 24443,
+        "p50": 32384,
+        "p95": 39445,
+        "p99": 39534,
+        "samples": 300
+      },
+      "upper_us": {
+        "maximum": 40434,
+        "minimum": 24504,
+        "p50": 32445,
+        "p95": 39506,
+        "p99": 39595,
+        "samples": 300
+      }
+    },
+    "input": {
+      "abs_gap_minus_40000_us": {
+        "maximum": 11094,
+        "minimum": 4919,
+        "p50": 7048,
+        "p95": 10069,
+        "p99": 11080,
+        "samples": 299
+      },
+      "event_millihz": 24988,
+      "msc_steps": {
+        "2": 179,
+        "3": 120
+      },
+      "repeated_msc": 0,
+      "repeated_ust": 0,
+      "server_millihz": 60004,
+      "ust_gap_us": {
+        "maximum": 51094,
+        "minimum": 31904,
+        "p50": 34003,
+        "p95": 50069,
+        "p99": 51080,
+        "samples": 299
+      }
+    },
+    "input_to_output_msc": {
+      "maximum": 1,
+      "minimum": 1,
+      "p50": 1,
+      "p95": 1,
+      "p99": 1,
+      "samples": 300
+    },
+    "input_to_output_ust_us": {
+      "maximum": 18220,
+      "minimum": 14182,
+      "p50": 16254,
+      "p95": 17252,
+      "p99": 18208,
+      "samples": 300
+    },
+    "output": {
+      "abs_gap_minus_40000_us": {
+        "maximum": 11124,
+        "minimum": 4890,
+        "p50": 7079,
+        "p95": 10156,
+        "p99": 11073,
+        "samples": 299
+      },
+      "event_millihz": 24988,
+      "msc_steps": {
+        "2": 179,
+        "3": 120
+      },
+      "repeated_msc": 0,
+      "repeated_ust": 0,
+      "server_millihz": 60004,
+      "ust_gap_us": {
+        "maximum": 51124,
+        "minimum": 31919,
+        "p50": 33955,
+        "p95": 50156,
+        "p99": 51073,
+        "samples": 299
+      }
+    },
+    "output_submit_to_complete_us": {
+      "maximum": 18221,
+      "minimum": 14192,
+      "p50": 16255,
+      "p95": 17259,
+      "p99": 18209,
+      "samples": 300
+    },
+    "period_us": 40000,
+    "release_to_output_submit_us": {
+      "maximum": 26,
+      "minimum": 2,
+      "p50": 4,
+      "p95": 5,
+      "p99": 6,
+      "samples": 300
+    },
+    "scope": "300 predecoded H.264 frames on Xvfb. Client CPU excludes decoder and server. No readback, audio, physical display or MATE session in this timed loop.",
+    "skip_events": 0,
+    "start_uncertainty_us": 61,
+    "wall_us": 11998482
+  },
+  "trigger": "56035fadb2679d26c91808aa8d4828fbca4756f4"
+}

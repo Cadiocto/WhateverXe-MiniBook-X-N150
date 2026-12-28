@@ -1,0 +1,24 @@
+Present #7 matches. Independent UST origin, deadline bounds, ambiguous case, 13 altered timings and A/V series refused.
+18 bad trace states rejected before export
+Virtual timestamps. 300 frames, 150 early Idle, 2 Skip runs, max 2, one repeated UST/MSC.
+Silent PTS restored 300/300. A/V output unchanged. 17 altered or incomplete traces refused.
+PRIOR 5/5 complete but incompatible framebuffers accepted
+rotate.c: OK
+hostgl.h: OK
+rotate.h: OK
+CPU-only EGL 1.5, llvmpipe (LLVM 19.1.7, 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1
+PASS reject alias, swapped dimensions, swizzle, second initialization
+desktop_top=0 output_top=0 exact RGBA8 2304000/2304000
+desktop_top=0 output_top=1 exact RGBA8 2304000/2304000
+desktop_top=1 output_top=0 exact RGBA8 2304000/2304000
+desktop_top=1 output_top=1 exact RGBA8 2304000/2304000
+h264 High CPU YUV420p = NV12 after deinterleave 12 frames, unique hashes in display order, 40 ms PTS spacing
+hevc Main CPU YUV420p = NV12 after deinterleave 12 frames, unique hashes in display order, 40 ms PTS spacing
+vp9 Profile 0 CPU YUV420p = NV12 after deinterleave 12 frames, unique hashes in display order, 40 ms PTS spacing
+av1 Main CPU YUV420p = NV12 after deinterleave 12 frames, unique hashes in display order, 40 ms PTS spacing
+FIXED 5/5 incompatible framebuffers rejected before draw
+top=0 target_top=0 12 frames, 27648000 exact pixels including retained bars
+top=0 target_top=1 12 frames, 27648000 exact pixels including retained bars
+top=1 target_top=0 12 frames, 27648000 exact pixels including retained bars
+top=1 target_top=1 12 frames, 27648000 exact pixels including retained bars
+48 CPU decoded RGBA frames, 110592000 pixel comparisons. No scanout, DRM or VA.

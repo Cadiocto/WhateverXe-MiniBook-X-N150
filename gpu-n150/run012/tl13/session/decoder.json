@@ -1,0 +1,101 @@
+{
+  "samples": [
+    {
+      "codec": "h264",
+      "framehash_rows_sha256": "5eddaf9b8bf996016e620ec363755158fcd214e21476e9f953843813a9de1f91",
+      "frames_per_loop": 12,
+      "frames_per_run": 300,
+      "loops": 25,
+      "median_cpu_us": 420036,
+      "profile": "High",
+      "pts_step_us": 40000,
+      "runs": [
+        {
+          "cpu_us": 428655,
+          "wall_us": 271809
+        },
+        {
+          "cpu_us": 371791,
+          "wall_us": 243677
+        },
+        {
+          "cpu_us": 420036,
+          "wall_us": 257985
+        }
+      ]
+    },
+    {
+      "codec": "hevc",
+      "framehash_rows_sha256": "ec773377561fa10cda0f64a70dc7f33e2afff530aabe7279fa43d2fedbef4537",
+      "frames_per_loop": 12,
+      "frames_per_run": 300,
+      "loops": 25,
+      "median_cpu_us": 434167,
+      "profile": "Main",
+      "pts_step_us": 40000,
+      "runs": [
+        {
+          "cpu_us": 434167,
+          "wall_us": 264643
+        },
+        {
+          "cpu_us": 432522,
+          "wall_us": 256994
+        },
+        {
+          "cpu_us": 866827,
+          "wall_us": 495519
+        }
+      ]
+    },
+    {
+      "codec": "vp9",
+      "framehash_rows_sha256": "49d34c74c9dcb6ffc831cf6329010fdcb704b2fe3baba87d1b4725e2c29134ae",
+      "frames_per_loop": 12,
+      "frames_per_run": 300,
+      "loops": 25,
+      "median_cpu_us": 383069,
+      "profile": "Profile 0",
+      "pts_step_us": 40000,
+      "runs": [
+        {
+          "cpu_us": 411934,
+          "wall_us": 267597
+        },
+        {
+          "cpu_us": 383069,
+          "wall_us": 231861
+        },
+        {
+          "cpu_us": 365353,
+          "wall_us": 234318
+        }
+      ]
+    },
+    {
+      "codec": "av1",
+      "framehash_rows_sha256": "466b4c2a3cb77c0324ca0989d2096c19523f9994d8167598b5836b0130a04ec2",
+      "frames_per_loop": 12,
+      "frames_per_run": 300,
+      "loops": 25,
+      "median_cpu_us": 428394,
+      "profile": "Main",
+      "pts_step_us": 40000,
+      "runs": [
+        {
+          "cpu_us": 438423,
+          "wall_us": 256033
+        },
+        {
+          "cpu_us": 423619,
+          "wall_us": 275046
+        },
+        {
+          "cpu_us": 428394,
+          "wall_us": 268576
+        }
+      ]
+    }
+  ],
+  "scope": "Software FFmpeg including launch, 25 loops, NV12 conversion and frame hashing. No pacing, X server, audio or VA."
+}

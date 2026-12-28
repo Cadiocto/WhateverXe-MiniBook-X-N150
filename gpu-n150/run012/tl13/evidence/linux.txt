@@ -32,4 +32,28 @@ paired A0 changed object records in 22 1
 stock A0 changed object records in 22 0
 paired A1 changed object records in 22 1
 stock A1 changed object records in 22 0
+23 52362911356 18078531952 1a5d649d565cd6b7a83a57b6dc748356dea0b7bee341453c024a42d753ef2de0
+trigger d7b81c0d540da164ae7abf5dcc9618f5c11ffc62 source b3cab53d95bebf5d8b3a4cfc15c67ad219c12ee4
+A0 12425df17cd4a150ee5fc6109cf153d49f87906b 1590 files, 8 control logs, GT 88 refusals and 6 changed retries
+paired-A0 546 object records, 7 LOAD sequences and 7 nm reports
+stock-A0 546 object records, 7 LOAD sequences and 7 nm reports
+A1 caf135f4630329f9213e69c2fd84f6e9c138a758 1605 files, 8 control logs, GT 88 refusals and 6 changed retries
+paired-A1 560 object records, 7 LOAD sequences and 7 nm reports
+stock-A1 560 object records, 7 LOAD sequences and 7 nm reports
+paired A0 changed object records in 23 232
+stock A0 changed object records in 23 0
+paired A1 changed object records in 23 232
+stock A1 changed object records in 23 0
+24 52363936296 18076739869 ff5d2a4cc3f46f5d9ce5ed518a40319103155b8e4daf53bc6d2222134bdda2f7
+trigger 4007a9f52e6d12cbf1dec4730d63c902c18b8cbf source 38dce9ef3f195020ae760abd42e6132a737746b3
+A0 604d8f2c40108b64ca954cfdce7f99eb21f7f3f7 1590 files, 8 control logs, GT 88 refusals and 6 changed retries
+paired-A0 546 object records, 7 LOAD sequences and 7 nm reports
+stock-A0 546 object records, 7 LOAD sequences and 7 nm reports
+A1 b1e14c554cc6c6c4be20dbc2eb091bde657c991f 1605 files, 8 control logs, GT 88 refusals and 6 changed retries
+paired-A1 560 object records, 7 LOAD sequences and 7 nm reports
+stock-A1 560 object records, 7 LOAD sequences and 7 nm reports
+paired A0 changed object records in 24 1
+stock A0 changed object records in 24 0
+paired A1 changed object records in 24 1
+stock A1 changed object records in 24 0
 Host evidence only. Object bodies unavailable. No native or hardware claim.

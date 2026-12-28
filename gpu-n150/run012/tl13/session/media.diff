@@ -1,0 +1,135 @@
+--- a/after.sha256
++++ b/after.sha256
+@@ -7,4 +7,4 @@
+ 35ed56c52fcc30134c3c3a209002b6f52220903422196cf598a496d96925f7e6  build.sh
+ fe7e37802ab8fca1f0daa05167a224cc660069acad4a93431bd57ce2381717f5  decode.c
+ f98733e2a1d21a25ce410a31eeab275311181e36fc63afa08399f413fcbe079d  timeline.h
+-ba40ca70786956798776bfa3b63c6decea4c8dbc3af4e1b9d1e4539b879fee0a  timeline.inc
++6a78c5e3d2ae75691e6c69f6bbcf4bd7039a0b65ee519644b715d77525b1390b  timeline.inc
+--- a/metrics.py
++++ b/metrics.py
+@@ -8,13 +8,43 @@
+ import runpy
+ import sys
+ 
+-metrics = runpy.run_path(str(Path(__file__).resolve().parents[2] / "tl12/desktop/frames.py"))["metrics"]
++base = runpy.run_path(str(Path(__file__).resolve().parents[2] / "tl12/desktop/frames.py"))
++metrics, percentiles = base["metrics"], base["percentiles"]
+ 
+ 
+ def analyze(data):
+-    summary = metrics(io.StringIO(data))
+-    rows = list(csv.DictReader(io.StringIO(data), strict=True))
+-    if len(rows) > 512 or len({row["pixmap"] for row in rows}) != 1 or summary["modes"]["Flip"]:
++    reader = csv.DictReader(io.StringIO(data), strict=True)
++    if reader.fieldnames != base["FIELDS"]:
++        raise ValueError("header")
++    rows = list(reader)
++    if not rows or len(rows) > 512 or any(None in r or None in r.values() for r in rows):
++        raise ValueError("incomplete or oversized trace")
++    # Keep TL12 checks unchanged. Remove only the two clock columns from
++    # a copy for a video-only session, after validating all original PTS.
++    has_audio = bool(rows[0]["audio_pts_us"])
++    pts = [base["number"](r["video_pts_us"], 63) for r in rows]
++    if (any(bool(r["audio_pts_us"]) != has_audio for r in rows) or
++            any(b<=a for a,b in zip(pts,pts[1:])) or any(
++                len({r["window"],r["selector"],r["pixmap"]}) != 3 for r in rows)):
++        raise ValueError("clock change, video reset or XID alias")
++    if has_audio:
++        if any(base["number"](r["audio_pts_us"],63)<v for r,v in zip(rows,pts)):
++            raise ValueError("submitted before audio reached the requested position")
++        summary = metrics(io.StringIO(data))
++    else:
++        copy = io.StringIO()
++        out = csv.DictWriter(copy, fieldnames=base["FIELDS"])
++        out.writeheader()
++        out.writerows(dict(r,video_pts_us="") for r in rows)
++        copy.seek(0)
++        summary = metrics(copy)
++    summary["video_pts_step_us"] = percentiles([b-a for a,b in zip(pts,pts[1:])])
++    # Drift between intervals does not rely on equal absolute clock origins.
++    kept = [(p,int(r["ust_us"])) for p,r in zip(pts,rows) if r["mode"]!="Skip"]
++    summary["ust_step_minus_video_step_us"] = percentiles(
++        [(d-b)-(c-a) for (a,b),(c,d) in zip(kept,kept[1:])])
++    summary["audio_sampled"] = has_audio
++    if len({row["pixmap"] for row in rows}) != 1 or summary["modes"]["Flip"]:
+         raise ValueError("not a single-buffer video copy trace")
+     current = longest = bursts = same_ust = same_msc = early_idle = 0
+     prev = None
+@@ -34,7 +64,7 @@
+         prev = row
+     summary.update(longest_skip=longest, skip_runs=bursts, early_idle=early_idle,
+                    same_non_skip_ust=same_ust, same_non_skip_msc=same_msc)
+-    summary["scope"] = "Present events only. Audio sampled before submit. Equal stamps do not imply equal pixels."
++    summary["scope"] = "Present events only. Optional audio sampled before submit. Equal stamps do not imply equal pixels."
+     return summary
+ 
+ 
+--- a/timeline.inc
++++ b/timeline.inc
+@@ -5,11 +5,17 @@
+ record_submit(struct n150_screen *s,int64_t begin,int64_t pts)
+ {
+     struct n150_timeline *t=&s->trace;
+-    if (t->invalid || begin<0 || !s->submitted || s->submitted>N150_TRACE_ROWS) {
++    if (t->invalid || begin<0 || pts<0 || !s->submitted || s->submitted>N150_TRACE_ROWS) {
+         t->invalid=1;
+         return;
+     }
+     const struct n150_frame *f=s->frame;
++    if (!f || !f->serial || !f->window || !f->selector || !f->pixmap ||
++        f->window==f->selector || f->window==f->pixmap || f->selector==f->pixmap ||
++        (s->audio_clock && s->last_audio_us<pts)) {
++        t->invalid=1;
++        return;
++    }
+     struct n150_stamp *row=&t->rows[s->submitted-1];
+     if (s->submitted==1) {
+         t->window=f->window;
+@@ -38,12 +44,18 @@
+     struct n150_stamp *row=&t->rows[s->submitted-1];
+     int64_t now=now_us();
+     unsigned flag=e ? 1 : 2;
+-    if (now<row->submit || row->serial!=s->frame->serial || (row->flags&flag)) {
++    if (!s->frame || now<row->submit || row->serial!=s->frame->serial ||
++        (row->flags&flag) || s->frame->window!=t->window ||
++        s->frame->selector!=t->selector || s->frame->pixmap!=t->pixmap ||
++        t->with_audio!=!!s->audio_clock) {
+         t->invalid=1;
+         return;
+     }
+     if (e) {
+-        if (!e->ust || !e->msc || (s->submitted>1 &&
++        if ((e->mode!=XCB_PRESENT_COMPLETE_MODE_COPY &&
++             e->mode!=XCB_PRESENT_COMPLETE_MODE_SKIP &&
++             e->mode!=XCB_PRESENT_COMPLETE_MODE_SUBOPTIMAL_COPY) ||
++            !e->ust || !e->msc || (s->submitted>1 &&
+             (e->ust<(row-1)->ust || e->msc<(row-1)->msc))) {
+             t->invalid=1;
+             return;
+@@ -86,7 +98,7 @@
+         if (t->with_audio) {
+             if (fprintf(out,"%lld,%lld\n",(long long)r->video,(long long)r->audio)<0)
+                 return -1;
+-        } else if (fputs(",\n",out)==EOF) {
++        } else if (fprintf(out,"%lld,\n",(long long)r->video)<0) {
+             return -1;
+         }
+     }
+--- a/trace-test.c
++++ b/trace-test.c
+@@ -62,8 +62,12 @@
+             rewind(target);
+             char line[256];
+             assert(fgets(line,sizeof(line),target));
+-            for (unsigned j=0;j<count;j++)
+-                assert(fgets(line,sizeof(line),target) && strstr(line,",0,,\n"));
++            for (unsigned j=0;j<count;j++) {
++                char suffix[64];
++                int n=snprintf(suffix,sizeof suffix,",0,%lld,\n",36000000000LL+j*40000LL);
++                assert(n>0 && n<(int)sizeof suffix && fgets(line,sizeof(line),target));
++                assert(strlen(line)>=(size_t)n && !strcmp(line+strlen(line)-n,suffix));
++            }
+         }
+     }
+     if (target!=stdout) assert(!fclose(target));

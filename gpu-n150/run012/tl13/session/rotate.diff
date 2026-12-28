@@ -1,0 +1,73 @@
+--- a/hostgl.h
++++ b/hostgl.h
+@@ -54,3 +54,19 @@
+ #define GL_ALPHA 0x1906
+ extern void glGetTexParameteriv(unsigned,unsigned,int *),glTexParameteri(unsigned,unsigned,int);
+ extern void glBindSampler(unsigned,unsigned);
++#define GL_DRAW_FRAMEBUFFER 0x8CA9
++#define GL_DRAW_FRAMEBUFFER_BINDING 0x8CA6
++#define GL_RENDERBUFFER 0x8D41
++#define GL_RENDERBUFFER_BINDING 0x8CA7
++#define GL_RENDERBUFFER_WIDTH 0x8D42
++#define GL_RENDERBUFFER_HEIGHT 0x8D43
++#define GL_RENDERBUFFER_SAMPLES 0x8CAB
++#define GL_RENDERBUFFER_INTERNAL_FORMAT 0x8D44
++#define GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE 0x8CD0
++#define GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME 0x8CD1
++#define GL_RGB8 0x8051
++extern unsigned char glIsFramebuffer(unsigned),glIsRenderbuffer(unsigned);
++extern void glGetIntegerv(unsigned,int *);
++extern void glGetFramebufferAttachmentParameteriv(unsigned,unsigned,unsigned,int *);
++extern void glBindRenderbuffer(unsigned,unsigned);
++extern void glGetRenderbufferParameteriv(unsigned,unsigned,int *);
+--- a/rotate.c
++++ b/rotate.c
+@@ -187,10 +187,47 @@
+ 	return draw(ctx, desktop, output, 0, desktop_top, output_top, 0, 0);
+ }
+ 
++/*
++ * A complete framebuffer can keep the same names after a storage resize.
++ * The damage rectangles use physical panel coordinates, so a clipped
++ * draw would silently lose pixels and still produce a valid GL fence.
++ * The canvas checks ownership separately. Preserve the caller's bindings.
++ */
++static bool panel_storage(unsigned framebuffer)
++{
++	int previous = 0, renderbuffer = 0, type = 0, name = 0;
++	int width = 0, height = 0, samples = -1, format = 0;
++	if (!glIsFramebuffer(framebuffer))
++		return false;
++	glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &previous);
++	glGetIntegerv(GL_RENDERBUFFER_BINDING, &renderbuffer);
++	if (glGetError() != GL_NO_ERROR)
++		return false;
++	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, framebuffer);
++	glGetFramebufferAttachmentParameteriv(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
++	    GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE, &type);
++	if (type == GL_RENDERBUFFER) {
++		glGetFramebufferAttachmentParameteriv(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
++		    GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME, &name);
++		if (name && glIsRenderbuffer((unsigned)name)) {
++			glBindRenderbuffer(GL_RENDERBUFFER, (unsigned)name);
++			glGetRenderbufferParameteriv(GL_RENDERBUFFER, GL_RENDERBUFFER_WIDTH, &width);
++			glGetRenderbufferParameteriv(GL_RENDERBUFFER, GL_RENDERBUFFER_HEIGHT, &height);
++			glGetRenderbufferParameteriv(GL_RENDERBUFFER, GL_RENDERBUFFER_SAMPLES, &samples);
++			glGetRenderbufferParameteriv(GL_RENDERBUFFER, GL_RENDERBUFFER_INTERNAL_FORMAT, &format);
++			glBindRenderbuffer(GL_RENDERBUFFER, (unsigned)renderbuffer);
++		}
++	}
++	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, (unsigned)previous);
++	return glGetError() == GL_NO_ERROR && width == 1200 && height == 1920 &&
++	    !samples && (format == GL_RGB8 || format == GL_RGBA8);
++}
++
+ int n150_rotate_damage(struct n150_rotate *ctx, unsigned desktop, unsigned framebuffer,
+     bool desktop_top, bool output_top, const struct n150_box *dirty, unsigned count)
+ {
+-	if (!framebuffer || !n150_valid_damage(dirty, count))
++	if (!ctx || !ctx->program || !ctx->fbo || !desktop || !framebuffer ||
++	    !n150_valid_damage(dirty, count) || !panel_storage(framebuffer))
+ 		return -1;
+ 	return draw(ctx, desktop, 0, framebuffer, desktop_top, output_top, dirty, count);
+ }

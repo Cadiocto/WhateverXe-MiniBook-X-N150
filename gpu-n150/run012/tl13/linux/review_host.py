@@ -15,6 +15,10 @@ import review as rv
 import matrix
 
 PINS = {
+    24: (52363936296, 18076739869, '4007a9f52e6d12cbf1dec4730d63c902c18b8cbf',
+         'ff5d2a4cc3f46f5d9ce5ed518a40319103155b8e4daf53bc6d2222134bdda2f7'),
+    23: (52362911356, 18078531952, 'd7b81c0d540da164ae7abf5dcc9618f5c11ffc62',
+         '1a5d649d565cd6b7a83a57b6dc748356dea0b7bee341453c024a42d753ef2de0'),
     22: (52356723267, 18077370193, '111da9276c8985547895cbe7b5d0d69c2e7f5c9a',
          'ab12c02e3767e4b6029e83f846d897b1c05d27c719e702621e26d58dc06e80dd'),
     20: (52343747086, 18070426927, '28892883253f0b7f3612ad4652930dbbbde2ae64',
@@ -129,7 +133,7 @@ def review(number, artifacts, stage, overlay):
         inputs = rv.checksums(read('inputs.sha256'))
         profile = read('profile.json')
         info = rv.obj(profile)
-        require(len(inputs) == (3380 if number == 22 else 3376) and inputs['profile.json'] == rv.sha(profile) and
+        require(len(inputs) == (3380 if number >= 22 else 3376) and inputs['profile.json'] == rv.sha(profile) and
                 info['inputs'] == trees and info['gate_files_checked'] is True and
                 info['native_executed'] is False and info['profile'] == 'stock' and
                 info['pin'] == rv.GATE and trees['ddi'] == tl04_ddi.NEW_TREE, 'profile')
@@ -155,7 +159,7 @@ def review(number, artifacts, stage, overlay):
     return inputs, receipt, objects
 
 
-def main(artifacts, clean, before, after, final=None):
+def main(artifacts, clean, before, after, final=None, classified=None, reserved=None):
     overlay = gate(clean)
     a, d1, old = review(20, artifacts, before, overlay)
     b, d2, new = review(21, artifacts, after, overlay)
@@ -189,10 +193,44 @@ def main(artifacts, clean, before, after, final=None):
                         delta[0].endswith('/i915_gem_execbuffer.o'), 'paired Iris headless')
             else:
                 require(not delta, 'stock must be unchanged')
+    if classified:
+        overlay23 = gate(clean, ('tl13/platform/bar-gate.diff',))
+        d, d4, current = review(23, artifacts, classified, overlay23)
+        require(d3 == d4, 'DDI changed in 23')
+        paths = lambda files: {'profile.json'} | {
+            label+'/usr/src/contrib/linux/drivers/gpu/drm/i915/'+f
+            for label in rv.LABELS for f in files}
+        changed = {p for p in d.keys() | c.keys() if d.get(p) != c.get(p)}
+        require(changed == paths(('i915_irq.c','intel_device_info.c',
+                                   'i915n_check3.h','i915n_check3.inc')), 'source delta 23')
+        for key in last:
+            require(last[key].keys() == current[key].keys(), 'object paths changed in 23')
+            delta = [p for p,h in last[key].items() if h!=current[key][p]]
+            if key[0] == 'stock':
+                require(not delta, 'stock modified in 23')
+            else:
+                require(len(delta) == 232 and all(p.startswith(('headless/', 'display/'))
+                        for p in delta) and all(sum(p.endswith('/'+name+'.o') for p in delta)==2
+                        for name in ('i915_driver','i915_irq','intel_device_info')), 'paired delta 23')
+            print(*key, 'changed object records in 23',len(delta))
+    if reserved:
+        e, d5, locked = review(24, artifacts, reserved, overlay23)
+        require(d4 == d5, 'DDI changed in 24')
+        changed = {p for p in d.keys() | e.keys() if d.get(p) != e.get(p)}
+        require(changed == paths(('gem/i915_gem_stolen.c',)), 'source delta 24')
+        for key in current:
+            require(current[key].keys() == locked[key].keys(), 'object paths changed in 24')
+            delta = [p for p,h in current[key].items() if h!=locked[key][p]]
+            if key[0] == 'stock':
+                require(not delta, 'stock modified in 24')
+            else:
+                require(len(delta) == 1 and delta[0].startswith('headless/') and
+                        delta[0].endswith('/i915_gem_stolen.o'), 'paired delta 24')
+            print(*key, 'changed object records in 24',len(delta))
     print('Host evidence only. Object bodies unavailable. No native or hardware claim.')
 
 
 if __name__ == '__main__':
-    if len(sys.argv) not in (5,6):
-        raise SystemExit('usage: review_host.py ARTIFACTS CLEAN_C893 STAGED20 STAGED21 [STAGED22]')
+    if len(sys.argv) not in (5,6,7,8):
+        raise SystemExit('usage: review_host.py ARTIFACTS CLEAN_C893 STAGED20 STAGED21 [STAGED22 [STAGED23 [STAGED24]]]')
     main(*(Path(x).resolve() for x in sys.argv[1:]))
