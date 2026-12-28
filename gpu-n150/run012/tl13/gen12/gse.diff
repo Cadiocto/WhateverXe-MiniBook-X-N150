@@ -1,0 +1,17 @@
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_irq.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_irq.c
+index 923262a14651700f5d147ca2cb7cf8c3bb343df4..f38ab96cdfa4d7c1971e9036cf62f84afb12cedf 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_irq.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_irq.c
+@@ -746,6 +746,12 @@
+ 	struct intel_uncore *uncore = gt->uncore;
+ 	u32 gu_misc_masked = GEN11_GU_MISC_GSE;
+
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE) && !defined(I915N_DISPLAY)
++	/* Private headless has no display IIR consumer. Never arm a
++	 * GU Misc GSE interrupt its display stub cannot acknowledge. */
++	if (dev_priv->i915n.check3.private_epoch)
++		gu_misc_masked = 0;
++#endif
+ 	gen11_gt_irq_postinstall(gt);
+ 	intel_display_irq_postinstall(display);
+
