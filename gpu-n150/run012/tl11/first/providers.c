@@ -63,6 +63,10 @@ poison(int error)
     return error > 0 ? error : EIO;
 }
 
+#ifdef CHECK3_CAPTURE
+#include "capture.inc"
+#endif
+
 /* Compare every byte, including reserved and not-yet-produced output. Each
  * response appends one step to the previously accepted kernel record. */
 static int
@@ -125,6 +129,9 @@ exchange(unsigned op, uint32_t value)
     }
     if (memcmp(&msg, &expected, sizeof msg))
         return poison(EPROTO);
+#ifdef CHECK3_CAPTURE
+    capture_frame(&msg);
+#endif
     client.last = msg;
     return 0;
 }

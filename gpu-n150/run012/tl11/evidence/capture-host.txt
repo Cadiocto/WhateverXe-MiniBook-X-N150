@@ -1,0 +1,26 @@
+Host GCC. Full first/check.sh on the exact TL11 tree from 8e278d84. No device activity.
+No current private Iris context, BEGIN refused before ioctl.
+CPU CHECK-3 transport nominal PASS
+CPU CHECK-3 transport refusal PASS
+CPU CHECK-3 transport revision PASS
+CPU CHECK-3 transport close PASS
+CPU CHECK-3 transport copyout PASS
+CPU CHECK-3 transport slab PASS
+CPU CHECK-3 transport context PASS
+CPU CHECK-3 transport othergem PASS
+CPU CHECK-3 transport nofence PASS
+CPU CHECK-3 transport swap PASS
+CPU CHECK-3 transport early PASS
+CPU CHECK-3 transport stale PASS
+CPU CHECK-3 transport rcs1 PASS
+CPU CHECK-3 transport reset PASS
+CPU CHECK-3 transport repeat PASS
+CPU CHECK-3 transport drain PASS
+CPU CHECK-3 transport busy PASS
+No current private Iris context, BEGIN refused before ioctl.
+16 synthetic cases. Private export, 1120 bytes, 3072 words, failures, duplicate and busy. No GPU.
+Client CPU regressions and five-provider link complete. Hardware HOLD.
+Compared the regular client before and after the optional capture change. Byte-for-byte match.
+047f413d22715e21202c80129c0b02511d1cb6dc00f1f2771e8d8f7d95dfac28  transport/qualification.so
+9923af3969b3dcbf48d9878290d0f26916800fbc0b5a0f6247c150f502817bd8  capture/qualification-capture.so
+0000000000004c30 T first_capture_save

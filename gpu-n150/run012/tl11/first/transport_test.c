@@ -114,6 +114,10 @@ int __wrap_ioctl(int descriptor, unsigned long command, ...)
     return 0;
 }
 
+#ifdef CHECK3_CAPTURE
+#include "capture_test.inc"
+#endif
+
 int main(int argc, char **argv)
 {
     assert(argc == 2);
@@ -126,11 +130,11 @@ int main(int argc, char **argv)
         assert(result.cleanup == EPROTO && !result.sent && !result.stopped);
         assert(!s.live && stops == 1 && calls[N150_C3_END] == 1);
     } else {
-        struct first_ticket t;
-        struct first_binding b;
-        struct first_submission j;
-        struct first_engine e;
-        struct first_stop final;
+        struct first_ticket t = {0};
+        struct first_binding b = {0};
+        struct first_submission j = {0};
+        struct first_engine e = {0};
+        struct first_stop final = {0};
         int ret = first_npe_begin(&id, &t);
         if (IS("refusal") || IS("revision")) {
             assert(ret == (IS("refusal") ? EPERM : EIO));
@@ -172,9 +176,16 @@ int main(int argc, char **argv)
             assert(first_rcs_retired(&e) == EINVAL);
         } else {
             assert(!ret && valid_engine(&b, &j, &e));
+#ifdef CHECK3_CAPTURE
+            if (!IS("missing"))
+                capture_data();
+#endif
         }
 end:
         ret = first_npe_end(&id, &final);
+#ifdef CHECK3_CAPTURE
+        capture_outcome(&b, &j, &e, &final, ret);
+#endif
         assert(stops == 1 && first_npe_end(&id, &final) == EPERM);
         if (IS("busy")) {
             assert(ret == EBUSY && s.live && s.failed && s.cleanup == -EBUSY);
@@ -189,6 +200,9 @@ end:
         assert(stops == (IS("busy") ? 2u : 1u));
     }
 done:
+#ifdef CHECK3_CAPTURE
+    save_fixture();
+#endif
     assert(!close(fd));
     printf("CPU CHECK-3 transport %s PASS\n", test);
     return 0;

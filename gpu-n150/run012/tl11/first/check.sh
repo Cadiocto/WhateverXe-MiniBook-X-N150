@@ -66,4 +66,5 @@ if [[ $# == 3 ]]; then
 fi
 sha256sum "$here/first.diff" "$out/control/client.o"
 bash "$here/transport.sh" "$src" "$out/transport"
+bash "$here/capture.sh" "$src" "$out/capture"
 echo "Client CPU regressions and five-provider link complete. Hardware HOLD."

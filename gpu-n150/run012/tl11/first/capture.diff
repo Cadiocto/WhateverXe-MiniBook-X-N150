@@ -1,0 +1,40 @@
+--- a/first.c
++++ b/first.c
+@@ -2,6 +2,7 @@
+ // Derived from RUN012/tl06/first/guarded.c. Dedicated, unshared, surfaceless
+ // GLES 3.1 context. No DRM command stream, window, new device or modeset.
+ #include "policy.h"
++#include "capture.h"
+ #if defined(CHECK3_QUALIFICATION) && defined(CHECK3_SOFTWARE)
+ #error Distinct artifacts required
+ #endif
+@@ -250,6 +251,7 @@
+     const uint32_t *p = glMapBufferRange(SSBO,0,sizeof input,1);
+     if (!p || glGetError())
+         goto done;
++    p = first_capture_readback(&r->id, p);
+     r->mismatch = mismatches(&r->id,p);
+     if (!glUnmapBuffer(SSBO) || glGetError())
+         goto done;
+@@ -299,8 +301,11 @@
+ #else
+     struct first_ticket t = {0};
+     r->provider_error = first_npe_begin(&r->id,&t);
+-    if (r->provider_error && !t.abort_required)
+-        return r->primary = FIRST_OWNER;
++    if (r->provider_error && !t.abort_required) {
++        r->primary = FIRST_OWNER;
++        first_capture_finish(r);
++        return r->primary;
++    }
+     bool accepted = !r->provider_error && valid_ticket(&t,&r->id);
+     r->primary = accepted ? once(r,&t) : FIRST_OWNER;
+     /* Always end a transferred grant, including a malformed reply, with the
+@@ -309,6 +314,7 @@
+     r->stopped = !error && accepted && valid_stop(&t,&r->stop);
+     if (!r->stopped)
+         r->cleanup = error ? error : FIRST_STOP;
++    first_capture_finish(r);
+ #endif
+     if (r->cleanup && (r->primary == FIRST_COMPUTE_ONLY || r->primary == FIRST_CONTROL))
+         return FIRST_STOP;
