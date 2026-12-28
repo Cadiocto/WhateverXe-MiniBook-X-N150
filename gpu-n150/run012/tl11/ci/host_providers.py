@@ -43,11 +43,19 @@ def test(d,console):
                 actual=[k for k,t in tables.items() if any(r[5]!='UND' for r in t.get(n,()))]
                 l.require(actual==[owner] and l.old.strong_func(tables[owner][n]),n)
                 print(n,owner)
-        l.require(l.imported(tables['npe'],'i_ddi_npe_offer_v1'),'npe offer')
-        l.require(l.imported(tables['rootnex'],'i_ddi_npe_retire_pin_locked'),'retire pin')
-        l.require(l.imported(tables['npe'],'i_ddi_npe_isolate_v1'),'npe isolate')
-        for n in l.OWNERS['iommulib']:
-            l.require(l.imported(tables['rootnex'],n),'rootnex -> '+n)
+        l.nexus_imports(tables)
+        controls=0
+        for consumer,names in l.NEXUS_IMPORTS.items():
+            for name in names:
+                reduced={k:v for k,v in tables[consumer].items() if k!=name}
+                try:
+                    l.nexus_imports({**tables,consumer:reduced})
+                except ValueError:
+                    controls+=1
+                    continue
+                raise RuntimeError('missing nexus import accepted '+name)
+        l.require(controls==6,'NPE and rootnex private import coverage')
+        print('npe and rootnex 6 imports and 6 missing-import controls')
         for label in ('A0','A1'):
             src=d/'gate'/label/'linuxkpi/uts/common/io/linuxkpi/src'
             obj=partial(tmp/label,src/'lkpi_pci.o',src/'lkpi_dma.o')

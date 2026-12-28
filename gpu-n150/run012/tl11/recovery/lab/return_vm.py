@@ -68,8 +68,40 @@ def stage(root):
     record(image=HASH, status='staged')
 
 
-def markers(text):
-    text = re.sub(r'\x1b\[[0-9;?]*[ -/]*[@-~]', '', text).lower()
+# c893 usr/src/cmd/svc/milestone/make-console-login-xml emits a hostname
+# followed by "console login:" or "vtN login:". Reject history and errors
+# even when the previous boot left a real prompt earlier on screen.
+PROMPT = re.compile(
+    r'(?!(?:last|failed|previous|invalid|remote|automatic|incorrect|bad|error)\s)'
+    r'(?:[\w.-]+[ \t]+(?:(?P<tty>console|vt[0-9]+)[ \t]+)?)?login[ \t]*:')
+
+
+def clean(text):
+    return re.sub(r'\x1b\[[0-9;?]*[ -/]*[@-~]', '', text).lower()
+
+
+def prompt_kind(text, screen=False):
+    lines=clean(text).strip().splitlines()
+    if not lines:
+        return 'blank'
+    last=lines[-1].strip()
+    # A cursor is a possible rendering artifact on a stock, input-free
+    # framebuffer. Never trim typed characters from the serial stream.
+    cursor=screen and last.endswith(('_','█','▉','▌','▁'))
+    m=PROMPT.fullmatch(last[:-1].rstrip() if cursor else last)
+    if m and m['tty']:
+        return 'console' if m['tty']=='console' else 'vt'
+    if m and not cursor:
+        return 'plain'
+    if re.search(r'\blogin\b',last):
+        if re.search(r'\blogin[ \t]*:',last):
+            return 'rejected-login'
+        return 'other-login'
+    return 'earlier-login' if any('login:' in row for row in lines[:-1]) else 'none'
+
+
+def markers(text, screen=False):
+    text = clean(text)
     m = set()
     if re.search(r'\bopenindiana\b',text):
         m.add('os')
@@ -77,30 +109,72 @@ def markers(text):
         m.add('loader')
     if re.search(r'sunos release 5[.]11\b|illumos version|svc.startd:|configuring devices|copyright.*oxide computer',text):
         m.add('kernel')
-    # A history entry or diagnostic may contain "login:" too. Require the
-    # actual standalone console prompt, with an optional hostname.
-    prompt = r'(?!(?:last|failed|previous|invalid|remote|automatic)\s)(?:[\w.-]+[ \t]+)?login[ \t]*:'
-    lines=text.rstrip().splitlines()
-    if lines and re.fullmatch(prompt,lines[-1].strip()):
+    if prompt_kind(text,screen) in ('plain','console','vt'):
         m.add('login')
     if re.search(r'\bpanic\s*[:\[(]|kernel panic|cannot mount root|failed to mount root|automatic system recovery',text):
         m.add('panic')
     return m
 
 
-def screen_markers(ppm, data):
-    # Avoid OCR oversubscription on the two-vCPU runner. Missed observations
-    # are counted and never converted to a milestone.
+def magnify(ppm):
+    # QMP P6. Double the complete page, preserving every row and column.
+    # Cropping just the prompt could silently drop subsequent diagnostics.
+    raw=Path(ppm).read_bytes()
+    header=re.match(rb'P6\s+(\d{1,4})\s+(\d{1,4})\s+255\s',raw)
+    if not header:
+        return None
+    w,h=map(int,header.groups())
+    if not (0<w<=2048 and 0<h<=1536 and len(raw)-header.end()==w*h*3):
+        return None
+    enlarged=bytearray(f'P6\n{2*w} {2*h}\n255\n'.encode())
+    row=bytearray(6*w)
+    for pos in range(header.end(),len(raw),3*w):
+        for ch in range(3):
+            row[ch::6]=row[ch+3::6]=raw[pos+ch:pos+3*w:3]
+        enlarged.extend(row)
+        enlarged.extend(row)
+    return bytes(enlarged)
+
+
+def ocr(ppm, pixels=None):
     try:
-        result=sp.run(['tesseract',ppm,'stdout','--psm','6'],
+        result=sp.run(['tesseract',ppm if pixels is None else 'stdin','stdout','--psm','6'],
                       env=dict(os.environ,OMP_THREAD_LIMIT='1',OMP_NUM_THREADS='1'),
-                      capture_output=True,timeout=4)
+                      input=pixels,capture_output=True,timeout=4)
         if result.returncode==0:
-            return markers(result.stdout.decode(errors='replace'))
+            return result.stdout.decode(errors='replace')
     except sp.TimeoutExpired:
         pass
-    data['missing_frames']=data.get('missing_frames',0)+1
-    return set()
+    return None
+
+
+def screen_markers(ppm, data, retry=False):
+    # Only fixed categories and counts are recorded. Never persist screen
+    # contents, extracted text, guest names or serial input in the report.
+    text=ocr(ppm)
+    if text is None:
+        data['missing_frames']=data.get('missing_frames',0)+1
+        return set()
+    stats=data.setdefault('screen',{})
+    kind=prompt_kind(text,True)
+    stats[kind]=stats.get(kind,0)+1
+    found=markers(text,True)
+    if not retry or found.intersection(('login','panic')) or kind in ('earlier-login','rejected-login'):
+        return found
+    pixels=magnify(ppm)
+    other=ocr(ppm,pixels) if pixels is not None else None
+    if other is None:
+        stats['retry-missed']=stats.get('retry-missed',0)+1
+        return found
+    kind=prompt_kind(other,True)
+    stats['retry-'+kind]=stats.get('retry-'+kind,0)+1
+    # The second pass may confirm only a complete typed console/VT prompt,
+    # never the preceding kernel or OS. Both readings veto a panic.
+    if 'panic' in markers(other,True):
+        found.add('panic')
+    elif kind in ('console','vt'):
+        found.add('login')
+    return found
 
 
 def goal(mode, seen):
@@ -199,7 +273,8 @@ def run_vm(root, tag, mode, uefi):
                         last=elapsed
                         ppm=str(d/'visible.ppm')
                         qmp(p,'screendump',filename=ppm)
-                        seen.update(screen_markers(ppm, data))
+                        seen.update(screen_markers(ppm,data,
+                            retry=mode=='cold' and {'kernel','os'}<=seen))
                     if 'panic' in seen:
                         break
                     if goal(mode,seen):

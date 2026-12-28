@@ -57,6 +57,10 @@ EXTERNAL = ('dtracestubs', 'fs/fifofs', 'misc/acpica', 'misc/pci_autoconfig', 'm
 NEXUS = {'i_ddi_npe_'+suffix for suffix in ('buffer_v1', 'bar_v1', 'retire_v2', 'data_v1')}
 VIEW = 'i_ddi_npe_view_v1'
 FREE = 'i_ddi_npe_dma_free_checked'
+NPE_IMPORTS = {
+    'npe': {'i_ddi_npe_offer_v1','i_ddi_npe_isolate_v1'},
+    'rootnex': {FREE,'i_ddi_npe_retire_pin_locked','iommulib_npe_pin','iommulib_npe_unpin'},
+}
 MAPS = {
     'drm_core': ('common/io/drm/drm_core/drm_core.mapfile',),
     'linuxkpi': ('common/drm/drm_facade.mapfile','intel/linuxkpi/obj64/private.mapfile'),
@@ -289,6 +293,15 @@ DDI_TYPES = frozenset(('mutex _kthread proc uio iovec ddi_device_acc_attr '
                        'ddi_dma_attr cb_ops dev_ops modldrv modlinkage dev_info').split())
 
 
+# c893 paired ddi_impldefs.h. A stable offset for dev_info.devi_npe_audit
+# alone says nothing about the layout of the embedded retirement state.
+NPE_SIZES = {
+    'npe_command_history':16, 'npe_token':24, 'npe_slot':24, 'npe_window':248,
+    'npe_sample':64, 'npe_source':24, 'npe_display':216, 'npe_aux':32,
+    'npe_panel':496, 'npe_retire':512, 'npe_audit':584,
+}
+
+
 def ctf_layout(section, external, name):
     fmt = struct.Struct('<HBB8I')
     require(len(section)>=fmt.size, 'CTF header '+name)
@@ -347,7 +360,7 @@ def ctf_layout(section, external, name):
             stop = pos+count*stride
             require(stop<=strings,'CTF members '+name)
             tag = text(ref)
-            if kind==6 and (tag in DDI_TYPES or tag=='drm_device'):
+            if kind==6 and (tag in DDI_TYPES or tag in NPE_SIZES or tag=='drm_device'):
                 require(tag not in result and size and count,'CTF structure '+name+' '+tag)
                 members = []
                 for off in range(pos,stop,stride):
@@ -371,11 +384,17 @@ def compare_layouts(profile, tables):
     # c893 stock dev_info is 720 bytes. The paired overlay appends
     # devi_npe_audit without shifting the OS prefix.
     size = base['dev_info'][0]
-    require((audit==[720*8] and size>720) if profile=='paired' else (not audit and size==720),
+    paired = profile=='paired'
+    require((audit==[720*8] and size==720+NPE_SIZES['npe_audit']) if paired else (not audit and size==720),
             'CTF dev_info profile')
+    if paired:
+        require(all(tag in base and base[tag][0]==width for tag,width in NPE_SIZES.items()),
+                'CTF NPE coverage or size')
+    expected = DDI_TYPES.union(NPE_SIZES) if paired else DDI_TYPES
     for owner,t in tables.items():
         fields = t['layout']
-        for tag in DDI_TYPES:
+        require(paired or not NPE_SIZES.keys() & fields.keys(), 'CTF stock NPE '+owner)
+        for tag in expected:
             if owner=='drm_core' or tag in fields:
                 require(fields.get(tag)==base[tag],'CTF layout '+owner+' '+tag)
     return {tag:{'size':size,'members':len(fields),'sha256':sha(encode(fields))}
@@ -594,7 +613,7 @@ def common_layouts(paired, stock):
     for tag in DDI_TYPES:
         if tag=='dev_info':
             size, fields=stock[tag]
-            require(size==720 and paired[tag][0]>size and
+            require(size==720 and paired[tag][0]==size+NPE_SIZES['npe_audit'] and
                     paired[tag][1]==fields+[['devi_npe_audit',8*size]],
                     'CTF dev_info prefix')
         else:
@@ -624,6 +643,10 @@ def resolve(profile, tables, linkage, owners, src, resolution=None):
             if s in t['imports']:
                 require(len(found[s]) == 1 and s in tables[found[s][0]]['functions'],
                         'private provider '+name+' '+s)
+        if name in PROVIDERS and name!='vgatext':
+            expected = NPE_IMPORTS.get(name,set()) if paired else set()
+            require({s for s in found if s.startswith(PRIVATE)}==expected,
+                    'SDK private imports '+name)
         if name in MODULES:
             require(not missing, 'unresolved '+name+' '+repr(missing))
             provider_identity(name,found,tables)
@@ -649,11 +672,20 @@ def resolve(profile, tables, linkage, owners, src, resolution=None):
     actual = {s for m in PROVIDERS for s in tables[m]['exports'] if s.startswith(PRIVATE)}
     require(actual == owners.keys() and bool(actual) == paired, 'SDK private definitions')
     nexus = NEXUS | ({VIEW} if view_v1 else set())
+    # Check the whole owner contract, including entries without a consumer.
+    # An omitted declaration in both the manifest and ELF must not pass.
+    plan = {
+        'rootnex':nexus | NPE_IMPORTS['npe'] | {'immu_retire_batch','immu_retire_confirm',
+                                               'immu_isolate_batch','immu_qinv_exclude'},
+        'genunix':{FREE,'i_ddi_npe_retire_pin_locked','i_ddi_npe_detach_held',
+                   'i_ddi_npe_map_as_v1','i_ddi_npe_unload_v1'},
+        'npe':{'npe_display_isolate','npe_display_transfer'},
+        'vgatext':{'vgatext_npe_transfer'},
+        'iommulib':{'iommulib_npe_pin','iommulib_npe_unpin'},
+    }
     require(type(view_v1) is bool and
-            (VIEW in owners)==(paired and view_v1) and
-            (not paired or (all(owners.get(s)=='rootnex' for s in nexus) and
-                            owners.get(FREE)=='genunix' and
-                            owners.get('npe_display_isolate')=='npe')), 'source nexus provider plan')
+            owners==({s:m for m,names in plan.items() for s in names} if paired else {}),
+            'source nexus provider plan')
     expected = {'lkpi_pci.o': sorted(nexus) if paired else [],
                 'linuxkpi': sorted(nexus | {'i_ddi_npe_dma_free_checked'}) if paired else []}
     require(linkage['consumers'] == expected and

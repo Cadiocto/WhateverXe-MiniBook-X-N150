@@ -19,6 +19,10 @@ OWNERS={
     'vgatext': {'vgatext_npe_transfer'},
     'iommulib': {'iommulib_npe_pin','iommulib_npe_unpin'},
 }
+NEXUS_IMPORTS={
+    'npe':{'i_ddi_npe_offer_v1','i_ddi_npe_isolate_v1'},
+    'rootnex':OWNERS['iommulib']|{'i_ddi_npe_retire_pin_locked','i_ddi_npe_dma_free_checked'},
+}
 if PROFILE not in ('stock','paired'):
     raise ValueError('invalid native profile')
 
@@ -44,6 +48,12 @@ def imported(table,name):
     rows=table.get(name,set())
     return len(rows)==1 and all(r[2] in ('NOTYPE','FUNC') and
                                r[3:]==('GLOBAL','DEFAULT','UND') for r in rows)
+
+
+def nexus_imports(tables):
+    for consumer,names in NEXUS_IMPORTS.items():
+        for sym in names:
+            require(imported(tables[consumer],sym),consumer+' -> '+sym)
 
 
 def private_refs(table, allowed):
@@ -103,11 +113,7 @@ def check(lkpi,pci,providers,report,label,manifest):
                 require(old.strong_func(tables[owner][name]),'provider '+name)
                 result['providers'][name]=owner
     if PAIRED:
-        require(imported(tables['npe'],'i_ddi_npe_offer_v1'),'npe offer')
-        require(imported(tables['rootnex'],'i_ddi_npe_retire_pin_locked'),'rootnex pin')
-        require(imported(tables['npe'],'i_ddi_npe_isolate_v1'),'npe isolate')
-        for s in OWNERS['iommulib']:
-            require(imported(tables['rootnex'],s),'rootnex -> '+s)
+        nexus_imports(tables)
     for path,names in ((pci,ROOT),(lkpi,LKPI)):
         t=symbols(path)
         private_refs(t,names)

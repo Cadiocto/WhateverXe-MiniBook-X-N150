@@ -2,12 +2,59 @@
 from pathlib import Path
 import struct
 import sys
+import tempfile
 import unittest
+from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import return_vm as vm
 
 
 class Disk(unittest.TestCase):
+    def test_c893_login(self):
+        boot = 'OpenIndiana\nSunOS Release 5.11\n'
+        for tty in ('console', 'vt1', 'vt12'):
+            prompt = boot+'oi-live.local '+tty+' login:'
+            self.assertTrue(vm.goal('cold',vm.markers(prompt)))
+            for cursor in ('_', ' █','▌'):
+                self.assertNotIn('login',vm.markers(prompt+cursor))
+                self.assertTrue(vm.goal('cold',vm.markers(prompt+cursor,True)))
+        for row in ('Last console login:', 'oi terminal login:', 'oi vt login:',
+                    'oi vt7 login: root', 'oi console login: __', 'oi console login: I',
+                    'bad login:', 'oi vt2 login:\nnot ready', 'oi console login:\npanic:'):
+            self.assertFalse(vm.goal('cold',vm.markers(boot+row,True)),row)
+
+    def test_ppm_full_frame(self):
+        with tempfile.TemporaryDirectory() as td:
+            p=Path(td)/'frame.ppm'
+            a,b,c,d=b'\n\xff\0',b'abc',b'xyz',b'\0\0\1'
+            p.write_bytes(b'P6\n2 2\n255\n'+a+b+c+d)
+            self.assertEqual(vm.magnify(p),b'P6\n4 4\n255\n'+(a+a+b+b)*2+(c+c+d+d)*2)
+            for invalid in (b'P6\n1 1\n255\n', b'P5 1 1 255\nX', b'P6 9000 1 255\n'):
+                p.write_bytes(invalid)
+                self.assertIsNone(vm.magnify(p))
+
+    def test_retry_ocr(self):
+        prompt='host-name console login:'
+        with patch.object(vm,'magnify',return_value=b'frame'):
+            for first,second,expected in (
+                    ('host-name console logln;',prompt,{'login'}),
+                    ('oi','OpenIndiana\nSunOS Release 5.11\nlogin:',set()),
+                    ('oi',prompt+'\npanic:',{'panic'}),
+                    ('panic:',prompt,{'panic'}),
+                    ('Last login:',prompt,set()),
+                    (prompt+' typed',prompt,set()),
+                    (prompt+'\nerror',prompt,set()),
+                    ('oi',None,set()),
+                    (None,prompt,set())):
+                data={}
+                with patch.object(vm,'ocr',side_effect=[first,second]):
+                    self.assertEqual(vm.screen_markers('image',data,True),expected)
+                self.assertNotIn('host-name',str(data))
+                self.assertNotIn('typed',str(data))
+            with patch.object(vm,'ocr',return_value='no login') as read:
+                self.assertEqual(vm.screen_markers('image',{}),set())
+                read.assert_called_once()
+
     def test_only_running_guest(self):
         self.assertTrue(vm.running({'running':True,'status':'running'}))
         for status in ('paused','shutdown','guest-panicked','io-error','prelaunch'):
@@ -47,7 +94,6 @@ class Disk(unittest.TestCase):
                 self.assertTrue(vm.goal(row['mode'],set(row['observations'])),row['id'])
 
     def test_timeout_does_not_confirm_kernel(self):
-        from unittest.mock import patch
         data={}
         with patch.object(vm.sp,'run',side_effect=vm.sp.TimeoutExpired('ocr',4)):
             missed=vm.screen_markers('image',data)

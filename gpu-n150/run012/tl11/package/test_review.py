@@ -20,8 +20,9 @@ def ctf(paired=True, child=False, compressed=True, shifted=None):
         return pos
     label,parent=(string('5.11'),string('genunix')) if child else (0,0)
     records=bytearray(struct.pack('<IHHI',string('int'),1<<11,4,32))
-    for tag in sorted(r.DDI_TYPES|{'drm_device'}):
-        size=8528 if tag=='drm_device' else 8
+    private = set(r.NPE_SIZES) if paired else set()
+    for tag in sorted(r.DDI_TYPES|{'drm_device'}|private):
+        size=8528 if tag=='drm_device' else r.NPE_SIZES.get(tag,8)
         fields=[('x',8 if tag==shifted else 0)]
         if tag=='dev_info':
             size=1304 if paired else 720
@@ -91,8 +92,15 @@ def inputs(profile, override=None, lost=None, extra=None, visitor=True, consumer
     paired=profile=='paired'
     edges={n:list(deps + (r.PAIRED_ADDS.get(n,()) if paired else ())) for n,deps in r.NEEDED.items()}
     edges.update(override or {})
-    private={'rootnex':set(r.NEXUS),'npe':{'npe_display_isolate'},
-             'genunix':{'i_ddi_npe_dma_free_checked'}} if paired else {}
+    private={
+        'rootnex':r.NEXUS|{'i_ddi_npe_offer_v1','i_ddi_npe_isolate_v1',
+                          'immu_retire_batch','immu_retire_confirm','immu_isolate_batch','immu_qinv_exclude'},
+        'genunix':{'i_ddi_npe_dma_free_checked','i_ddi_npe_retire_pin_locked','i_ddi_npe_detach_held',
+                   'i_ddi_npe_map_as_v1','i_ddi_npe_unload_v1'},
+        'npe':{'npe_display_isolate','npe_display_transfer'},
+        'vgatext':{'vgatext_npe_transfer'},
+        'iommulib':{'iommulib_npe_pin','iommulib_npe_unpin'},
+    } if paired else {}
     nexus=r.NEXUS | ({r.VIEW} if view else set())
     if paired and view:
         private['rootnex'].add(r.VIEW)
@@ -100,8 +108,6 @@ def inputs(profile, override=None, lost=None, extra=None, visitor=True, consumer
         symbol,old,new=move
         private[old].remove(symbol)
         private[new].add(symbol)
-    if paired:
-        private['genunix'].update(('i_ddi_npe_map_as_v1','i_ddi_npe_unload_v1'))
     owners={s:n for n,v in private.items() for s in v}
     exports={n:set(private.get(n,())) for n in edges}
     imports={n:{} for n in edges}
@@ -125,6 +131,10 @@ def inputs(profile, override=None, lost=None, extra=None, visitor=True, consumer
         imports[mode].update({s:['linuxkpi'] for s in wrappers})
         imports[mode].update({s:['drm_core'] for s in gem|{revoke}})
     if paired:
+        imports['npe']={'i_ddi_npe_offer_v1':['rootnex'],'i_ddi_npe_isolate_v1':['rootnex']}
+        imports['rootnex']={'i_ddi_npe_dma_free_checked':['genunix'],
+                            'i_ddi_npe_retire_pin_locked':['genunix'],
+                            'iommulib_npe_pin':['iommulib'],'iommulib_npe_unpin':['iommulib']}
         exports['linuxkpi'].update(r.CONSOLE|{'lkpi_npe_bind','lkpi_npe_unbind',
                                              'lkpi_pci_private_drm','lkpi_pci_publish_private'})
         imports['headless'].update({s:['linuxkpi'] for s in ('lkpi_npe_bind','lkpi_npe_unbind')})
@@ -403,6 +413,27 @@ class Offline(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'DT_NEEDED'):
             extract(e,o)
 
+    def test_private_provider_contract(self):
+        self.assertEqual(sum(map(len,r.NPE_IMPORTS.values())),6)
+        for owner,names in r.NPE_IMPORTS.items():
+            for sym in names:
+                with self.subTest(owner=owner,missing=sym):
+                    e,o=inputs('paired',missing_import=(owner,sym))
+                    inventory(e,o)
+                    with self.assertRaisesRegex(ValueError,'SDK private imports '+owner):
+                        extract(e,o)
+        # Both manifest and provider ELF agree, but a private export
+        # without an in-package consumer still belongs to the pinned SDK.
+        for move in [('immu_retire_batch','rootnex','genunix'),
+                     ('i_ddi_npe_detach_held','genunix','rootnex'),
+                     ('npe_display_transfer','npe','rootnex'),
+                     ('vgatext_npe_transfer','vgatext','rootnex')]:
+            with self.subTest(move=move):
+                e,o=inputs('paired',move=move)
+                inventory(e,o)
+                with self.assertRaisesRegex(ValueError,'source nexus provider plan'):
+                    extract(e,o)
+
     def test_direct_resolution(self):
         # A definition in another module cannot satisfy a missing direct import.
         for removed, extra in [(('drm_core','test_symbol'),('drm_kms','test_symbol')),
@@ -493,7 +524,10 @@ class Offline(unittest.TestCase):
             with self.subTest(wrong_owner=sym):
                 e,o=inputs('paired',move=(sym,old,new))
                 inventory(e,o)
-                with self.assertRaisesRegex(ValueError,'source nexus provider plan'):
+                # rootnex already imports FREE. Defining it there too is
+                # rejected while parsing that ELF, before owner comparison.
+                reason='conflicting ELF symbols rootnex' if sym==r.FREE else 'source nexus provider plan'
+                with self.assertRaisesRegex(ValueError,reason):
                     extract(e,o)
         for label in r.LABELS:
             for dest in ('generated','objects','both'):
@@ -619,6 +653,31 @@ class Offline(unittest.TestCase):
         r.ctf_layout(padded,b'','unix')
         with self.assertRaisesRegex(ValueError,'CTF stream'):
             r.ctf_layout(padded[:-1]+b'X',b'','unix')
+
+    def test_ctf_private_layouts(self):
+        self.assertEqual(len(r.NPE_SIZES),11)
+        for tag in sorted(r.NPE_SIZES):
+            with self.subTest(shifted=tag):
+                e,o=inputs('paired',shifted=('A1','drm_core',tag))
+                inventory(e,o)
+                with self.assertRaisesRegex(ValueError,'CTF layout drm_core '+tag):
+                    extract(e,o)
+        for profile in r.PROFILES:
+            core=r.inspect_elf(elf(paired=profile=='paired'),'drm_core')
+            kernel=r.inspect_elf(elf(paired=profile=='paired'),'genunix')
+            tables={'genunix':kernel,'drm_core':core}
+            if profile=='stock':
+                core['layout']['npe_audit']=[584,[['x',0]]]
+                with self.assertRaisesRegex(ValueError,'CTF stock NPE'):
+                    r.compare_layouts(profile,tables)
+            else:
+                kernel['layout']['npe_audit'][0]-=8
+                core['layout']['npe_audit'][0]-=8
+                with self.assertRaisesRegex(ValueError,'CTF NPE coverage or size'):
+                    r.compare_layouts(profile,tables)
+                del kernel['layout']['npe_audit']
+                with self.assertRaisesRegex(ValueError,'CTF NPE coverage or size'):
+                    r.compare_layouts(profile,tables)
 
     def test_ctf_layout_crosscheck(self):
         # The modified ELF, its digests and acceptance reports all agree.
