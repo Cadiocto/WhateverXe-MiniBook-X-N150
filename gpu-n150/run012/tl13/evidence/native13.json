@@ -1,0 +1,452 @@
+{
+  "artifacts": {
+    "paired/evidence": {
+      "digest": "sha256:9679b6e27f09476824a91882999318d33cef0eff05c7e687adc768744ac8fcdb",
+      "id": 18124366453,
+      "name": "TL11-paired-evidence-52463195996-1",
+      "size_in_bytes": 8970065
+    },
+    "paired/native": {
+      "digest": "sha256:ed428276d4d548f155b8e88ca42ffad388981dd537221fc873dcb9d563bf5258",
+      "id": 18124925848,
+      "name": "TL11-paired-native-52463195996-1",
+      "size_in_bytes": 42211842
+    },
+    "stock/evidence": {
+      "digest": "sha256:554246db249165f68fa48b2b8791790d4694f4c8fb490a83f5dcbd76721984a1",
+      "id": 18126508510,
+      "name": "TL11-stock-evidence-52463195996-1",
+      "size_in_bytes": 8790273
+    },
+    "stock/native": {
+      "digest": "sha256:db2cb7a0dfbed7370d991c3ea14fd4f351c9941c2f240f9e7f5c95eb110d3921",
+      "id": 18127351864,
+      "name": "TL11-stock-native-52463195996-1",
+      "size_in_bytes": 41787380
+    }
+  },
+  "attempt": 1,
+  "commit": "32e131c01a6a6b80cf5f8116a2205ac905c447c1",
+  "hardware": "NOT_TESTED",
+  "paired_only": false,
+  "profiles": {
+    "paired": {
+      "elf": 20,
+      "headless_probe": {
+        "A0": {
+          "calls": {
+            "execbuffer": [
+              {
+                "caller": "i915n_check3_backing",
+                "offset": "0x3dca",
+                "target": "lkpi_npe_gem_current"
+              }
+            ],
+            "input": [
+              {
+                "caller": "i915n_snapshot_stop",
+                "offset": "0x1e0e",
+                "target": "lkpi_npe_snapshot_v1"
+              },
+              {
+                "caller": "i915n_check3_backing",
+                "offset": "0x4b2a",
+                "target": "lkpi_npe_gem_current"
+              },
+              {
+                "caller": "check3_stop",
+                "offset": "0x5c75",
+                "target": "lkpi_npe_cutoff"
+              },
+              {
+                "caller": "check3_stop",
+                "offset": "0x5cdc",
+                "target": "lkpi_npe_cutoff"
+              },
+              {
+                "caller": "check3_stop",
+                "offset": "0x5d41",
+                "target": "lkpi_npe_quiesce"
+              },
+              {
+                "caller": "i915n_check3_cancel",
+                "offset": "0x8630",
+                "target": "lkpi_npe_cutoff"
+              }
+            ],
+            "linked": [
+              {
+                "caller": "i915n_check3_backing",
+                "offset": "0xb64a",
+                "target": "lkpi_npe_gem_current"
+              },
+              {
+                "caller": "i915n_snapshot_stop",
+                "offset": "0x7ddce",
+                "target": "lkpi_npe_snapshot_v1"
+              },
+              {
+                "caller": "i915n_check3_backing",
+                "offset": "0x80aea",
+                "target": "lkpi_npe_gem_current"
+              },
+              {
+                "caller": "check3_stop",
+                "offset": "0x81c35",
+                "target": "lkpi_npe_cutoff"
+              },
+              {
+                "caller": "check3_stop",
+                "offset": "0x81c9c",
+                "target": "lkpi_npe_cutoff"
+              },
+              {
+                "caller": "check3_stop",
+                "offset": "0x81d01",
+                "target": "lkpi_npe_quiesce"
+              },
+              {
+                "caller": "i915n_check3_cancel",
+                "offset": "0x845f0",
+                "target": "lkpi_npe_cutoff"
+              }
+            ],
+            "offsets": {
+              "i915_driver_probe": 507840,
+              "i915_gem_execbuffer2_ioctl": 30848
+            }
+          },
+          "execbuffer_sha256": "bda37ed7000b464cd939f8f959629b0fa804819c3a83c0346fb3f293fdfb2858",
+          "input": {
+            "function": "i915_driver_probe_reserved",
+            "identity": {
+              "epoch": 3991,
+              "gen12": 4648,
+              "owner": 4204,
+              "pci": 4560,
+              "prepare": 4767,
+              "recheck": 4873,
+              "subsystem": 4593
+            },
+            "prefix": {
+              "disable": 32897,
+              "enodev": 32859,
+              "epilogue": 32705,
+              "guard": 32580,
+              "ja": 32586,
+              "minors": 33072,
+              "preflight": 33100,
+              "registered": 32800,
+              "reject": 32810,
+              "rejoin": 33124,
+              "remove": 32877,
+              "result": 32709,
+              "ret": 32721,
+              "test": 32570
+            }
+          },
+          "linked": {
+            "function": "i915_driver_probe_reserved",
+            "identity": {
+              "epoch": 511831,
+              "gen12": 512488,
+              "owner": 512044,
+              "pci": 512400,
+              "prepare": 512607,
+              "recheck": 512713,
+              "subsystem": 512433
+            },
+            "prefix": {
+              "disable": 540737,
+              "enodev": 540699,
+              "epilogue": 540545,
+              "guard": 540420,
+              "ja": 540426,
+              "minors": 540912,
+              "preflight": 540940,
+              "registered": 540640,
+              "reject": 540650,
+              "rejoin": 540964,
+              "remove": 540717,
+              "result": 540549,
+              "ret": 540561,
+              "test": 540410
+            }
+          },
+          "module_sha256": "43ce671814eb56d50a070ab48b06006e2c0ce7ac716dd978ee268adb79e22290",
+          "object_sha256": "2a873b999abd7baafbb2b4592fe95d9cc2a9369521ee17504f936462b0455c61",
+          "sg_input": {
+            "i915n_check3_capture": 21118,
+            "i915n_check3_match": 19148
+          },
+          "sg_linked": {
+            "i915n_check3_capture": 51966,
+            "i915n_check3_match": 49996
+          }
+        },
+        "A1": {
+          "calls": {
+            "execbuffer": [
+              {
+                "caller": "i915n_check3_backing",
+                "offset": "0x3dca",
+                "target": "lkpi_npe_gem_current"
+              }
+            ],
+            "input": [
+              {
+                "caller": "i915n_snapshot_stop",
+                "offset": "0x1e0e",
+                "target": "lkpi_npe_snapshot_v1"
+              },
+              {
+                "caller": "i915n_check3_backing",
+                "offset": "0x4b2a",
+                "target": "lkpi_npe_gem_current"
+              },
+              {
+                "caller": "check3_stop",
+                "offset": "0x5c75",
+                "target": "lkpi_npe_cutoff"
+              },
+              {
+                "caller": "check3_stop",
+                "offset": "0x5cdc",
+                "target": "lkpi_npe_cutoff"
+              },
+              {
+                "caller": "check3_stop",
+                "offset": "0x5d41",
+                "target": "lkpi_npe_quiesce"
+              },
+              {
+                "caller": "i915n_check3_cancel",
+                "offset": "0x8630",
+                "target": "lkpi_npe_cutoff"
+              }
+            ],
+            "linked": [
+              {
+                "caller": "i915n_check3_backing",
+                "offset": "0xb64a",
+                "target": "lkpi_npe_gem_current"
+              },
+              {
+                "caller": "i915n_snapshot_stop",
+                "offset": "0x7ddce",
+                "target": "lkpi_npe_snapshot_v1"
+              },
+              {
+                "caller": "i915n_check3_backing",
+                "offset": "0x80aea",
+                "target": "lkpi_npe_gem_current"
+              },
+              {
+                "caller": "check3_stop",
+                "offset": "0x81c35",
+                "target": "lkpi_npe_cutoff"
+              },
+              {
+                "caller": "check3_stop",
+                "offset": "0x81c9c",
+                "target": "lkpi_npe_cutoff"
+              },
+              {
+                "caller": "check3_stop",
+                "offset": "0x81d01",
+                "target": "lkpi_npe_quiesce"
+              },
+              {
+                "caller": "i915n_check3_cancel",
+                "offset": "0x845f0",
+                "target": "lkpi_npe_cutoff"
+              }
+            ],
+            "offsets": {
+              "i915_driver_probe": 507840,
+              "i915_gem_execbuffer2_ioctl": 30848
+            }
+          },
+          "execbuffer_sha256": "9e79f357d758d26e1c7ad37b28fb035835828563a0795dfd9d304e90e16a8255",
+          "input": {
+            "function": "i915_driver_probe_reserved",
+            "identity": {
+              "epoch": 3991,
+              "gen12": 4648,
+              "owner": 4204,
+              "pci": 4560,
+              "prepare": 4767,
+              "recheck": 4873,
+              "subsystem": 4593
+            },
+            "prefix": {
+              "disable": 32897,
+              "enodev": 32859,
+              "epilogue": 32705,
+              "guard": 32580,
+              "ja": 32586,
+              "minors": 33072,
+              "preflight": 33100,
+              "registered": 32800,
+              "reject": 32810,
+              "rejoin": 33124,
+              "remove": 32877,
+              "result": 32709,
+              "ret": 32721,
+              "test": 32570
+            }
+          },
+          "linked": {
+            "function": "i915_driver_probe_reserved",
+            "identity": {
+              "epoch": 511831,
+              "gen12": 512488,
+              "owner": 512044,
+              "pci": 512400,
+              "prepare": 512607,
+              "recheck": 512713,
+              "subsystem": 512433
+            },
+            "prefix": {
+              "disable": 540737,
+              "enodev": 540699,
+              "epilogue": 540545,
+              "guard": 540420,
+              "ja": 540426,
+              "minors": 540912,
+              "preflight": 540940,
+              "registered": 540640,
+              "reject": 540650,
+              "rejoin": 540964,
+              "remove": 540717,
+              "result": 540549,
+              "ret": 540561,
+              "test": 540410
+            }
+          },
+          "module_sha256": "d1c023f4c27b8eea3cc0ce780d0db689d5b75939be8e04678342460c9e194337",
+          "object_sha256": "5e88a2a8bd702e0a10651991729baf36302855aed348ef2832ee2da6106244ab",
+          "sg_input": {
+            "i915n_check3_capture": 21118,
+            "i915n_check3_match": 19148
+          },
+          "sg_linked": {
+            "i915n_check3_capture": 51966,
+            "i915n_check3_match": 49996
+          }
+        }
+      },
+      "receipt_relocations": {
+        "A0": {
+          "bcmp": 2,
+          "memcmp": 0
+        },
+        "A1": {
+          "bcmp": 2,
+          "memcmp": 0
+        }
+      },
+      "service": {
+        "calls": [
+          {
+            "caller": "vgatext_npe_check3",
+            "offset": "0x25d0",
+            "target": "vgatext_npe_transfer"
+          },
+          {
+            "caller": "vgatext_npe_check3",
+            "offset": "0x2ae0",
+            "target": "lkpi_npe_submit"
+          },
+          {
+            "caller": "vgatext_npe_check3",
+            "offset": "0x2aae",
+            "target": "lkpi_npe_data_discard"
+          },
+          {
+            "caller": "vgatext_npe_check3",
+            "offset": "0x27ff",
+            "target": "lkpi_npe_shutdown"
+          },
+          {
+            "caller": "vgatext_npe_check3",
+            "offset": "0x278d",
+            "target": "lkpi_npe_probe_check3"
+          },
+          {
+            "caller": "vgatext_npe_check3",
+            "offset": "0x2736",
+            "target": "lkpi_npe_data_alloc"
+          },
+          {
+            "caller": "vgt_expire",
+            "offset": "0x1e21",
+            "target": "lkpi_npe_receipt_v1"
+          },
+          {
+            "caller": "vgt_live",
+            "offset": "0x1f8b",
+            "target": "lkpi_npe_receipt_v1"
+          },
+          {
+            "caller": "vgatext_npe_check3",
+            "offset": "0x2893",
+            "target": "lkpi_npe_receipt_v1"
+          },
+          {
+            "caller": "vgatext_npe_check3",
+            "offset": "0x29d6",
+            "target": "lkpi_npe_receipt_v1"
+          },
+          {
+            "caller": "vgt_collect",
+            "offset": "0x2c62",
+            "target": "lkpi_npe_receipt_v1"
+          },
+          {
+            "caller": "vgt_disconnect",
+            "offset": "0x2cc0",
+            "target": "lkpi_npe_receipt_v1"
+          }
+        ],
+        "object_sha256": "1b6c17055b24ef574b3caac4959c5e29f965cb2d8d2cb0b5c7eb35eff3973716",
+        "reserve_definitions": 0,
+        "taskq": [
+          {
+            "caller": "vgatext_npe_service",
+            "offset": "0x2f0f",
+            "target": "ddi_taskq_dispatch"
+          },
+          {
+            "caller": "vgt_worker",
+            "offset": "0x2bad",
+            "target": "vgatext_npe_check3"
+          }
+        ]
+      },
+      "service_imports": 0,
+      "service_symbols": [
+        [
+          "providers/vgatext.elf",
+          "definition"
+        ]
+      ]
+    },
+    "stock": {
+      "elf": 20,
+      "headless_probe": {},
+      "receipt_relocations": {},
+      "service": {
+        "calls": [],
+        "object_sha256": "a8a851af2851b2d8e88ac22828558340f661f04a46abfa8fd9fce086cd80f893",
+        "reserve_definitions": 0
+      },
+      "service_imports": 0,
+      "service_symbols": []
+    }
+  },
+  "review_sha256": "adbf5a743a090f9142369962c18b18ab3abc07f50a04cb37ef7dc3184dfdedc4",
+  "run": 52463195996,
+  "scope": "Private ADL-N prepare before generation refusal in Paired headless. Direct calls and offsets only. No external service issuer or hardware proof.",
+  "state": "HOLD"
+}

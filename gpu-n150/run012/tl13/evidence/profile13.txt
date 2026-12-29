@@ -1,0 +1,10 @@
+Native 52463195996 1 32e131c01a6a6b80cf5f8116a2205ac905c447c1 adbf5a743a090f9142369962c18b18ab3abc07f50a04cb37ef7dc3184dfdedc4
+paired A0 headless 8+5 exact; 3 wrong selections, 5 missing and 5 changed rejected
+paired A0 display 8+5 exact; 3 wrong selections, 5 missing and 5 changed rejected
+paired A1 headless 8+5 exact; 3 wrong selections, 5 missing and 5 changed rejected
+paired A1 display 8+5 exact; 3 wrong selections, 5 missing and 5 changed rejected
+stock A0 headless 8+5 exact; 3 wrong selections, 5 missing and 5 changed rejected
+stock A0 display 8+5 exact; 3 wrong selections, 5 missing and 5 changed rejected
+stock A1 headless 8+5 exact; 3 wrong selections, 5 missing and 5 changed rejected
+stock A1 display 8+5 exact; 3 wrong selections, 5 missing and 5 changed rejected
+Four external providers and ROTFB missing in all 8 fixtures. No boot archive or guest test. HOLD.
