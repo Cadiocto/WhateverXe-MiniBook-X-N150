@@ -1,0 +1,6 @@
+--- a/usr/src/uts/intel/io/vgatext/vgatext.c
++++ b/usr/src/uts/intel/io/vgatext/vgatext.c
+@@ -1068 +1068,2 @@
+-	    vgt_owner.provider.valid(f, g) && vgt_live());
++	    vgt_owner.provider.valid(f, g) && vgt_live() &&
++	    vgt_current(vgt_owner.epoch, f, NULL));

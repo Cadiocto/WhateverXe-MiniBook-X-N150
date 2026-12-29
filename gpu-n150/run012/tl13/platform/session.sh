@@ -19,6 +19,9 @@ mv "$tmp/session.inc" "$tmp/rejected.inc"
 patch --batch --fuzz=0 -s -o "$tmp/fixed" "$tmp/after" <preopen.diff
 sed -n '/^struct drm_file;/,$p' "$tmp/fixed" > "$tmp/session.inc"
 echo "d2adca7cfba42e39ed17d4f0b4c986cea53f2e94a2d3b7ec65420648f56596d7  $tmp/session.inc" | sha256sum --quiet -c -
+patch --batch --fuzz=0 -s -o "$tmp/rechecked" "$tmp/fixed" <valid.diff
+sed -n '/^struct drm_file;/,$p' "$tmp/rechecked" > "$tmp/session.inc"
+echo "2c4aadc1df2e3a01cc01b019cf08d493e6d7fc982f0defd6d240cd28f7987f23  $tmp/session.inc" | sha256sum --quiet -c -
 for variant in prior rejected session; do
     sed '/^#endif$/d' "$tmp/$variant.inc" > "$tmp/owner.inc"
     grep -qx 'vgatext_npe_service(uint_t command, const void \*opening, const void \*process,' "$tmp/owner.inc"

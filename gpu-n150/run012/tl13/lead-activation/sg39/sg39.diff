@@ -1,0 +1,37 @@
+--- a/gpu-n150/run012/tl11/kernel/i915n_guard.inc
++++ b/gpu-n150/run012/tl11/kernel/i915n_guard.inc
+@@ -54,9 +54,12 @@
+ 			now.va = (uintptr_t)page_address(sg_page(sg));
+ 			now.pa = page_to_phys(sg_page(sg));
+ 			now.dma = sg_dma_address(sg);
++			/* Private ADL-N CHECK-3 uses 39-bit device DMA addresses.
++			 * Keep the 48-bit PPGTT VA and CPU PA checks independent.
++			 * Each entry above is one aligned 4 KiB page. */
+ 			if (!now.va || !now.pa || !now.dma ||
+ 			    ((now.va | now.pa | now.dma) & 4095) ||
+-			    now.pa >= (1ULL << 46) || now.dma >= (1ULL << 48))
++			    now.pa >= (1ULL << 46) || now.dma >= (1ULL << 39))
+ 				return false;
+ 			if (!capture) {
+ 				if (pos >= eb->i915n_npages || saved->entry != sg ||
+--- a/gpu-n150/run012/tl13/iris/shape.h
++++ b/gpu-n150/run012/tl13/iris/shape.h
+@@ -40,6 +40,7 @@
+ 	if (!strcmp(kind,"offset")) tail->offset = 1;
+ 	if (!strcmp(kind,"missing")) tail->page = NULL;
+ 	if (!strcmp(kind,"dma-zero")) tail->addr = 0;
++	if (!strcmp(kind,"dma-adln")) tail->addr = 1ULL << 39;
+ 	if (!strcmp(kind,"dma-upper")) tail->addr = 1ULL << 48;
+ 	if (!strcmp(kind,"pa-upper")) tail->page->pa = 1ULL << 46;
+ 	if (!strcmp(kind,"dma-align")) tail->addr |= 1;
+--- a/gpu-n150/run012/tl12/iris/check.sh
++++ b/gpu-n150/run012/tl12/iris/check.sh
+@@ -59,7 +59,7 @@
+     fi
+     if [[ ${CHECK_PRIOR_IDENTITY:-0} != 1 && ${CHECK_PRIOR_SG:-0} != 1 ]]; then
+         timeout 10s ./flow sg-budget new
+-        for test in initial-sg-{dma,pa,va,service,repeat,length,count,last,early,chain,offset,missing,dma-zero,dma-upper,pa-upper,dma-align,pa-align,va-align,va-zero,pa-zero,length-cpu,buffer} {verify,late}-sg-mapping; do
++        for test in initial-sg-{dma,pa,va,service,repeat,length,count,last,early,chain,offset,missing,dma-zero,dma-adln,dma-upper,pa-upper,dma-align,pa-align,va-align,va-zero,pa-zero,length-cpu,buffer} {verify,late}-sg-mapping; do
+             timeout 10s ./flow "$test" new
+         done
+         for test in {verify,late-id}-{client,holder,both,vm}; do

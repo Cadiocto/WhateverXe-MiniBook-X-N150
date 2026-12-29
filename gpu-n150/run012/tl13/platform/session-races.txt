@@ -1,5 +1,6 @@
 PRIOR raw kernel START queues a request with two opaque identifiers, no file table check.
 BEFORE: probe ENODEV, two READs returned EIO and left READY without OPEN.
+DRM file unlinked during provider.valid, stale grant refused with live opening and epoch.
 FIXED process, file, dup, reopen, serial, epoch, DRM file and context. 27 getf/releasef pairs.
 13 source refusals, queue failure, close before work, revocation during visit, one TAKE, uncertain shutdown HELD.
 512 races against close, no replay or release

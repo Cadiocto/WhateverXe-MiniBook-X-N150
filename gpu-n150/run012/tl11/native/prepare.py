@@ -53,6 +53,9 @@ def stage_console(source,dst,overlay):
         preopen=v.parent/'tl13/platform/preopen.diff'
         git(tmp,'apply','--index','--unidiff-zero','--whitespace=error-all',preopen)
         require(digest(console)=='72aa399f234c2f2c2791bff0e6daa9343ca8cd8f22e07fd9884ddd6ef01059d6', 'preopen source')
+        valid=v.parent/'tl13/platform/valid.diff'
+        git(tmp,'apply','--index','--unidiff-zero','--whitespace=error-all',valid)
+        require(digest(console)=='7b8b9c5e88059f4c1f721421b204d54c6a42420484e224e6da262dcf6553450f', 'post-valid source')
         # gfxp_fb.h imports sys/framebuffer.h from the i86pc include root.
         # Keep the extra path in the private console only.
         makefile=(tmp/'usr/src/uts/intel/vgatext/Makefile').read_text().splitlines()
@@ -61,6 +64,7 @@ def stage_console(source,dst,overlay):
                 'private vgatext framebuffer headers')
         require(set(git(tmp,'diff','--cached','--name-only',before).splitlines())==set(CONSOLE),
                 'console paths')
+        git(tmp,'apply','--cached','--unidiff-zero','-R',valid)
         git(tmp,'apply','--cached','--unidiff-zero','-R',preopen)
         git(tmp,'apply','--cached','--unidiff-zero','-R',session)
         git(tmp,'apply','--cached','-R',bar)

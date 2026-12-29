@@ -1,0 +1,3 @@
+before: 9 BO, 725 SG pages, 549 pages at GPU VA >= 2^39. Accepted out-of-range IOVAs: 72/72. Last legal page and high PA accepted.
+after: 9 BO, 725 SG pages, 549 pages at GPU VA >= 2^39. Accepted out-of-range IOVAs: 0/72. Last legal page and high PA accepted.
+Patch reverses exactly. RAM only. No DMA ownership or hardware result.

@@ -1,0 +1,26 @@
+diff --git a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt.c b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt.c
+index 911e7f6d3ad216de98d0f9ded1cd4fd745f4e091..d49a2fff0d32853b725b132c3b5bd0c58e54fd0f 100644
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gt/intel_gt.c
+@@ -69,7 +69,9 @@ int intel_root_gt_init_early(struct drm_i915_private *i915)
+ 	if (!gt)
+ 		return -ENOMEM;
+ 
++#if !defined(__illumos__) || !defined(IMMU_NPE_RETIRE) || defined(I915N_DISPLAY)
+ 	i915->gt[0] = gt;
++#endif
+ 
+ 	gt->i915 = i915;
+ 	gt->uncore = &i915->uncore;
+@@ -77,6 +79,11 @@ int intel_root_gt_init_early(struct drm_i915_private *i915)
+ 	if (!gt->irq_lock)
+ 		return -ENOMEM;
+ 
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE) && !defined(I915N_DISPLAY)
++	/* Do not leave a partial root GT on IRQ-lock allocation failure.
++	 * Common init must see the root. Both allocations belong to DRM. */
++	i915->gt[0] = gt;
++#endif
+ 	intel_gt_common_init_early(gt);
+ 
+ 	return 0;

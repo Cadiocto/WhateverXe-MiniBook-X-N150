@@ -35,6 +35,7 @@ int main(void)
 }
 #else
 static _Atomic int revoked, pause_match, matching, continue_match;
+static int linked, unlink_on_valid, valid_calls;
 static int context, actual;
 static _Bool matches(const file_t *fp, const void *process, uint64_t serial,
     dev_info_t *dip, uint64_t generation, struct drm_file *file, struct i915_gem_context *ctx)
@@ -44,7 +45,7 @@ static _Bool matches(const file_t *fp, const void *process, uint64_t serial,
         while (!continue_match) sched_yield();
     }
     return !revoked && fp==&original && process==&client && serial==55 && dip==&dev &&
-        (!generation || generation==7) && (!file || (void *)file==&actual) &&
+        (!generation || generation==7) && (!file || (linked && (void *)file==&actual)) &&
         (!ctx || (void *)ctx==&context);
 }
 static struct vgt_client lease;
@@ -55,6 +56,8 @@ static void reset(void)
     vgt_enrolled=0;
     curproc=&client;
     revoked=pause_match=matching=continue_match=0;
+    linked=1;
+    unlink_on_valid=valid_calls=0;
     fake_now=1000;
     probe_errno=probe_cleanup=probe_timeout=discard_count=0;
     lease=(struct vgt_client){ &original,&client,55,&dev,matches };
@@ -86,6 +89,15 @@ static int begin(struct drm_file *f, struct i915_gem_context *ctx,
     assert((void *)f==&actual && (void *)ctx==&context && id && g);
     g->generation=7;
     return 0;
+}
+/* The provider can finish other work while checking a grant. A file can
+ * cease to match while the original opening and generation remain live. */
+static _Bool validate(struct drm_file *file, const struct console_grant *g)
+{
+    assert((void *)file==&actual && g->generation==7 && linked);
+    valid_calls++;
+    if (unlink_on_valid) linked=0;
+    return 1;
 }
 #include "session-races.inc"
 #include "preopen.inc"
@@ -151,6 +163,7 @@ int main(void)
     resume=0;
     publish=0;
     request.ops.begin=begin;
+    request.ops.valid=validate;
     assert(!start(3));
     pthread_t tid;
     assert(!pthread_create(&tid,NULL,run,NULL));
@@ -161,6 +174,13 @@ int main(void)
     assert(vgt_begin((void *)&other,(void *)&context,id,&g)==-EPERM);
     assert(vgt_begin((void *)&actual,(void *)&other,id,&g)==-EPERM);
     assert(!vgt_begin((void *)&actual,(void *)&context,id,&g) && g.generation==7);
+    assert(!vgt_callbacks.valid((void *)&other,&g) && valid_calls==0);
+    assert(vgt_callbacks.valid((void *)&actual,&g) && valid_calls==1);
+    unlink_on_valid=1;
+    assert(!vgt_callbacks.valid((void *)&actual,&g));
+    assert(!linked && valid_calls==2 && vgt_live());
+    assert(!vgt_callbacks.valid((void *)&actual,&g) && valid_calls==2);
+    puts("DRM file unlinked during provider.valid, stale grant refused with live opening and epoch.");
     revoked=1;
     assert(!vgt_live() && stage.submit_gate==3);
     assert(!vgatext_npe_session(VGT_CLOSE,&lease,-1,NULL,NULL));

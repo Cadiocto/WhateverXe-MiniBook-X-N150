@@ -27,6 +27,8 @@ patch --batch -p1 --fuzz=0 < "$v/../../tl13/platform/session.diff"
 echo "58705eb98ae4b776aa07dd85f7cb1b54119c7f3467813b450971a28718e1cb74  $p" | sha256sum --quiet -c -
 patch --batch -p1 --fuzz=0 < "$v/../../tl13/platform/preopen.diff"
 echo "72aa399f234c2f2c2791bff0e6daa9343ca8cd8f22e07fd9884ddd6ef01059d6  $p" | sha256sum --quiet -c -
+patch --batch -p1 --fuzz=0 < "$v/../../tl13/platform/valid.diff"
+echo "7b8b9c5e88059f4c1f721421b204d54c6a42420484e224e6da262dcf6553450f  $p" | sha256sum --quiet -c -
 f=(-Werror -O1 -m64 -std=gnu11 -ffreestanding -fno-builtin -nostdinc
    -Ulinux -U__linux__ -U__linux -D_KERNEL -D_MACHDEP -D_DDI_STRICT
    -D__illumos__ -D__sun -D__SVR4 -D_ASM_INLINES -D_SYSCALL32

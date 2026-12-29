@@ -1,0 +1,10 @@
+prior allocation_failure=0 rc=0 visible_during_second=1 root_at_exit=1 common=1
+prior allocation_failure=1 rc=-12 visible_during_second=0 root_at_exit=0 common=0
+prior allocation_failure=2 rc=-12 visible_during_second=1 root_at_exit=1 common=0
+fixed allocation_failure=0 rc=0 visible_during_second=0 root_at_exit=1 common=1
+fixed allocation_failure=1 rc=-12 visible_during_second=0 root_at_exit=0 common=0
+fixed allocation_failure=2 rc=-12 visible_during_second=0 root_at_exit=0 common=0
+paired-display preprocessed fixture unchanged
+stock-headless preprocessed fixture unchanged
+stock-display preprocessed fixture unchanged
+PASS reverse. Host fixture only. No driver loading, MMIO or hardware activation.
