@@ -50,3 +50,5 @@ echo "CPU replay byte match. All three writers identified. No GPU execution."
 printf 'TL13_RECORD %s\n' "$(base64 -w0 "$work/replay/observed.bin")"
 python3 -IB "$here/../../tl13/iris/indirect.py" "$work/roles/observed.bin" "$work/writers.log" "$work/readonly.bin"
 rm "$work/readonly.bin"
+# Upstream Iris is a separate build, without any CHECK-3 changes.
+bash "$here/../../tl13/iris/sequence/check.sh" "$mesa" "$work/control" "$work/upstream"
