@@ -378,7 +378,16 @@ def ctf_layout(section, external, name):
     return result
 
 
-def compare_layouts(profile, tables):
+# BAR4 in tl13/platform/bar-gate.diff appends a uint32_t to the 8-byte
+# aligned npe_display_t, embedded by value in npe_panel_t. Select by the
+# locked source tree, never by the ABI asserted by the ELF under review.
+BAR4_GATE = '901aced30d99b1f8d83561dc81ceb2fbdfe5e165'
+BAR4_SIZES = dict(NPE_SIZES, npe_display=224, npe_panel=504)
+BAR4_PANEL = [['display',0], ['driver',224*8], ['naux',232*8],
+              ['aux',240*8], ['observe',496*8]]
+
+
+def compare_layouts(profile, tables, gate=None):
     base = tables['genunix']['layout']
     drm = tables['drm_core']['layout']
     require(DDI_TYPES<=base.keys() and 'drm_device' in drm, 'CTF DDI coverage')
@@ -390,8 +399,14 @@ def compare_layouts(profile, tables):
     require((audit==[720*8] and size==720+NPE_SIZES['npe_audit']) if paired else (not audit and size==720),
             'CTF dev_info profile')
     if paired:
-        require(all(tag in base and base[tag][0]==width for tag,width in NPE_SIZES.items()),
+        widths = BAR4_SIZES if gate == BAR4_GATE else NPE_SIZES
+        require(all(tag in base and base[tag][0]==width for tag,width in widths.items()),
                 'CTF NPE coverage or size')
+        if gate == BAR4_GATE:
+            fields = base['npe_display'][1]
+            require(fields[-2:]==[['fabric',192*8],['io_base',216*8]]
+                    and sum(n=='io_base' for n,_ in fields)==1
+                    and base['npe_panel'][1]==BAR4_PANEL, 'CTF BAR4 fields')
     expected = DDI_TYPES.union(NPE_SIZES) if paired else DDI_TYPES
     for owner,t in tables.items():
         fields = t['layout']
@@ -705,7 +720,7 @@ def resolve(profile, tables, linkage, owners, src, resolution=None):
             expected['linuxkpi'], 'private consumers')
     module_abi(profile,tables,src)
     return {'needed':edges, 'external_modules':list(EXTERNAL),
-            'ctf_layouts': compare_layouts(profile,tables),
+            'ctf_layouts': compare_layouts(profile,tables,src.get('source_trees',{}).get('gate')),
             'sdk_imports_without_packaged_provider':gaps, 'strong_resolution':rows}
 
 

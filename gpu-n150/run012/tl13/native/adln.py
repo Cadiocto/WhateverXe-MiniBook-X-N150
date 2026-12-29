@@ -31,6 +31,7 @@ def unique(hits, name):
 
 class Code:
     def __init__(self, dump, name):
+        self.dump = dump
         self.name = name
         self.rows, self.ix, self.refs = [], {}, {}
         for line in dump.splitlines():
@@ -124,16 +125,27 @@ def prefix(p):
                      if reject <= i < reject+24), 'display cleanup')
     disable = unique((i for i in p.external('pci_disable_device')
                       if remove < i < remove+6), 'PCI disable')
-    enodev = unique((i for i in range(disable+1,disable+12)
+    # Native GCC preserves probe_reserved and sets EBX *before* cleanup.
+    # Linux inlines that routine and assigns R13D after cleanup.
+    native = p.name == old.PROBE
+    positions = range(reject,remove) if native else range(disable+1,disable+12)
+    enodev = unique((i for i in positions
                      if p.test(i,'mov',r'\$0xffffffed,%\w+')), 'ENODEV')
     p.fixed(enodev)
+    refusal = old.gate(p.dump) if native else {}
+    if native:
+        require(refusal['reject']==p.point(reject) and refusal['enodev']==p.point(enodev),
+                'different refusal branch')
+        p.check(guard-3,'movzbl',r'0x2df0\(%rax\),%r8d')
+        p.check(call+4,'movzbl',r'0x2df0\(%r12\),%r8d')
     return dict(test=p.point(guard-2),registered=p.point(reg),minors=p.point(first),
                 preflight=p.point(call), rejoin=p.point(call+5), guard=p.point(guard),
                 ja=p.point(guard+2), reject=p.point(reject), remove=p.point(remove),
-                disable=p.point(disable), enodev=p.point(enodev))
+                disable=p.point(disable), enodev=p.point(enodev),
+                **{k:refusal[k] for k in ('epilogue','result','ret') if native})
 
 
-def sg(path):
+def sg(path, *, native=False):
     hits = []
     for line in tool('objdump', '-d', '--no-show-raw-insn', '-j', '.text', path).splitlines():
         m = re.fullmatch(r'[0-9a-f]+ <([^>]+)>:', line)
@@ -142,8 +154,9 @@ def sg(path):
         m = re.fullmatch(r'\s*([0-9a-f]+):\s+callq?\s+[0-9a-f]+ <i915n_check3_sg>', line)
         if m:
             hits.append((caller, int(m[1],16)))
+    capture = 'i915n_check3_capture' if native else 'i915_gem_do_execbuffer'
     require(sorted(c.split('.')[0] for c,_ in hits) ==
-            ['i915_gem_do_execbuffer','i915n_check3_match'], 'SG snapshot and recheck')
+            [capture,'i915n_check3_match'], 'SG snapshot and recheck')
     return dict(hits)
 
 
@@ -180,15 +193,16 @@ def inspect(path, profile, files, native):
             continue
         label = name.split('/')[0]
         if name.endswith('/headless.elf'):
-            final, sg_final = probe(path), sg(path)
+            final, sg_final = probe(path), sg(path,native=True)
             key = label + '/i915n/headless64/'
             require(rv.read(native, key+'i915n') == data, 'wrong linked i915n')
             obj = rv.read(native, key+'obj/i915_driver.o')
             execbuffer = rv.read(native, key+'obj/gem/i915_gem_execbuffer.o')
             path.write_bytes(obj)
             source = probe(path)
+            require(source['function']==old.PROBE, 'expected native reserved probe')
             path.write_bytes(execbuffer)
-            sg_input = sg(path)
+            sg_input = sg(path,native=True)
             sites = linked(obj, data, execbuffer)
             require(source['function'] == final['function'], 'probe symbol')
             for k in ('prefix','identity'):

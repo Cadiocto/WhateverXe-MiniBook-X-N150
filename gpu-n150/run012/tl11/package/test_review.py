@@ -679,6 +679,36 @@ class Offline(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,'CTF NPE coverage or size'):
                     r.compare_layouts(profile,tables)
 
+    def test_ctf_bar4_gate(self):
+        import copy
+        old = r.inspect_elf(elf(paired=True),'genunix')
+        current = copy.deepcopy(old)
+        new = current['layout']
+        new['npe_display'] = [224, [['fabric',1536],['io_base',1728]]]
+        new['npe_panel'] = [504, [['display',0],['driver',1792],['naux',1856],
+                                  ['aux',1920],['observe',3968]]]
+
+        def check(a,b,gate):
+            return r.compare_layouts('paired',{'genunix':a,'drm_core':b},gate)
+        check(old,old,None)
+        check(current,current,r.BAR4_GATE)
+        for a,b,gate in ((old,current,r.BAR4_GATE),(current,old,r.BAR4_GATE),
+                         (old,old,r.BAR4_GATE),(current,current,None)):
+            with self.assertRaises(ValueError):
+                check(a,b,gate)
+        for tag in ('npe_display','npe_panel'):
+            for idx in range(len(new[tag][1])):
+                other = copy.deepcopy(current)
+                other['layout'][tag][1][idx][1] += 8
+                for a,b in ((other,current),(current,other),(other,other)):
+                    with self.assertRaises(ValueError):
+                        check(a,b,r.BAR4_GATE)
+            for size in (new[tag][0]-8,new[tag][0]+8):
+                other = copy.deepcopy(current)
+                other['layout'][tag][0] = size
+                with self.assertRaises(ValueError):
+                    check(other,other,r.BAR4_GATE)
+
     def test_ctf_layout_crosscheck(self):
         # The modified ELF, its digests and acceptance reports all agree.
         # Compare with genunix, other SDK definitions and the other DRM set.
