@@ -105,7 +105,7 @@ def gate_test(pair):
                                     env=dict(os.environ, ASAN_OPTIONS='detect_leaks=0')).splitlines()
             expected = []
             for i in (3, 4):
-                expected.append(f'levels={i} target_revalidation=27 second_bind=1')
+                expected.append(f'levels={i} target_revalidation=33 second_bind=1')
                 expected.append(f'levels={i} leaves=3 slot_changes={i*1024} '
                                 'pa_changes=3 stale=1 extent=1 detached=1')
             require(lines == expected, 'Gate CPU regression')
@@ -240,7 +240,7 @@ def account(raw, blocks, log):
                 live_dma_evidence_pages=sum(r['live_dma_evidence_pages'] for r in rows))
 
 
-def generate(pair, artifact):
+def generate(pair, artifact, roles=None):
     ids = measure(pair)
     ref = runpy.run_path(str(ROOT/'tl13/iris/reference.py'))
     raw, blocks, _ = ref['read'](artifact)
@@ -253,9 +253,24 @@ def generate(pair, artifact):
                   iris=account(raw, blocks, log),
                   external=sources(pair, ref['generate'](blocks)),
                   synthetic_gate_tests=gate_test(pair))
+    if roles is not None:
+        verify = runpy.run_path(str(ROOT/'tl13/iris/compare7.py'))['verify']
+        proof = verify(artifact, roles)
+        entry, = proof['objects']
+        iris = result['iris']
+        row = iris['objects'][entry['index']]
+        require(proof['record'] == iris['raw_sha256'] and
+                proof['context'] == iris['shim_context'] and
+                proof['dispatch_pages'] == iris['gva_pages'] and
+                row['role'] == ['zero digest, use unknown'] and
+                row['shim_handle'] == entry['handle'] and not row['write_flag'] and
+                all(row[k] == entry[k] for k in ('index','flags','gva48','pages')),
+                'aux-map attribution mismatch')
+        row['role'] = ['Iris aux-map (CPU shim only)']
+        result['attribution'] = dict(proof, run=52460657649,
+                                      sha256=sha256(roles.read_bytes()).hexdigest())
     return (json.dumps(result, indent=2, sort_keys=True)+'\n').encode()
 
 
 if __name__ == '__main__':
-    pair, artifact = map(Path, sys.argv[1:])
-    sys.stdout.buffer.write(generate(pair, artifact))
+    sys.stdout.buffer.write(generate(*map(Path, sys.argv[1:])))

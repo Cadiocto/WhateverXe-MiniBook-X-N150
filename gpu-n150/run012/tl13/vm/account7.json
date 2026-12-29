@@ -1,0 +1,314 @@
+{
+  "artifact_sha256": "7119fb588c49a128b8130c64b55d2ce5cc7d2eec1c3c09a0a06e81686ae95176",
+  "attribution": {
+    "context": 1,
+    "dispatch_pages": 725,
+    "live_dma_pages_confirmed": 0,
+    "objects": [
+      {
+        "count": 1,
+        "flags": "0xd8",
+        "gva48": "0xfffeffe00000",
+        "handle": 1,
+        "index": 7,
+        "pages": 512
+      }
+    ],
+    "passes": 2,
+    "record": "18d21866c4d46f737d36005b61dba92768c45ebed5e3745567271bdaa54602fd",
+    "run": 52460657649,
+    "sha256": "559a6880d90c5ec10ddcd303d86b2042c1f543d0dbe9d7cb5162cc9054b11dbc",
+    "source": "Mesa CPU NOOP only"
+  },
+  "external": {
+    "GGTT scratch": {
+      "line": 1685,
+      "live_pages": null,
+      "source": "gt/intel_ggtt.c"
+    },
+    "GT scratch": {
+      "line": 767,
+      "live_pages": null,
+      "source": "gt/intel_gt.c"
+    },
+    "Gen12 context WA, in image": {
+      "line": 1086,
+      "live_pages": null,
+      "source": "gt/intel_lrc.c"
+    },
+    "GuC CT, conditional only": {
+      "line": 280,
+      "live_pages": null,
+      "source": "gt/uc/intel_guc_ct.c"
+    },
+    "PPGTT scratch": {
+      "line": 1118,
+      "live_pages": null,
+      "source": "gt/gen8_ppgtt.c"
+    },
+    "PPGTT tables": {
+      "line": 999,
+      "live_pages": null,
+      "source": "gt/gen8_ppgtt.c"
+    },
+    "context image": {
+      "line": 1140,
+      "live_pages": null,
+      "source": "gt/intel_lrc.c"
+    },
+    "engine HWSP": {
+      "line": 1271,
+      "live_pages": null,
+      "source": "gt/intel_engine_cs.c"
+    },
+    "ring": {
+      "line": 1144,
+      "live_pages": null,
+      "source": "gt/intel_lrc.c"
+    },
+    "timeline, may share HWSP": {
+      "line": 91,
+      "live_pages": null,
+      "source": "gt/intel_timeline.c"
+    }
+  },
+  "hardware": "UNOBSERVED",
+  "iris": {
+    "contract_iova": "[0x200000,0x203000)",
+    "contract_pages": 3,
+    "gva_pages": 725,
+    "live_dma_evidence_pages": 0,
+    "objects": [
+      {
+        "exclusive_end": "0xfffeffddb000",
+        "flags": "0xd8",
+        "gate_contract_pages": 0,
+        "gva48": "0xfffeffdbb000",
+        "index": 0,
+        "live_dma_evidence_pages": 0,
+        "pages": 32,
+        "role": [
+          "batch"
+        ],
+        "shim_handle": 10,
+        "windows": [
+          {
+            "bytes": 768,
+            "offset": 0
+          }
+        ],
+        "write_flag": false
+      },
+      {
+        "exclusive_end": "0xfffeffe00000",
+        "flags": "0xdc",
+        "gate_contract_pages": 0,
+        "gva48": "0xfffeffdff000",
+        "index": 1,
+        "live_dma_evidence_pages": 0,
+        "pages": 1,
+        "role": [
+          "WA"
+        ],
+        "shim_handle": 3,
+        "windows": [
+          {
+            "bytes": 8,
+            "offset": 128
+          },
+          {
+            "bytes": 8,
+            "offset": 128
+          },
+          {
+            "bytes": 8,
+            "offset": 128
+          },
+          {
+            "bytes": 8,
+            "offset": 128
+          }
+        ],
+        "write_flag": true
+      },
+      {
+        "exclusive_end": "0x13f800000",
+        "flags": "0xd8",
+        "gate_contract_pages": 0,
+        "gva48": "0x13f780000",
+        "index": 2,
+        "live_dma_evidence_pages": 0,
+        "pages": 128,
+        "role": [
+          "bindings"
+        ],
+        "shim_handle": 5,
+        "shim_sha256": "6a822a47ebdca12ca7655b0b2881c432effff8b5402906652c4256da01dcf213",
+        "windows": [
+          {
+            "bytes": 32,
+            "offset": 256
+          }
+        ],
+        "write_flag": false
+      },
+      {
+        "exclusive_end": "0xfffeffd9a000",
+        "flags": "0x5c",
+        "gate_contract_pages": 3,
+        "gva48": "0xfffeffd97000",
+        "index": 3,
+        "live_dma_evidence_pages": 0,
+        "pages": 3,
+        "role": [
+          "SSBO XOR"
+        ],
+        "shim_handle": 14,
+        "windows": [
+          {
+            "bytes": 4,
+            "offset": 6140
+          }
+        ],
+        "write_flag": true
+      },
+      {
+        "exclusive_end": "0x1ff7ff000",
+        "flags": "0xd8",
+        "gate_contract_pages": 0,
+        "gva48": "0x1ff7ef000",
+        "index": 4,
+        "live_dma_evidence_pages": 0,
+        "pages": 16,
+        "role": [
+          "surface"
+        ],
+        "shim_handle": 6,
+        "shim_sha256": "a4fecc6a2a0bf96f2bd20dbf80ae3423934ca6d20fdeea41631927c5dbce96f8",
+        "windows": [
+          {
+            "bytes": 64,
+            "offset": 64
+          }
+        ],
+        "write_flag": false
+      },
+      {
+        "exclusive_end": "0xfffff000",
+        "flags": "0xd8",
+        "gate_contract_pages": 0,
+        "gva48": "0xfffef000",
+        "index": 5,
+        "live_dma_evidence_pages": 0,
+        "pages": 16,
+        "role": [
+          "SIMD8"
+        ],
+        "shim_handle": 13,
+        "shim_sha256": "9550839a8b575b7b90bd337f6afc802f46013c451a23648eea18082b6733a38c",
+        "windows": [
+          {
+            "bytes": 112,
+            "offset": 0
+          }
+        ],
+        "write_flag": false
+      },
+      {
+        "exclusive_end": "0x280000000",
+        "flags": "0xd8",
+        "gate_contract_pages": 0,
+        "gva48": "0x27fff0000",
+        "index": 6,
+        "live_dma_evidence_pages": 0,
+        "pages": 16,
+        "role": [
+          "CURBE",
+          "descriptor"
+        ],
+        "shim_handle": 15,
+        "shim_sha256": "b83018d61cd21a72466bfbeaf19898a54a566cda53100c7e381dc31ff7ebb585",
+        "windows": [
+          {
+            "bytes": 64,
+            "offset": 64
+          },
+          {
+            "bytes": 32,
+            "offset": 128
+          }
+        ],
+        "write_flag": false
+      },
+      {
+        "exclusive_end": "0xffff00000000",
+        "flags": "0xd8",
+        "gate_contract_pages": 0,
+        "gva48": "0xfffeffe00000",
+        "index": 7,
+        "live_dma_evidence_pages": 0,
+        "pages": 512,
+        "role": [
+          "Iris aux-map (CPU shim only)"
+        ],
+        "shim_handle": 1,
+        "shim_sha256": "5647f05ec18958947d32874eeb788fa396a05d0bab7c1b71f112ceb7e9b31eee",
+        "windows": [],
+        "write_flag": false
+      },
+      {
+        "exclusive_end": "0xfffeffddc000",
+        "flags": "0x5c",
+        "gate_contract_pages": 0,
+        "gva48": "0xfffeffddb000",
+        "index": 8,
+        "live_dma_evidence_pages": 0,
+        "pages": 1,
+        "role": [
+          "fine fence"
+        ],
+        "shim_handle": 9,
+        "windows": [
+          {
+            "bytes": 8,
+            "offset": 0
+          }
+        ],
+        "write_flag": true
+      }
+    ],
+    "projected_4KiB_four_level_tables": {
+      "PD": 5,
+      "PDPT": 2,
+      "PML4": 1,
+      "PT": 6
+    },
+    "raw_sha256": "18d21866c4d46f737d36005b61dba92768c45ebed5e3745567271bdaa54602fd",
+    "shim_context": 1,
+    "shim_signal": 3,
+    "uncovered_gva_pages": 722,
+    "write_flag_pages": 5
+  },
+  "iris_run": 52354138282,
+  "paired": {
+    "A0": "210c878c439b72f1a208d43aba4b012ad27cbb70",
+    "A1": "27f066580b6637d049774d837eadb4596aa5c3b6",
+    "gate": "901aced30d99b1f8d83561dc81ceb2fbdfe5e165"
+  },
+  "scope": "CPU shim virtual ranges and static paired contracts only. No proof of domain attachment, actual GEM identities or hardware mappings.",
+  "state": "HOLD",
+  "synthetic_gate_tests": {
+    "debug": [
+      "levels=3 target_revalidation=33 second_bind=1",
+      "levels=3 leaves=3 slot_changes=3072 pa_changes=3 stale=1 extent=1 detached=1",
+      "levels=4 target_revalidation=33 second_bind=1",
+      "levels=4 leaves=3 slot_changes=4096 pa_changes=3 stale=1 extent=1 detached=1"
+    ],
+    "normal": [
+      "levels=3 target_revalidation=33 second_bind=1",
+      "levels=3 leaves=3 slot_changes=3072 pa_changes=3 stale=1 extent=1 detached=1",
+      "levels=4 target_revalidation=33 second_bind=1",
+      "levels=4 leaves=3 slot_changes=4096 pa_changes=3 stale=1 extent=1 detached=1"
+    ]
+  }
+}

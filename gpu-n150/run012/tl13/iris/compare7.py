@@ -25,19 +25,23 @@ def load(path, digest, role):
                 b'02d403ae4f809639f72f30a8bfa6931cdd94945f',
                 b'a5bc635d71fa4058ac66dca3f31612f8fd500ca7'], 'commit')
     evidence = [x for x in lines if x.startswith(
-        ('TL13_RECORD ', 'TL13_STATE ', 'TL13_RO ', 'TL13_TARGET_SLOTS '))]
+        ('TL13_RECORD ', 'TL13_BATCH ', 'TL13_STATE ', 'TL13_RO ', 'TL13_TARGET_SLOTS '))]
+    report = None
     if role:
         check(lines.count('TL13_ROLES_BEGIN') == lines.count('TL13_ROLES_END') == 1, 'markers')
         record, = (x.split()[1] for x in evidence if x.startswith('TL13_RECORD '))
         report = audit(base64.b64decode(record, validate=True),
                        lines[lines.index('TL13_ROLES_BEGIN')+1:lines.index('TL13_ROLES_END')])
-        print(json.dumps(report, sort_keys=True))
-    return deps, evidence
+    return (deps, evidence), report
+
+
+def verify(six, seven):
+    a, _ = load(six, '7119fb588c49a128b8130c64b55d2ce5cc7d2eec1c3c09a0a06e81686ae95176', False)
+    b, report = load(seven, '559a6880d90c5ec10ddcd303d86b2042c1f543d0dbe9d7cb5162cc9054b11dbc', True)
+    check(a == b, 'Mesa, record or indirect data changed')
+    return report
 
 
 if __name__ == '__main__':
-    six, seven = map(Path, sys.argv[1:])
-    a = load(six, '7119fb588c49a128b8130c64b55d2ce5cc7d2eec1c3c09a0a06e81686ae95176', False)
-    b = load(seven, '559a6880d90c5ec10ddcd303d86b2042c1f543d0dbe9d7cb5162cc9054b11dbc', True)
-    check(a == b, 'Mesa, record or indirect data changed')
+    print(json.dumps(verify(*map(Path,sys.argv[1:])), sort_keys=True))
     print('Iris #6 and #7 distinct SDK digests, same Mesa and record, RO hashes, windows and target slots')

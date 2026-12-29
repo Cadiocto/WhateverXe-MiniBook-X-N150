@@ -72,6 +72,10 @@ struct drm_i915_gem_object {
     struct { struct sg_table *pages; } mm;
     unsigned pinned;
 };
+struct mock_context { void *vm, *file_priv; bool closed; };
+struct mock_file { void *driver_priv; };
+#define READ_ONCE(v) (v)
+#define i915_gem_context_is_closed(c) ((c)->closed)
 struct i915n_check3 {
     struct { struct drm_device drm; int closed; } *i915;
     struct drm_i915_gem_object *obj, *view;
@@ -82,7 +86,9 @@ struct i915n_check3 {
         unsigned live, failed;
         struct { struct { uint64_t generation; } grant; } last;
     } session;
-    void *owner, *ctx, *file, *bound_owner, *bound_ctx, *bound_file;
+    struct mock_context *ctx, *bound_ctx;
+    struct mock_file *file, *bound_file;
+    void *owner, *bound_owner, *grant_client, *grant_vm;
     uint64_t private_epoch, iova;
     unsigned stopping;
 };
@@ -140,8 +146,12 @@ static void visitor(dev_info_t *d, struct lkpi_npe_stage *s, immu_payload_t *b)
     struct sg_table st = {sg, 3, 3, 0};
     struct drm_i915_gem_object obj = {.base=s->gem, .mm={&st}, .pinned=1};
     c.i915 = &i915;
-    c.ctx = &c;
-    c.file = &st;
+    struct mock_context ctx={&c, &st, false}, other_ctx=ctx;
+    struct mock_file file={&st}, other_file=file;
+    c.ctx = &ctx;
+    c.file = &file;
+    c.grant_client = &st;
+    c.grant_vm = &c;
     c.owner = s;
     c.obj = &obj;
     c.private_epoch = c.session.last.grant.generation = s->gen;
@@ -157,8 +167,14 @@ static void visitor(dev_info_t *d, struct lkpi_npe_stage *s, immu_payload_t *b)
     CHECK(i915n_check3_backing(&c, false)); \
     rejected++; \
 } while (0)
-    REFUSE(c.ctx, &obj);
-    REFUSE(c.file, &obj);
+    REFUSE(c.ctx, &other_ctx);
+    REFUSE(c.file, &other_file);
+    REFUSE(ctx.vm, &obj);
+    REFUSE(ctx.file_priv, &obj);
+    REFUSE(ctx.closed, true);
+    REFUSE(file.driver_priv, &obj);
+    REFUSE(c.grant_vm, &obj);
+    REFUSE(c.grant_client, &obj);
     REFUSE(c.owner, &obj);
     REFUSE(obj.base.resv, &obj.base._resv);
     REFUSE(s->gem.handle_count, 1);
@@ -181,7 +197,7 @@ static void visitor(dev_info_t *d, struct lkpi_npe_stage *s, immu_payload_t *b)
         REFUSE(pages[i].kva, pages[i].kva + 1);
     }
 #undef REFUSE
-    CHECK(rejected == 27);
+    CHECK(rejected == 33);
     printf("levels=%d target_revalidation=%u second_bind=1\n", b->levels, rejected);
     *s = (struct lkpi_npe_stage){0};
     lkpi_i915_reserved = NULL;

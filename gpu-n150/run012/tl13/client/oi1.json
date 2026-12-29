@@ -1,0 +1,21 @@
+{
+  "archive": "e56cb09d3bbd39f472a8cfd98eff7c494e727baa233f67b5a9b70fa04322147b",
+  "artifact": 18121635228,
+  "commit": "1f01452befd633f55f670fcfdc1d31fbb17bd2ae",
+  "dependencies": [
+    "libEGL.so.1",
+    "libGLESv2.so.2",
+    "libc.so.1",
+    "libdl.so.1"
+  ],
+  "hardware": "NOT TESTED",
+  "input_sha256": "13214ae69b687ee4e127cba7d183c7e843ab47740c3f39f61b15305fb0bc7dd6",
+  "platform": [
+    "SunOS i86pc",
+    "14.3.0"
+  ],
+  "receipt_matrix": 14,
+  "run": 52464107905,
+  "sha256": "c836e45af15cf3d5713e8cc45be579511aff38bade24fe84c0b41a90b78874a6",
+  "synthetic": 16
+}

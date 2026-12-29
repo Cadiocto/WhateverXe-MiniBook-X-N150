@@ -59,7 +59,7 @@ def regress(pair, artifact):
     refused += reject(text=log.replace('TL13_RO 7 2097152 ', 'TL13_RO 7 2097152 0'))
     require(refused == 32, 'metadata regressions')
     print('Exact account.json. 32 changed metadata, addresses, windows or digests refused.')
-    print('Per build mode 7168 changed table slots, 54 visitor changes, 2 second binds, '
+    print('Per build mode 7168 changed table slots, 66 visitor changes, 2 second binds, '
           '6 page changes, 2 stale generations, 2 bad sizes, 2 detached views refused.')
     print('Paired CPU fixtures only. HOLD. Real DMA mappings unobserved.')
 

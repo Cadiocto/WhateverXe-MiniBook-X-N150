@@ -271,23 +271,23 @@
   },
   "iris_run": 52354138282,
   "paired": {
-    "A0": "0632b8215e6c0fb078fcf1d6758edc47468cd5ac",
-    "A1": "3f83848b13ef1cf8a9d055bfc9d49c2c2d1aeb3d",
+    "A0": "210c878c439b72f1a208d43aba4b012ad27cbb70",
+    "A1": "27f066580b6637d049774d837eadb4596aa5c3b6",
     "gate": "901aced30d99b1f8d83561dc81ceb2fbdfe5e165"
   },
   "scope": "CPU shim virtual ranges and static paired contracts only. No proof of domain attachment, actual GEM identities or hardware mappings.",
   "state": "HOLD",
   "synthetic_gate_tests": {
     "debug": [
-      "levels=3 target_revalidation=27 second_bind=1",
+      "levels=3 target_revalidation=33 second_bind=1",
       "levels=3 leaves=3 slot_changes=3072 pa_changes=3 stale=1 extent=1 detached=1",
-      "levels=4 target_revalidation=27 second_bind=1",
+      "levels=4 target_revalidation=33 second_bind=1",
       "levels=4 leaves=3 slot_changes=4096 pa_changes=3 stale=1 extent=1 detached=1"
     ],
     "normal": [
-      "levels=3 target_revalidation=27 second_bind=1",
+      "levels=3 target_revalidation=33 second_bind=1",
       "levels=3 leaves=3 slot_changes=3072 pa_changes=3 stale=1 extent=1 detached=1",
-      "levels=4 target_revalidation=27 second_bind=1",
+      "levels=4 target_revalidation=33 second_bind=1",
       "levels=4 leaves=3 slot_changes=4096 pa_changes=3 stale=1 extent=1 detached=1"
     ]
   }
