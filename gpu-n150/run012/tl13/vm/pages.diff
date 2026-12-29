@@ -1,0 +1,31 @@
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_execbuffer.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/gem/i915_gem_execbuffer.c
+@@ -246,4 +246,6 @@
+ #if defined(__illumos__) && defined(IMMU_NPE_RETIRE)
+ 	/* Private, borrowed only under execbuffer pins and the timeline lock. */
++	struct i915n_sg_page *i915n_pages;
++	u32 i915n_npages;
+ 	struct intel_context *i915n_ce;
+ 	struct intel_timeline *i915n_tl;
+@@ -3581,4 +3583,13 @@
+
+ #if defined(__illumos__) && defined(IMMU_NPE_RETIRE)
++	eb.i915n_pages = NULL;
++	eb.i915n_npages = 0;
++	if (i915->i915n.check3.owner) {
++		eb.i915n_pages = kcalloc(I915N_SG_LIMIT, sizeof(*eb.i915n_pages), GFP_KERNEL);
++		if (!eb.i915n_pages) {
++			err = -ENOMEM;
++			goto err_context;
++		}
++	}
+ 	err = i915n_check3_claim(&eb);
+ 	if (err)
+@@ -3700,4 +3711,7 @@
+ 	eb_put_engine(&eb);
+ err_context:
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE)
++	kfree(eb.i915n_pages);
++#endif
+ 	i915_gem_context_put(eb.gem_context);
+ err_destroy:

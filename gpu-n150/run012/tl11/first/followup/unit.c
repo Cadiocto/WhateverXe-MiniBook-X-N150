@@ -34,6 +34,22 @@ struct scatterlist {
 #define page_address(p) ((p)->va)
 #define page_to_phys(p) ((p)->pa)
 struct sg_table { struct scatterlist *sgl; unsigned int nents, orig_nents; void *lkpi_dma; };
+/* Synthetic, deliberately non-contiguous CPU pages in the host tests. */
+static void fixture_sg(struct sg_table *t, unsigned n, unsigned off)
+{
+	static struct test_page pages[2048];
+	static struct scatterlist entries[2048];
+
+	assert(n && off < 2048 && n <= 2048-off);
+	for (unsigned j = 0; j < n; ++j) {
+		unsigned i = off + j;
+		pages[i] = (struct test_page){0x2000000 + i*4096, 0x3000000 + i*8192};
+		entries[i] = (struct scatterlist){ .addr=0x400000 + i*4096, .bytes=4096,
+		    .length=4096, .page=&pages[i], .last=j+1 == n };
+	}
+	*t = (struct sg_table){ entries+off, n, n, NULL };
+}
+
 struct i915_vma_resource {
 	void *vm;
 	u64 start, vma_size;
@@ -100,6 +116,8 @@ struct eb_fence {
 struct i915_vma { void *vm; struct drm_i915_gem_object *obj; u64 size; bool bound, pinned; u64 offset; struct i915_vma_resource *resource; struct sg_table *pages; };
 struct eb_vma { struct i915_vma *vma; struct drm_i915_gem_exec_object2 *exec; u32 flags; };
 struct i915_execbuffer {
+	struct i915n_sg_page *i915n_pages;
+	u32 i915n_npages;
 	/* Private, borrowed only under execbuffer pins and the timeline lock. */
 	struct intel_context *i915n_ce;
 	struct intel_timeline *i915n_tl;
@@ -323,6 +341,11 @@ int main(int argc, char **argv)
 	obj.mm.pages = &st;
 	struct dma_resv code_resv = {0};
 	struct sg_table code_pages = {0};
+	fixture_sg(&code_pages, 16, 1536);
+#ifdef I915N_SG_LIMIT
+	static struct i915n_sg_page snapshot[I915N_SG_LIMIT];
+	eb.i915n_pages = snapshot;
+#endif
 	struct i915_vma_resource code_resource = {
 		.vm=&ctx, .vma_size=65536, .bi.pages=&code_pages
 	};

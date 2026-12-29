@@ -12,7 +12,7 @@ import persistent as p
 def check(r):
     meta=r['receipt']
     report=r['report']
-    p.require(meta['status']==p.verify(report)==p.STATUS and
+    p.require(meta['status']==p.verify(report) and meta['status'] in (p.STATUS,p.CHAIN_STATUS) and
               meta['physical_return']=='UNVERIFIED' and meta['installable'] is False
               and meta['candidate_installed'] is False and meta['boots']==8,'scope')
     for key in ('run','attempt','id'):

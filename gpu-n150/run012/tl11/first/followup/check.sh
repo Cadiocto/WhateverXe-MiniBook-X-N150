@@ -29,10 +29,22 @@ HDR
 fi
 cp "$src/$i"/{i915n_binding.inc,i915n_guard.inc,i915n_iris.inc,i915n_iris_ref.inc,i915n_check3.h,i915n_check3.inc,i915n_exec.inc,check3_abi.h,check3_session.h} "$i/"
 cp "$src/$i/gem/i915_gem_execbuffer.c" "$i/gem/"
+# Prove the nested TL11 patch against its own context, then put the
+# exact staged execbuffer back before extracting and running the test.
+pages="$here/../../../tl13/vm/pages.diff"
+if grep -q 'eb.i915n_pages = kcalloc(' "$i/gem/i915_gem_execbuffer.c"; then
+    git apply -R "$pages"
+else
+    pages=
+fi
 if ! git apply -R --check "$here/exec.diff" 2>/dev/null; then
     git apply --whitespace=error-all "$here/exec.diff"
 fi
 git apply -R --check "$here/exec.diff"
+if [[ -n $pages ]]; then
+    git apply --whitespace=error-all "$pages"
+    cmp "$src/$i/gem/i915_gem_execbuffer.c" "$i/gem/i915_gem_execbuffer.c"
+fi
 # The host shim supplies only primitive types and outside collaborators.
 printf 'struct mutex { int held; };\n' >linux/mutex.h
 python3 -IB - "$i" <<'PY'

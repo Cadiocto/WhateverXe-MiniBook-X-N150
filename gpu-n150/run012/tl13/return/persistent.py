@@ -20,6 +20,7 @@ require = old.require
 STORE = uuid.UUID('aaf32c78-947b-439a-a180-2e144ec37792').bytes_le
 GLOBAL = uuid.UUID('8be4df61-93ca-11d2-aa0d-00e098032b8c').bytes_le
 STATUS = 'OVMF_PERSISTENT_EFI_FROZEN_STOCK'
+CHAIN_STATUS = STATUS + '_CHAIN_V2'
 CODE = '/usr/share/OVMF/OVMF_CODE_4M.fd'
 
 
@@ -63,6 +64,22 @@ def boot_route(flash):
         digest.update(struct.pack('<I', len(payload)))
         digest.update(payload)
     return digest.hexdigest()
+
+
+def check_chain(info, expected):
+    """Match every QMP image layer, including the terminal standalone base."""
+    for i, current in enumerate(expected):
+        require(isinstance(info,dict) and info.get('format')=='qcow2' and
+                info.get('filename')==str(current), 'wrong QMP disk layer')
+        if i+1==len(expected):
+            require(not {'backing-image','backing-filename','full-backing-filename'}
+                    .intersection(info), 'unexpected backing under standalone image')
+            return
+        path=str(expected[i+1])
+        require(info.get('backing-filename')==path and
+                info.get('full-backing-filename',path)==path, 'wrong QMP backing')
+        info=info.get('backing-image')
+    raise ValueError('empty QMP chain')
 
 
 class Media:
@@ -119,11 +136,10 @@ class Media:
                 not disk.samefile(self.stock) and nvram.samefile(self.vars),
                 'disk or flash identity')
         entry=next(b for b in attached if b['file']==str(disk))
-        expected=str(self.stock if cold else self.other)
-        require(entry['image']['backing-filename']==expected and
-                entry['image']['backing-image']['filename']==expected,
-                'wrong QMP backing')
-        data.update(protected_cold=True, disk='stock' if cold else 'trial', shared_flash=True)
+        expected=(disk,self.stock,self.base) if cold else (disk,self.other)
+        check_chain(entry.get('image'),expected)
+        data.update(protected_cold=True, disk='stock' if cold else 'trial', shared_flash=True,
+                    qcow2_layers=len(expected), base_role='stock' if cold else 'stock-copy')
 
     def release(self, d, mode):
         (d/'vars.fd').unlink()
@@ -163,17 +179,35 @@ def check_sampling(row):
 
 
 def verify(doc):
-    require(doc['status']==STATUS and doc['trial_base_unchanged'] is True and
+    status=doc['status']
+    require(status in (STATUS,CHAIN_STATUS) and doc['trial_base_unchanged'] is True and
             doc['guest_dataset']=='UNVERIFIED' and doc['physical_return']=='UNVERIFIED',
             'scope')
     # Reuse the stock eight-phase validator, with explicit TL13 status.
-    receipt.check_phases(doc, STATUS)
+    receipt.check_phases(doc, status)
+    extended=status==CHAIN_STATUS
+    boundary={'frozen_start','frozen_end','base_role','qcow2_layers'}
+    require(not {'profile','candidate_profile','candidate_sha256','native_run'}.intersection(doc),
+            'stock-only report cannot attest a native candidate')
+    if extended:
+        require(doc.get('frozen_start')==doc['runs'][0]['stock_before'] and
+                doc.get('frozen_end')==doc['runs'][-1]['stock_after'],'frozen stock boundary')
+    else:
+        require(not boundary.intersection(doc),'mixed stock formats')
     previous = None
     for row in doc['runs']:
         old.check(row)
         old.live_session(row)
         check_sampling(row)
         cold = row['mode']=='cold'
+        require(not {'profile','candidate_profile','candidate_sha256','native_run',
+                     'candidate_installed'}.intersection(row), 'stock-only phase')
+        if extended:
+            require(row.get('base_role')==('stock' if cold else 'stock-copy') and
+                    old.number(row.get('qcow2_layers'),3 if cold else 2,3 if cold else 2),
+                    'backing chain evidence')
+        else:
+            require(not boundary.intersection(row),'mixed stock phase formats')
         require(row['disk']==('stock' if cold else 'trial') and row['shared_flash'] is True
                 and row['excluded'] is True and row['boot_next_absent'] is True, 'media')
         for key in ('flash_before','flash_after','stock_before','stock_after','boot_route'):
@@ -187,7 +221,16 @@ def verify(doc):
         require(row['protected_cold'] is True and row['stock_before']==row['stock_after'],
                 'unprotected stock overlay')
         previous = row
-    return STATUS
+    return status
+
+
+def verify_archived(doc,repo,head):
+    # The receipt binds the producer revision. Do not silently downgrade V2
+    # by stripping all chain fields from a report of a newer run.
+    source=receipt.rv.git(repo,'show',head+':gpu-n150/run012/tl13/return/persistent.py')
+    v2=bool(re.search(rb'^CHAIN_STATUS\s*=',source,re.M))
+    require(doc['status']==(CHAIN_STATUS if v2 else STATUS),'receipt format mismatch')
+    return verify(doc)
 
 
 def rehearse(root, vm):
@@ -204,6 +247,7 @@ def rehearse(root, vm):
     vm.record(image=vm.HASH, status='persistent rehearsal running', efi_partition=True,
               guest_dataset='UNVERIFIED', physical_return='UNVERIFIED')
     media = Media(root, vm)
+    vm.record(frozen_start=vm.sha(media.stock))
     try:
         for tag, mode in receipt.ORDER:
             before = vm.sha(media.vars), vm.sha(media.stock)
@@ -219,12 +263,12 @@ def rehearse(root, vm):
             require(before[1]==row['stock_after'], 'stock modified')
             require(ok or mode!='cold', 'cold boot failed')
     finally:
-        vm.record(base_unchanged=vm.sha(disk)==vm.HASH,
+        vm.record(frozen_end=vm.sha(media.stock),base_unchanged=vm.sha(disk)==vm.HASH,
                   trial_base_unchanged=vm.sha(media.other)==vm.HASH)
-    result = dict(vm.STATE, status=STATUS, uefi_path=True)
+    result = dict(vm.STATE, status=CHAIN_STATUS, uefi_path=True)
     verify(result)
     vm.record(**result)
-    print(STATUS)
+    print(CHAIN_STATUS)
 
 
 if __name__=='__main__':
@@ -233,5 +277,5 @@ if __name__=='__main__':
     else:
         repo, folder, head, run, attempt = sys.argv[1:]
         meta,doc=receipt.read_archive(Path(repo),Path(folder),head,int(run),int(attempt))
-        meta['status']=verify(doc)
+        meta['status']=verify_archived(doc,Path(repo),head)
         print(json.dumps(meta,sort_keys=True))

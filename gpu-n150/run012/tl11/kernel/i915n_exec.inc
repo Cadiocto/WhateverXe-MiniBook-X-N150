@@ -99,6 +99,10 @@ static int i915n_check3_capture(struct i915_execbuffer *eb)
 	c->fence_ctx = rq->fence.context;
 	c->fence_seq = rq->fence.seqno;
 	memcpy(c->pinned, spans, sizeof(*spans) * c->count);
+	if (!i915n_check3_sg(eb, true)) {
+		err = -EIO;
+		goto out;
+	}
 	err = c->owner->verify(rq, eb->batches[0]->vma, eb->batch_start_offset,
 			       eb->batch_len[0], target, spans,
 			       c->count, &proof);

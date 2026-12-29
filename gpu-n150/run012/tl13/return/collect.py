@@ -14,7 +14,7 @@ def collect(repo,folder,head,run,attempt):
         meta['boots']=len(doc['runs'])
         meta['failed']=[row['id'] for row in doc['runs'] if row.get('ok') is not True]
     else:
-        meta['status']=p.verify(doc)
+        meta['status']=p.verify_archived(doc,repo,head)
     return dict(receipt=meta,report=doc)
 
 

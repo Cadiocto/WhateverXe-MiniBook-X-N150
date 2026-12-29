@@ -15,6 +15,7 @@ if [[ $# == 4 ]]; then
     new=$(realpath -e "$3")
     six=$(realpath -e "$4")
     flags=(-DTL13_SHAPE)
+    if [[ ${CHECK_PRIOR_SG:-0} == 1 ]]; then flags+=(-DPRIOR_SG); fi
     if [[ ${CHECK_PRIOR_IDENTITY:-0} == 1 ]]; then flags+=(-DPRIOR_IDENTITY); fi
 fi
 t=$(mktemp -d)
@@ -39,6 +40,11 @@ if [[ $# == 4 ]]; then
     python3 -IB "$here/../../tl13/iris/reference.py" "$six" .
     cmp "$i/i915n_iris_ref.inc" i915n_iris_ref.inc
     python3 -IB "$here/../../tl13/iris/test_indirect.py" new
+    if [[ ${CHECK_PRIOR_IDENTITY:-0} != 1 ]]; then
+        for test in {verify,late}-sg-{dma,pa,va,service,repeat,dma-move,pa-move,length,count,last,early,chain,offset,missing}; do
+            timeout 10s ./flow "$test" new
+        done
+    fi
     timeout 10s ./flow old old
     for test in {verify,late-id}-{context,gem,timeline,queue,domain,batch,resource} raw fixture all-bits bad-code read-fail late-program late-descriptor late-write \
             no-fine alias straddle outside wrong-word readonly extra \

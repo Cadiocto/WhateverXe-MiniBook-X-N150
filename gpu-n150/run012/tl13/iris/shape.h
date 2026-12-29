@@ -16,10 +16,36 @@ static u32 commands[192], wa, fine, dest;
 static struct intel_context different_ce;
 static struct intel_timeline different_tl;
 static struct i915_vma_resource different_res;
+static void change_sg(const char *kind)
+{
+	struct scatterlist *f = tables[fine].sgl, *w = tables[wa].sgl;
+	struct scatterlist *target = obj.mm.pages->sgl;
+	struct sg_table *big = &tables[0];
+	for (u32 j = 1; j < shape.buffer_count; j++)
+		if (tables[j].nents > big->nents) big = &tables[j];
+	assert(big->nents == 512);
+	struct scatterlist *tail = big->sgl + big->nents - 1;
+	if (!strcmp(kind,"dma")) f->addr = target[1].addr;
+	if (!strcmp(kind,"pa")) w->page->pa = target[2].page->pa;
+	if (!strcmp(kind,"va")) tail->page->va = target[0].page->va;
+	if (!strcmp(kind,"service")) f->addr = w->addr;
+	if (!strcmp(kind,"repeat")) tail->page = big->sgl->page;
+	if (!strcmp(kind,"dma-move")) tail->addr += 0x1000000;
+	if (!strcmp(kind,"pa-move")) tail->page->pa += 0x1000000;
+	if (!strcmp(kind,"length")) tail->bytes = 0;
+	if (!strcmp(kind,"count")) big->orig_nents--;
+	if (!strcmp(kind,"last")) tail->last = false;
+	if (!strcmp(kind,"early")) big->sgl->last = true;
+	if (!strcmp(kind,"chain")) tail->chain = true;
+	if (!strcmp(kind,"offset")) tail->offset = 1;
+	if (!strcmp(kind,"missing")) tail->page = NULL;
+}
+
 static void change_identity(struct i915_request *rq, const char *phase)
 {
 	if (strncmp(test, phase, strlen(phase))) return;
 	const char *kind = test + strlen(phase);
+	if (!strncmp(kind,"sg-",3)) change_sg(kind+3);
 	different_ce = *rq->context;
 	different_tl = *rq->timeline;
 	if (!strcmp(kind,"context")) rq->context = &different_ce;
@@ -111,7 +137,7 @@ static int model_verify(struct i915_request *rq, struct i915_vma *batch, u32 sta
 
 static void load_shape(const char *path, struct i915_execbuffer *eb)
 {
-	u32 sizes[LIMIT_BO];
+	u32 sizes[LIMIT_BO], next_page = 0;
 	FILE *fp = fopen(path, "rb");
 	assert(fp && fread(&fixture_target, sizeof(u32), 1, fp) == 1 && fixture_target);
 	assert(fread(&shape, sizeof(shape), 1, fp) == 1);
@@ -142,6 +168,8 @@ static void load_shape(const char *path, struct i915_execbuffer *eb)
 			o->base = (struct drm_gem_object){ &d.drm, sizes[j], &reservations[j] };
 			o->refs = o->pins = 1;
 			o->mm.pages = &tables[j];
+			fixture_sg(&tables[j], sizes[j]/4096, next_page);
+			next_page += sizes[j]/4096;
 		}
 		bos[j].offset &= (1ULL << 48) - 1;
 		resources[j] = (struct i915_vma_resource){ .vm=&ctx, .start=bos[j].offset,
@@ -201,6 +229,9 @@ static bool replay_shape(struct i915_execbuffer *eb, struct i915_request *rq)
 #ifdef PRIOR_IDENTITY
 	if (!strncmp(test, "verify-", 7)) expected = 0;
 #endif
+#ifdef PRIOR_SG
+	if (!strncmp(test, "verify-sg-", 10)) expected = 0;
+#endif
 	printf("CPU-only %s count=%u WA=%u fine=%u target=%u capture=%d ",
 	    test, shape.buffer_count, wa, fine, dest, ret);
 	assert(ret == expected);
@@ -221,7 +252,15 @@ static bool replay_shape(struct i915_execbuffer *eb, struct i915_request *rq)
 		views[fine].obj = &model[dest];
 	}
 	change_identity(rq, "late-id-");
+	if (!strncmp(test, "late-sg-", 8)) change_sg(test+8);
 	ret = i915n_check3_preemit(eb, rq, views, sizeof(commands));
+#ifdef PRIOR_SG
+	if (!strncmp(test, "verify-sg-", 10) || !strncmp(test, "late-sg-", 8)) {
+		assert(!ret && state->emitted);
+		puts("prior model accepted SG change, stopping before completion");
+		exit(0);
+	}
+#endif
 #ifdef PRIOR_IDENTITY
 	if (!strncmp(test, "late-id-", 8)) assert(!ret);
 	else

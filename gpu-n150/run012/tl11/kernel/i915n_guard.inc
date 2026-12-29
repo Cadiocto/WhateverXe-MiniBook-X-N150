@@ -2,6 +2,87 @@
 #include "i915n_binding.inc"
 #include "i915n_iris.inc"
 
+/* Private CHECK-3 uses flat, pinned LKPI tables. Merged entries cannot
+ * identify every constituent page. This snapshot checks for changes and
+ * duplicate mappings, never confers ownership of a DMA address. */
+#define I915N_SG_LIMIT 1024U
+struct i915n_sg_page {
+	const struct scatterlist *entry;
+	const void *page, *mapping;
+	uintptr_t va;
+	u64 pa, dma;
+};
+
+static bool i915n_check3_sg(struct i915_execbuffer *eb, bool capture)
+{
+	struct i915n_check3 *c = &eb->i915->i915n.check3;
+	u32 i, pos = 0;
+
+	if (!eb->i915n_pages || !c->count || c->count > I915N_CHECK3_MAX_OBJECTS)
+		return false;
+	for (i = 0; i < c->count; i++) {
+		const struct i915n_check3_span *s = &c->pinned[i];
+		struct i915_vma *v = eb->vma[i].vma;
+		struct sg_table *st = c->backing[i];
+		struct i915_vma_resource *r;
+		u32 j, n;
+
+		if (!v || v != s->vma || !v->obj || v->obj != c->objects[i] ||
+		    v->size != s->size || !s->size || (s->size & 4095) ||
+		    (s->size >> 12) > I915N_SG_LIMIT - pos ||
+		    !i915_vma_is_pinned(v) || !i915_gem_object_has_pinned_pages(v->obj) ||
+		    IS_ERR_OR_NULL(st) || st != v->pages || st != v->obj->mm.pages)
+			return false;
+		r = v->resource;
+		n = s->size >> 12;
+		if (!r || r != eb->i915n_res[i] || r->bi.pages != st ||
+		    !st->sgl || st->nents != n || st->orig_nents != n)
+			return false;
+		for (j = 0; j < n; j++, pos++) {
+			struct scatterlist *sg = &st->sgl[j];
+			struct i915n_sg_page *saved = &eb->i915n_pages[pos];
+			struct i915n_sg_page now;
+			u32 k;
+
+			if (sg_is_chain(sg) || !!sg_is_last(sg) != (j + 1 == n) ||
+			    sg->lkpi_buf || !sg_page(sg) || sg->offset ||
+			    sg->length != 4096 || sg_dma_len(sg) != 4096)
+				return false;
+			now.entry = sg;
+			now.page = sg_page(sg);
+			now.mapping = st->lkpi_dma;
+			now.va = (uintptr_t)page_address(sg_page(sg));
+			now.pa = page_to_phys(sg_page(sg));
+			now.dma = sg_dma_address(sg);
+			if (!now.va || !now.pa || !now.dma ||
+			    ((now.va | now.pa | now.dma) & 4095) ||
+			    now.pa >= (1ULL << 46) || now.dma >= (1ULL << 48))
+				return false;
+			if (!capture) {
+				if (pos >= eb->i915n_npages || saved->entry != sg ||
+				    saved->page != now.page || saved->mapping != now.mapping ||
+				    saved->va != now.va || saved->pa != now.pa ||
+				    saved->dma != now.dma)
+					return false;
+				continue;
+			}
+			/* Bounded, once per private submission. Subsequent
+			 * comparisons are linear and need no scratch allocation. */
+			for (k = 0; k < pos; k++) {
+				const struct i915n_sg_page *p = &eb->i915n_pages[k];
+
+				if (p->entry == sg || p->page == now.page || p->va == now.va ||
+				    p->pa == now.pa || p->dma == now.dma)
+					return false;
+			}
+			*saved = now;
+		}
+	}
+	if (capture)
+		eb->i915n_npages = pos;
+	return pos && pos == eb->i915n_npages;
+}
+
 /* The same VM and RCS0 can serve several different logical contexts.
  * Follow the selection from eb_find_context(eb, 0) and the queue from
  * __i915_request_create. No dereference after request construction. */
@@ -125,7 +206,8 @@ static bool i915n_check3_match(struct i915_execbuffer *eb, struct i915_request *
 	if ((service || c->batch_bytes == sizeof(c3_ref_batch)) &&
 	    (!service || !i915n_iris_reference(c)))
 		return false;
-	return i915n_check3_queue(eb, rq) && !READ_ONCE(rq->fence.error) &&
+	return i915n_check3_sg(eb, false) && i915n_check3_queue(eb, rq) &&
+	       !READ_ONCE(rq->fence.error) &&
 	       !READ_ONCE(rq->engine->gt->reset.flags) &&
 	       c->reset == i915_reset_count(error) &&
 	       c->engine_reset == i915_reset_engine_count(error, rq->engine) &&

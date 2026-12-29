@@ -57,8 +57,9 @@ class Test(unittest.TestCase):
             blocks=[{'inserted':{'file':str(f),'ro':f==p.CODE}}
                     for f in (p.CODE,media.vars,media.trial)]
             media.transient.touch()
-            blocks[2]['inserted']['image']={'backing-filename':str(media.other),
-                'backing-image':{'filename':str(media.other)}}
+            blocks[2]['inserted']['image']={'filename':str(media.trial),'format':'qcow2',
+                'backing-filename':str(media.other),
+                'backing-image':{'filename':str(media.other),'format':'qcow2'}}
             media.confirm(path,'early',blocks,{})
             wrong=deepcopy(blocks)
             wrong[2]['inserted']['image']['backing-image']['filename']=str(media.stock)
