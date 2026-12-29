@@ -72,7 +72,7 @@ index 0829b0a..7c9509a 100644
        dbg_printf("waiting for idle\n");
        iris_bo_wait_rendering(batch->bo); /* if execbuf failed; this is a nop */
 diff --git a/src/gallium/drivers/iris/iris_bufmgr.c b/src/gallium/drivers/iris/iris_bufmgr.c
-index 29df0c7..3d9b967 100644
+index 29df0c7..874550d 100644
 --- a/src/gallium/drivers/iris/iris_bufmgr.c
 +++ b/src/gallium/drivers/iris/iris_bufmgr.c
 @@ -1250,6 +1250,13 @@ iris_bo_alloc(struct iris_bufmgr *bufmgr,
@@ -89,6 +89,21 @@ index 29df0c7..3d9b967 100644
     if (memzone != IRIS_MEMZONE_OTHER || (flags & BO_ALLOC_CACHED_COHERENT))
        flags |= BO_ALLOC_NO_SUBALLOC;
 
+@@ -2652,6 +2659,14 @@ iris_bufmgr_get_for_fd(int fd, bool bo_reuse)
+          continue;
+
+       if (st.st_rdev == iter_st.st_rdev) {
++         /* This private 46D4 client must retain its original DRM file.
++          * A shared device number alone does not identify a GEM namespace.
++          * With no positive comparison, fail before taking a reference. */
++         if (iter_bufmgr->devinfo.pci_device_id == 0x46d4 &&
++             (iter_bufmgr->bo_reuse != bo_reuse ||
++              os_same_file_description(fd, iter_bufmgr->fd) != 0))
++            goto unlock;
++
+          assert(iter_bufmgr->bo_reuse == bo_reuse);
+          bufmgr = iris_bufmgr_ref(iter_bufmgr);
+          goto unlock;
 diff --git a/src/gallium/drivers/iris/iris_context.c b/src/gallium/drivers/iris/iris_context.c
 index 2cb4f4c..2809e5e 100644
 --- a/src/gallium/drivers/iris/iris_context.c

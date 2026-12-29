@@ -19,6 +19,7 @@ git checkout -q --detach "$pin"
 [[ $(git rev-parse HEAD) == "$pin" ]]
 git apply --index --whitespace=error-all "$here/mesa-26.2.7.diff"
 git apply --index --reverse --check "$here/mesa-26.2.7.diff"
+[[ $(git write-tree) == 218811fee8fcf9611381ce291ef1d504e404f42d ]]
 git write-tree
 src="$control/tl11/first"
 gcc -std=gnu11 -Wall -Wextra -Werror -O2 -DCHECK3_QUALIFICATION -DCHECK3_SDK \

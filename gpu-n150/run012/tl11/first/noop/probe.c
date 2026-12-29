@@ -19,6 +19,9 @@
 #include "first.h"
 #include "check3_session.h"
 static unsigned (*snapshot)(unsigned,unsigned,unsigned,FILE *);
+static int (*same_open)(int,int);
+static EGLDisplay owner_display;
+static EGLContext owner_context;
 static struct n150_check3_session s;
 static unsigned ctx_id,gem,job_count,ends;
 static struct stat node;
@@ -67,6 +70,9 @@ int __wrap_ioctl(int descriptor, unsigned long command, ...)
     va_start(ap,command);
     struct n150_check3_frame *m=va_arg(ap,struct n150_check3_frame *);
     va_end(ap);
+    assert(eglGetCurrentDisplay()==owner_display && eglGetCurrentContext()==owner_context);
+    assert(same_open(descriptor, m->op==N150_C3_BEGIN));
+    fprintf(stderr,"TL13_OPEN op=%u same=1 current=1\n",m->op);
     int err=n150_check3_dispatch(&s,m,&ops,&s);
     fprintf(stderr,"CPU shim op=%u err=%d\n",m->op,err);
     if (!err) return 0;
@@ -75,6 +81,8 @@ int __wrap_ioctl(int descriptor, unsigned long command, ...)
 }
 int main(int argc, char **argv)
 {
+    same_open=dlsym(RTLD_DEFAULT,"n150_shim_same_open");
+    assert(same_open && !same_open(-1,0));
     snapshot=dlsym(RTLD_DEFAULT,"n150_shim_snapshot");
     assert(snapshot && !snapshot(0,0,0,NULL));
     assert(!stat("/dev/dri/renderD128",&node) && S_ISCHR(node.st_mode));
@@ -88,6 +96,8 @@ int main(int argc, char **argv)
     assert(eglChooseConfig(display,attr,&cfg,1,&count) && count == 1);
     EGLContext ctx=eglCreateContext(display,cfg,NULL,ver);
     assert(ctx && eglMakeCurrent(display,NULL,NULL,ctx));
+    owner_display=display;
+    owner_context=ctx;
     const char *renderer=(const char *)glGetString(GL_RENDERER);
     fprintf(stderr,"CPU shim EGL %d.%d renderer %s\n",major,minor,renderer);
     assert(renderer && !strncmp(renderer,"Mesa Intel(R) ",14));

@@ -5,6 +5,25 @@
 #include <unistd.h>
 #include <string.h>
 #define C3_SHIM_LIMIT 512
+/* The CHECK-3 client holds the BEGIN duplicate through END. Compare
+ * both descriptors in the shim's own open-file map. No pointer export. */
+static int n150_begin_fd = -1;
+__attribute__((visibility("default"))) int n150_shim_same_open(int fd, int begin);
+int
+n150_shim_same_open(int fd, int begin)
+{
+   if (fd < 0)
+      return 0;
+   struct shim_fd *current = drm_shim_fd_lookup(fd);
+   if (!current)
+      return 0;
+   if (begin) {
+      if (n150_begin_fd >= 0)
+         return 0;
+      n150_begin_fd = fd;
+   }
+   return n150_begin_fd >= 0 && current == drm_shim_fd_lookup(n150_begin_fd);
+}
 static unsigned n150_exec_count;
 static uint32_t n150_sizes[C3_SHIM_LIMIT];
 static struct drm_i915_gem_execbuffer2 n150_args;
@@ -13,6 +32,9 @@ static struct drm_i915_gem_exec_fence n150_fence;
 static int
 n150_shim_exec(int fd, unsigned long req, void *arg)
 {
+   if (!n150_shim_same_open(fd, 0))
+      abort();
+   fprintf(stderr, "TL13_OPEN EXEC same=1\n");
    const struct drm_i915_gem_execbuffer2 *a = arg;
    fprintf(stderr, "CPU shim EXECBUFFER2 #%u flags=%#llx context=%llu objects=%u bytes=%u fences=%u\n",
            ++n150_exec_count, (unsigned long long)a->flags,

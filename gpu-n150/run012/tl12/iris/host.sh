@@ -16,6 +16,7 @@ unset DISPLAY WAYLAND_DISPLAY
 for variant in A0 A1; do python3 -IB "$here/../../tl13/iris/tree.py" "$pair/$variant"; done
 export PATH="/usr/lib/llvm-19/bin:$PATH"
 export MESA_SHADER_CACHE_DISABLE=true
+bash "$here/../../tl13/iris/manager.sh" "$mesa"
 bash "$v/first/check.sh" "$work/control" "$pair"
 bash "$v/first/mesa.sh" "$mesa" "$work/control" "$work/private" full
 bash "$v/first/noop/check.sh" "$work/private" "$work/control" "$pair" "$work/replay"

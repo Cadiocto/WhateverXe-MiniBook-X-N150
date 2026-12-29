@@ -20,7 +20,7 @@ git checkout -q --detach "$pin"
 git apply --index --whitespace=error-all "$f/mesa-26.2.7.diff"
 git apply --index --reverse --check "$f/mesa-26.2.7.diff"
 tree=$(git write-tree)
-[[ $tree == 2a9c8e72e64406f942f2eafb1a99bdf43965f10c ]]
+[[ $tree == 218811fee8fcf9611381ce291ef1d504e404f42d ]]
 echo "pinned=$pin patched=$tree"
 src="$control/tl11/first"
 gcc -std=gnu11 -Wall -Wextra -Werror -O2 -DCHECK3_QUALIFICATION -DCHECK3_SDK \
