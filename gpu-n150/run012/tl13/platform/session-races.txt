@@ -1,4 +1,5 @@
 PRIOR raw kernel START queues a request with two opaque identifiers, no file table check.
+BEFORE: probe ENODEV, two READs returned EIO and left READY without OPEN.
 FIXED process, file, dup, reopen, serial, epoch, DRM file and context. 27 getf/releasef pairs.
 13 source refusals, queue failure, close before work, revocation during visit, one TAKE, uncertain shutdown HELD.
 512 races against close, no replay or release
@@ -6,4 +7,8 @@ FIXED process, file, dup, reopen, serial, epoch, DRM file and context. 27 getf/r
 256 session races with dup, exactly one receipt, 128 IDLE losses without STOP flags.
 CLOSE after OPEN, accepted and denied TAKE, revocation after TAKE. No late reply or second STOP.
 Active close and timer during visit, HELD twice, single shutdown, balanced file references.
+AFTER: original open only, ENODEV once, second READ denied. Reply empty.
+Uncertain cleanup HELD twice. Revocation, CLOSE, deadline, timer and wrong epoch denied.
+Missing, out-of-range and conflicting errno held, zero payload.
+128 pre-OPEN reader races. CLOSE, revocation and deadline during READ. No receipt.
 RAM provider and file table only. No platform issuer, hardware or DMA exercised.

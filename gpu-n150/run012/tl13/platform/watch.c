@@ -60,7 +60,13 @@ static _Thread_local int irq;
 #define i_ddi_npe_quarantined(dip) 0
 #define ddi_get_instance(dip) 0
 #define getsoftc(i) (&sc)
+#ifdef TEST_session
+static _Atomic hrtime_t fake_now;
+static int probe_errno, probe_cleanup, probe_timeout, discard_count;
+#define gethrtime() (fake_now)
+#else
 #define gethrtime() 1000
+#endif
 #define delay(t) ((void)0)
 #define drv_usectohz(t) (t)
 #define membar_enter() __atomic_thread_fence(__ATOMIC_ACQUIRE)
@@ -141,11 +147,30 @@ static uint32_t data[3072];
 int lkpi_npe_data_alloc(struct lkpi_npe_stage *s, uint32_t *p, size_t n)
 { assert(s == &stage && p == data && n == 3072); return 0; }
 int lkpi_npe_data_discard(struct lkpi_npe_stage *s, uint32_t *p, size_t n)
-{ return lkpi_npe_data_alloc(s,p,n); }
+{
+#ifdef TEST_session
+    discard_count++;
+    if (s->state == LKPI_HELD)
+        return EBUSY;
+#endif
+    return lkpi_npe_data_alloc(s,p,n);
+}
 int lkpi_npe_probe_check3(struct lkpi_npe_stage *s, dev_info_t *d,
     const void *c, const struct i915n_check3_owner *o, uint32_t *p, size_t n, int *rc)
 {
     assert(d == &dev && c == &sc && o == &vgt_callbacks && rc);
+#ifdef TEST_session
+    if (probe_errno) {
+        *rc=probe_cleanup;
+        s->state=probe_cleanup ? LKPI_HELD : LKPI_SPENT;
+        if (probe_timeout) {
+            irq=1;
+            timer(NULL);
+            irq=0;
+        }
+        return probe_errno;
+    }
+#endif
     return lkpi_npe_data_alloc(s,p,n);
 }
 int lkpi_npe_submit(struct lkpi_npe_stage *s, dev_info_t *d, vgt_visit_t visit, void *arg)

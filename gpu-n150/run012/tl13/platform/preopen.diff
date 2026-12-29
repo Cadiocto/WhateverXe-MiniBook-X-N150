@@ -1,0 +1,60 @@
+--- a/usr/src/uts/intel/io/vgatext/vgatext.c
++++ b/usr/src/uts/intel/io/vgatext/vgatext.c
+@@ -977 +977 @@
+-	VGS_READING, VGS_READ, VGS_CLOSED };
++	VGS_PREOPEN, VGS_READING, VGS_READ, VGS_CLOSED, VGS_HELD };
+@@ -1299,0 +1300 @@
++	uint_t next;
+@@ -1307,0 +1309,37 @@
++	/*
++	 * OPEN publishes watching=1 before submitting. Expiration can
++	 * advance it to 2 or 3 but no path resets it in this boot.
++	 * A failure before OPEN has no receipt and must never call TAKE.
++	 */
++	next = vgt_flag_read(&vgt_owner.watching) ?
++	    VGS_READY : VGS_PREOPEN;
++
++	membar_exit();
++	(void) atomic_cas_uint(&vgt_phase, VGS_ACTIVE, next);
++}
++
++/*
++ * Sole reader of a pre-OPEN failure. The original owner may learn the
++ * operation errno once. Never copy a reply or infer a successful release.
++ * An uncertain cleanup retains the existing reservation in LinuxKPI.
++ */
++static int
++vgt_preopen_error(void)
++{
++	const struct vgt_check3_result *r = &vgt_boot.report;
++	uint_t next = r->cleanup ? VGS_HELD : VGS_READ;
++	int error = r->operation;
++	boolean_t current = vgt_current(r->generation, NULL, NULL);
++	hrtime_t now = gethrtime();
++
++	if (!current || r->generation != vgt_owner.epoch ||
++	    !vgt_flag_read(&vgt_owner.taken) ||
++	    vgt_flag_read(&vgt_owner.expired) || r->expired ||
++	    now < 0 || now >= vgt_boot.request.deadline) {
++		error = EPERM;
++		next = r->cleanup ? VGS_HELD : VGS_CLOSED;
++	} else if (error <= 0 || error > 4095 || error != vgt_boot.result ||
++	    vgt_flag_read(&vgt_owner.watching)) {
++		error = EIO;
++		next = VGS_HELD;
++	}
+@@ -1309 +1347,2 @@
+-	(void) atomic_cas_uint(&vgt_phase, VGS_ACTIVE, VGS_READY);
++	return (atomic_cas_uint(&vgt_phase, VGS_READING, next) ==
++	    VGS_READING ? error : EPERM);
+@@ -1405 +1444 @@
+-			if (phase != VGS_READY)
++			if (phase != VGS_READY && phase != VGS_PREOPEN)
+@@ -1409,0 +1449,2 @@
++			if (phase == VGS_PREOPEN)
++				return (vgt_preopen_error());
+@@ -1431,2 +1472,2 @@
+-			/* READING follows shutdown. TAKE either consumes
+-			 * the reply or the reader disconnects on failure.
++			/* READING follows the worker. Before OPEN there is no
++			 * channel. After OPEN the reader disconnects on failure.

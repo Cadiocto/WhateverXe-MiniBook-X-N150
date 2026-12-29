@@ -15,7 +15,11 @@ awk 'BEGIN {for (i=0;i<879;i++) print ""} {print}' "$tmp/prior.inc" > "$tmp/sour
 patch --batch --fuzz=0 -s -o "$tmp/after" "$tmp/source" <session.diff
 sed -n '/^struct drm_file;/,$p' "$tmp/after" > "$tmp/session.inc"
 echo "3427f6b26a43219288f7d6fd3a1852eef100b2c5d10198ae9e63b8099dc8cd5a  $tmp/session.inc" | sha256sum --quiet -c -
-for variant in prior session; do
+mv "$tmp/session.inc" "$tmp/rejected.inc"
+patch --batch --fuzz=0 -s -o "$tmp/fixed" "$tmp/after" <preopen.diff
+sed -n '/^struct drm_file;/,$p' "$tmp/fixed" > "$tmp/session.inc"
+echo "d2adca7cfba42e39ed17d4f0b4c986cea53f2e94a2d3b7ec65420648f56596d7  $tmp/session.inc" | sha256sum --quiet -c -
+for variant in prior rejected session; do
     sed '/^#endif$/d' "$tmp/$variant.inc" > "$tmp/owner.inc"
     grep -qx 'vgatext_npe_service(uint_t command, const void \*opening, const void \*process,' "$tmp/owner.inc"
     # Retain the same DDI transfer and shutdown fixtures for both versions.
@@ -24,12 +28,14 @@ for variant in prior session; do
         -e '/unsigned npe_busy;/a\    dev_info_t *devi;' \
         -e 's/\&stage, \&panel, VGT_FROZEN/\&stage, NULL, 0, \&dev/' \
         -e '/^    \*s = \&stage;/a\    sc.npe_busy=VGT_FROZEN; sc.npe_panel=p;' watch.c > "$tmp/test.c"
-    if [[ $variant == session ]]; then
+    defines=(-D"TEST_$variant")
+    if [[ $variant != prior ]]; then
+        if [[ $variant == rejected ]]; then defines+=(-DTEST_session); fi
         sed -n '/^static pthread_barrier_t race;/,/^#endif$/{ /^#endif$/!p; }' watch.c >> "$tmp/test.c"
     fi
     echo '#include "session-test.inc"' >> "$tmp/test.c"
     gcc -O1 -Werror -Wall -Wextra -pthread -std=gnu11 -I. -I"$tmp" -I"$p/stop" -I../../tl11/first \
         -fno-optimize-sibling-calls -fno-omit-frame-pointer -fsanitize=address,undefined \
-        -D"TEST_$variant" -no-pie "$tmp/test.c" -o "$tmp/check"
+        "${defines[@]}" -no-pie "$tmp/test.c" -o "$tmp/check"
     timeout 15s "$tmp/check"
 done

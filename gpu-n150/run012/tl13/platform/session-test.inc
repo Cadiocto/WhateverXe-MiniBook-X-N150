@@ -34,11 +34,15 @@ int main(void)
     puts("PRIOR raw kernel START queues a request with two opaque identifiers, no file table check.");
 }
 #else
-static _Atomic int revoked;
+static _Atomic int revoked, pause_match, matching, continue_match;
 static int context, actual;
 static _Bool matches(const file_t *fp, const void *process, uint64_t serial,
     dev_info_t *dip, uint64_t generation, struct drm_file *file, struct i915_gem_context *ctx)
 {
+    if (pause_match) {
+        matching=1;
+        while (!continue_match) sched_yield();
+    }
     return !revoked && fp==&original && process==&client && serial==55 && dip==&dev &&
         (!generation || generation==7) && (!file || (void *)file==&actual) &&
         (!ctx || (void *)ctx==&context);
@@ -50,7 +54,9 @@ static void reset(void)
     assert(gets==releases);
     vgt_enrolled=0;
     curproc=&client;
-    revoked=0;
+    revoked=pause_match=matching=continue_match=0;
+    fake_now=1000;
+    probe_errno=probe_cleanup=probe_timeout=discard_count=0;
     lease=(struct vgt_client){ &original,&client,55,&dev,matches };
 }
 static int start(int fd)
@@ -82,9 +88,14 @@ static int begin(struct drm_file *f, struct i915_gem_context *ctx,
     return 0;
 }
 #include "session-races.inc"
+#include "preopen.inc"
 int main(void)
 {
     struct vgt_reply reply;
+#ifdef TEST_rejected
+    check_preopen();
+    return 0;
+#endif
     reset();
     assert(vgatext_npe_service(VGT_START,&other,&child,55,&request,NULL)==EPERM && !queued);
     assert(start(-1) && start(6) && start(5) && !queued);
@@ -159,6 +170,7 @@ int main(void)
     printf("FIXED process, file, dup, reopen, serial, epoch, DRM file and context. %d getf/releasef pairs.\n",gets);
     puts("13 source refusals, queue failure, close before work, revocation during visit, one TAKE, uncertain shutdown HELD.");
     check_session_races();
+    check_preopen();
     puts("RAM provider and file table only. No platform issuer, hardware or DMA exercised.");
 }
 #endif
