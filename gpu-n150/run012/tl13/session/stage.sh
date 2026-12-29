@@ -65,6 +65,9 @@ git apply --no-index --check -R "$here/drop-peak.diff"
 )
 git apply --no-index --whitespace=error-all "$here/silent.diff"
 git apply --no-index --check -R "$here/silent.diff"
+echo '24d0521f90f7302b6e4757fa89815951ed5274f2cc7923e404861d8b2daafd2e  tl11/media/colors.c' | sha256sum --quiet -c -
+git apply --no-index --whitespace=error-all "$here/../media/opaque/opaque.diff"
+git apply --no-index --check -R "$here/../media/opaque/opaque.diff"
 (cd tl11/media && sha256sum --quiet -c ../../tl13/media/after.sha256)
 cd tl06/display/rotate
 git apply --no-index --whitespace=error-all "$here/rotate.diff"

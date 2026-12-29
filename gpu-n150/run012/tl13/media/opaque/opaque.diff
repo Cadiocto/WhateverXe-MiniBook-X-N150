@@ -1,0 +1,24 @@
+--- a/tl11/media/colors.c
++++ b/tl11/media/colors.c
+@@ -45,2 +45,10 @@
+     }
++    /* Interpolation only affects color. Check opacity everywhere in the
++     * picture, including edges, but leave the pitch padding untouched. */
++    for (unsigned y=24;y<1176;y++) {
++        const uint8_t *row=base+(size_t)y*stride;
++        for (unsigned x=0;x<1920;x++)
++            if (row[4*x+3]!=255)
++                return -1;
++    }
+     for (unsigned y=4;y<188;y+=4)
+@@ -63,3 +71,3 @@
+             if (abs(b[0]-channel(l+c[0]*u))>5 || abs(b[1]-channel(l-c[1]*u-c[2]*v))>5 ||
+-                abs(b[2]-channel(l+c[3]*v))>5 || b[3]!=255)
++                abs(b[2]-channel(l+c[3]*v))>5)
+                 return -1;
+--- a/tl13/media/after.sha256
++++ b/tl13/media/after.sha256
+@@ -3,2 +3,3 @@
+ d12cb5b3e24ab7bb68f45c5bb5da3cdcd137842c2caa6799bfc9f800a8ea28f8  process.c
++028d5b3f01f79f6ff1cf1e8bbd3254e55a3f71e4b11c3615d513c6b71b17521b  colors.c
+ 0b099fb56b80e1781c8143d99d25e9b9036c319f74a0296a327b7b1e104b9269  test.c

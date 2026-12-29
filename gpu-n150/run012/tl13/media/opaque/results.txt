@@ -1,0 +1,9 @@
+h264 before good=12 bad_picture_alpha_exported=48/48 bars_rejected=24 short_rejected=12 no_readback=12
+h264 after good=12 bad_picture_alpha_exported=0/48 bars_rejected=24 short_rejected=12 no_readback=12
+hevc before good=12 bad_picture_alpha_exported=48/48 bars_rejected=24 short_rejected=12 no_readback=12
+hevc after good=12 bad_picture_alpha_exported=0/48 bars_rejected=24 short_rejected=12 no_readback=12
+vp9 before good=12 bad_picture_alpha_exported=48/48 bars_rejected=24 short_rejected=12 no_readback=12
+vp9 after good=12 bad_picture_alpha_exported=0/48 bars_rejected=24 short_rejected=12 no_readback=12
+av1 before good=12 bad_picture_alpha_exported=48/48 bars_rejected=24 short_rejected=12 no_readback=12
+av1 after good=12 bad_picture_alpha_exported=0/48 bars_rejected=24 short_rejected=12 no_readback=12
+CPU frames and simulated VA calls only. No iHD, dma-buf import or display execution.
