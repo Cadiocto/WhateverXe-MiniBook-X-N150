@@ -58,6 +58,10 @@ if [[ $# == 4 ]]; then
         exit 0
     fi
     if [[ ${CHECK_PRIOR_IDENTITY:-0} != 1 && ${CHECK_PRIOR_SG:-0} != 1 ]]; then
+        timeout 10s ./flow sg-budget new
+        for test in initial-sg-{dma,pa,va,service,repeat,length,count,last,early,chain,offset,missing,dma-zero,dma-upper,pa-upper,dma-align,pa-align,va-align,va-zero,pa-zero,length-cpu,buffer} {verify,late}-sg-mapping; do
+            timeout 10s ./flow "$test" new
+        done
         for test in {verify,late-id}-{client,holder,both,vm}; do
             timeout 10s ./flow "$test" new
         done

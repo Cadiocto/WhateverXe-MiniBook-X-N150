@@ -39,6 +39,17 @@ static void change_sg(const char *kind)
 	if (!strcmp(kind,"chain")) tail->chain = true;
 	if (!strcmp(kind,"offset")) tail->offset = 1;
 	if (!strcmp(kind,"missing")) tail->page = NULL;
+	if (!strcmp(kind,"dma-zero")) tail->addr = 0;
+	if (!strcmp(kind,"dma-upper")) tail->addr = 1ULL << 48;
+	if (!strcmp(kind,"pa-upper")) tail->page->pa = 1ULL << 46;
+	if (!strcmp(kind,"dma-align")) tail->addr |= 1;
+	if (!strcmp(kind,"pa-align")) tail->page->pa |= 1;
+	if (!strcmp(kind,"va-align")) tail->page->va |= 1;
+	if (!strcmp(kind,"va-zero")) tail->page->va = 0;
+	if (!strcmp(kind,"pa-zero")) tail->page->pa = 0;
+	if (!strcmp(kind,"length-cpu")) tail->length = 4095;
+	if (!strcmp(kind,"buffer")) tail->lkpi_buf = big;
+	if (!strcmp(kind,"mapping")) big->lkpi_dma = big;
 }
 
 static void change_identity(struct i915_request *rq, const char *phase)
@@ -224,16 +235,46 @@ static void load_shape(const char *path, struct i915_execbuffer *eb)
 	}
 }
 
+#ifdef I915N_SG_LIMIT
+/* Exercise only the SG accounting helper. The larger scratch tables below
+ * are artificial, never used to verify or emit the recorded command list. */
+static void sg_budget(struct i915_execbuffer *eb)
+{
+	struct i915n_check3 *c = &eb->i915->i915n.check3;
+	u32 saved = eb->i915n_npages;
+	assert(saved == 725 && i915n_check3_sg(eb, false));
+	u32 i = fine;
+	struct sg_table old = tables[i];
+	assert(old.nents == 1 && I915N_SG_LIMIT > saved);
+	for (u32 n = I915N_SG_LIMIT-1; n <= I915N_SG_LIMIT+1; n++) {
+		u32 count = n - saved + 1;
+		fixture_sg(&tables[i], count, 1200);
+		c->pinned[i].size = views[i].size = (u64)count << 12;
+		eb->i915n_npages = 0;
+		bool ok = i915n_check3_sg(eb, true);
+		assert(ok == (n <= I915N_SG_LIMIT));
+		assert(eb->i915n_npages == (ok ? n : 0));
+		assert(i915n_check3_sg(eb, false) == ok);
+	}
+	tables[i] = old;
+	c->pinned[i].size = views[i].size = 4096;
+	assert(i915n_check3_sg(eb, true) && eb->i915n_npages == saved);
+	assert(i915n_check3_sg(eb, false));
+	printf("SG 725 -> 1023/1024 accepted, 1025 refused, 725 restored. ");
+}
+#endif
+
 static bool replay_shape(struct i915_execbuffer *eb, struct i915_request *rq)
 {
 	assert(!i915n_check3_claim(eb) && i915n_check3_claim(eb) == -EPERM);
+	if (!strncmp(test, "initial-sg-", 11)) change_sg(test+11);
 	int ret = i915n_check3_capture(eb);
 	int expected = scenario("raw") ? -ENODATA : scenario("foreign-target") ? -EPERM :
 	    scenario("old") || scenario("no-fine") || scenario("alias") ||
 	    scenario("straddle") || scenario("outside") || scenario("wrong-word") ||
 	    scenario("readonly") || scenario("extra") || scenario("foreign-device") ||
 	    scenario("same-resv") || scenario("bad-code") || scenario("read-fail") ||
-	    !strncmp(test, "verify-", 7) ? -EIO : 0;
+	    !strncmp(test, "initial-sg-", 11) || !strncmp(test, "verify-", 7) ? -EIO : 0;
 #ifdef PRIOR_IDENTITY
 	if (!strncmp(test, "verify-", 7)) expected = 0;
 #endif
@@ -248,6 +289,9 @@ static bool replay_shape(struct i915_execbuffer *eb, struct i915_request *rq)
 		return false;
 	}
 	verifications++;
+#ifdef I915N_SG_LIMIT
+	if (scenario("sg-budget")) sg_budget(eb);
+#endif
 	if (scenario("all-bits")) test_bits();
 	if (scenario("late-program")) samples[3].data[12] ^= 1;
 	if (scenario("late-descriptor")) samples[2].data[16] ^= 1;
