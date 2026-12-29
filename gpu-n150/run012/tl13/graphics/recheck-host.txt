@@ -1,0 +1,96 @@
+Host software regression: 2026-12-29. From 644dc967; no GPU or physical display.
+Pinned Mesa headers: b69adc2adfbfe3eb985bd66cd06c61ca719ae9ae, tree 5d72cf386d359199ed991d1da2930d82620e30e8; XCB headers 1.17.0-2+b1.
+gcc (Debian 14.2.0-19) 14.2.0
+Python 3.12.16
+Historical TL11 render/desktop use the checked staged tree produced by tl13/graphics/dri3.sh; the raw TL06 inputs do not match the pinned post-patch hashes and are correctly refused.
+
+=== dri3-retest ===
+TL09 userspace patch forward and reverse, pinned preimages and outputs PASS
+dri3.c: OK
+DRI3 libxcb local peer: 3 SCM_RIGHTS, linear XRGB8888 1200x1920, selector, cleanup, BadMatch, HOLD. EGL/GBM simulated.
+TL11 false acceptance in simulated EGL and peer, object size 9215999, advertised size 9216000
+TL11 false acceptance in simulated EGL and peer, object size 0, advertised size 9216000
+TL13 DRI3 PASS 11 paths, 1 GBM export per bind, 4 SCM_RIGHTS, EGL/GBM simulated.
+9 invalid layout and 11 stale frame cases refused before GBM export.
+32 iterations with ASan and UBSan, no real EGL/GPU.
+4e0777a6db25cb5faeb18b06b8bb4466a683640a5ec2d4b9948dcb91cbb20930  x11.c
+6853092fed411d925577265b2f6bd05539db7a7d62ef7df4a755aac6a55053b0  dri3.c
+
+=== present-join ===
+Present pairing 300 synthetic frames with early Idle, 19 bad traces rejected
+
+=== blit-retest ===
+CPU-only EGL 1.5, llvmpipe (LLVM 19.1.7, 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1
+Strict canvas rejected 2 out-of-bounds inputs. Testing clipped equivalents.
+GLES 2D PASS batches=30 requests=182 batch_refusals=12 cancels=1 outputs=35 full_image_checks=71 pixels=163584000 changed_pixels_detected=10
+Software Mesa, two retained EGLImages, logical and rotated checks. No physical display or GPU.
+
+=== render-retest ===
+composition/frame.c: OK
+composition/composition.h: OK
+display/rotate/rotate.c: OK
+display/rotate/rotate.h: OK
+df3b4b6f69bc0603a547ee17ad241ad0490751f670bd899296e687363201afe4  scene.o
+05b7934dbddf28ced0ce0bbbaf190572f94bf7ff00c5e98b70975c511edd751c  oracle.o
+7e535806ffb79a55c9fa24b886c349205d17101d35036cd7181b82eec2f02ba3  frame.o
+5505764f0b77dd78083722f6a18c46fbfeacb5c6de62bc0bdf223b5243ffa581  rotate.o
+CPU-only EGL 1.5, llvmpipe (LLVM 19.1.7, 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1
+Rejected resolve redirection and detached depth before drawing
+frame=0 top=1 fence_us=86824 near=3407 far=1492 hidden=1639 mixed=432 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=5 top=0 fence_us=84095 near=3372 far=1605 hidden=1345 mixed=450 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=10 top=1 fence_us=84750 near=3460 far=1100 hidden=1797 mixed=434 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=15 top=0 fence_us=77543 near=3445 far=1477 hidden=1582 mixed=408 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=20 top=1 fence_us=98169 near=3166 far=1812 hidden=1293 mixed=398 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=25 top=0 fence_us=74927 near=3090 far=1470 hidden=1526 mixed=422 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=30 top=1 fence_us=95635 near=3477 far=1205 hidden=1680 mixed=447 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=35 top=0 fence_us=83108 near=3244 far=1469 hidden=1460 mixed=438 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=40 top=1 fence_us=106097 near=3057 far=1503 hidden=1629 mixed=425 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=45 top=0 fence_us=100508 near=3445 far=1648 hidden=1483 mixed=389 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=50 top=1 fence_us=89774 near=3311 far=1786 hidden=1176 mixed=447 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+frame=55 top=0 fence_us=81656 near=3158 far=1341 hidden=1621 mixed=439 fractional=156 bad_light=0 bad_msaa=0 bad_panel=0
+CPU-only scene, 4x MSAA, depth, alpha and TL11 rotate 12 frames verified
+rejected=depth frame=0 top=1 fence_us=70465 near=3407 far=1492 hidden=1639 mixed=432 fractional=156 bad_light=1880 bad_msaa=0 bad_panel=0
+rejected=blend frame=0 top=1 fence_us=75257 near=3407 far=1492 hidden=1639 mixed=432 fractional=156 bad_light=446 bad_msaa=0 bad_panel=0
+rejected=mesh frame=0 top=1 fence_us=57769 near=3407 far=1492 hidden=1639 mixed=432 fractional=156 bad_light=4899 bad_msaa=0 bad_panel=0
+rejected=coverage frame=0 top=1 fence_us=72859 near=3407 far=1492 hidden=1639 mixed=432 fractional=156 bad_light=0 bad_msaa=6240 bad_panel=0
+rejected=turn frame=0 top=1 fence_us=80187 near=3407 far=1492 hidden=1639 mixed=432 fractional=156 bad_light=0 bad_msaa=0 bad_panel=763338
+rejected=stale frame=0 top=1 fence_us=101186 near=3407 far=1492 hidden=1639 mixed=432 fractional=156 bad_light=15682 bad_msaa=6240 bad_panel=0
+rejected=draw_sync HOLD verified
+rejected=submit_sync HOLD verified
+rejected=wait HOLD verified
+CPU reference only. Hardware execution unverified.
+
+=== desktop-retest ===
+composition/frame.c: OK
+composition/composition.h: OK
+display/rotate/rotate.c: OK
+display/rotate/rotate.h: OK
+display/rotate/hostgl.h: OK
+composition/frame.c: OK
+composition/composition.h: OK
+display/rotate/rotate.c: OK
+display/rotate/rotate.h: OK
+display/rotate/hostgl.h: OK
+781caf0520c98174306fdaf38d74f282e26d8a577c46e4dc8790d2d8212c07bc  frame.o
+566b000b894574d8ce0a66599dea01071ab524dd82950c1aea60f56bd18bbedb  rotate.o
+71073af93c592c107723a1f8369ca17e21edd434fd6cfe1e4a94be34e39d35b5  canvas.o
+df3b4b6f69bc0603a547ee17ad241ad0490751f670bd899296e687363201afe4  scene.o
+CPU-only EGL 1.5, llvmpipe (LLVM 19.1.7, 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1
+Rejected desktop/scratch redirection and mid-scroll replacement
+frames=32 pixels=73728000 scroll_kept=10970598 scroll_painted=4847919
+rotate_to_fence_us p50=7281 p95=31509 p99=34097 test_cpu_us=1789484 test_wall_us=1597945
+mixed 2D+3D=12 clipped=4 cancelled=1 total_frames=44 total_pixels=101376000
+GLES fill and overlapping copy verified, 5 outputs, 49 total frames, 112896000 total pixels
+Two retained outputs, window moves, clipped cursor and scroll PASS (CPU only)
+rejected=fill mismatch frame=44 copy/fill logical=0,0
+rejected=scroll mismatch frame=5 logical=251,901 stored=298,251 rgba=138,154,198,255 expected=135,155,167,255
+rejected=edge mismatch frame=2 logical=1783,981 stored=218,136 rgba=198,107,93,255 expected=118,11,50,255
+rejected=age mismatch frame=4 logical=1517,1104 stored=95,1517 rgba=32,59,103,255 expected=221,237,109,255
+rejected=rotation mismatch frame=0 logical=0,1199 stored=0,0 rgba=140,64,160,255 expected=13,175,49,255
+rejected=fence HOLD verified
+rejected=wait HOLD verified
+rejected=layer mismatch frame=32 logical=578,1162 stored=37,1341 rgba=224,194,24,255 expected=12,25,35,255
+rejected=producer_wait HOLD verified
+rejected=layer_wait HOLD verified
+CPU-only scene, 4x MSAA, depth, alpha and TL11 rotate 12 frames verified
+CPU reference only. No Iris, Present, Xorg, input device or physical scanout tested.
