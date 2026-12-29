@@ -1,3 +1,9 @@
+## GPU-RUN012 · TL13 · 2026-12-29T11:46:03+05:00 · Контроль переходов на хосте и проверка сцены 3D
+
+База 029e4567e6937553d756ef3bdc676c84da8612a3. tl13/native/test_adln.py проверил комбинации двух порядков линковки для A0/A1 и по 57 неполных либо сдвинутых протоколов. adln.py пока WIP до проверки реальных ELF, №12 остаётся отдельной. [№13](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52463195996) Paired в работе, Stock в очереди. Следом получить оба ZIP Paired и запустить tl11/package/review.py check-profile и tl13/native/adln.py с --paired-only. Не дублировать.
+
+Повторены tl11/render/check.sh и tl11/desktop2/check.sh, 12 кадров 3D 4x MSAA, 32 кадра рабочего стола и 73728000 пикселей. Перепроверен архив 18067814760 Present №7, tl13/graphics/review7.py дал идентичный present7.json, test_join.py отклонил 19 изменений. Подтверждены только llvmpipe и виртуальный X. Физический статус HOLD.
+
 ## GPU-RUN012 · TL13 · 2026-12-29T11:43:21+05:00 · Пакетное 2D с поворотом и проверка декодера перед VPP
 
 База cdb57fd02955c21307988bdb778060c9f1885360. Добавлены n150_blit_batch для n150_canvas и проверка диагностического n150_video_clip по всем отсчётам Y/Cb/Cr. Воспроизведено отдельно из чистых каталогов, results.txt совпали побайтно. Команды, исходные требования и контрольные случаи в tl13/graphics/blit и tl13/media/reference.
