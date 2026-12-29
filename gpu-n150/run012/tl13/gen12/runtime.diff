@@ -1,0 +1,66 @@
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
+@@ -1374,10 +1374,8 @@
+ 	return 0;
+ }
+ 
+-/* Only the already registered private console can offer this device.
+- * Validate the software prefix before the generic generation decision.
+- * The offer is single-use, even on failure. lkpi_npe_probe clears seen
+- * on return from the reserved callback. Never issue CLAIM here. */
++#include "i915n_adln_runtime.h"
++
+ static noinline int
+ i915n_adln_preflight(struct drm_i915_private *i915, struct pci_dev *d)
+ {
+@@ -1407,6 +1405,8 @@
+ 		    pci_get_drvdata(d) != &i915->drm || GRAPHICS_VER(i915) != 12))
+ 			ret = -EIO;
+ 	}
++	if (!ret)
++		ret = i915n_adln_runtime(i915);
+ 
+ 	/* No GT state exists. Discard only the temporary software offer,
+ 	 * including a partially populated set of callbacks on EINVAL. */
+--- /dev/null
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_adln_runtime.h
+@@ -0,0 +1,39 @@
++/* SPDX-License-Identifier: MIT */
++/*
++ * Only the software part of early probe is valid here. ADL-N has no
++ * GMD_ID registers. Reject a contradictory table before entering the IP
++ * helper, whose GMD path would map the device. Never take a second offer.
++ */
++static noinline int
++i915n_adln_runtime(struct drm_i915_private *i915)
++{
++	const struct intel_device_info *info = INTEL_INFO(i915);
++	const struct intel_runtime_info *rt = RUNTIME_INFO(i915);
++	struct i915n_check3 *c = &i915->i915n.check3;
++	u64 epoch = 0;
++	int ret;
++
++	if (!c->prepared || !c->private_epoch || c->owner || c->i915 ||
++	    i915->i915n.phase != I915N_NEW || READ_ONCE(i915->i915n.closed) ||
++	    i915->params.enable_guc || !i915->drm.registered ||
++	    i915->drm.primary || i915->drm.render)
++		return -EIO;
++	if (!IS_ALDERLAKE_P_N(i915) || INTEL_DEVID(i915) != 0x46d4 ||
++	    INTEL_REVID(i915) || HAS_GMD_ID(i915) || GRAPHICS_VER(i915) != 12 ||
++	    !(info->platform_engine_mask & BIT(RCS0)) ||
++	    rt->ppgtt_type != INTEL_PPGTT_FULL || rt->ppgtt_size != 48 ||
++	    !(rt->page_sizes & I915_GTT_PAGE_SIZE_4K) || info->dma_mask_size != 39 ||
++	    INTEL_GRAPHICS_STEP(i915) != STEP_NONE || INTEL_MEDIA_STEP(i915) != STEP_NONE)
++		return -EOPNOTSUPP;
++
++	intel_device_info_runtime_init_early(i915);
++	intel_step_init(i915);
++	if (rt->media.ip.ver != rt->graphics.ip.ver ||
++	    rt->media.ip.rel != rt->graphics.ip.rel ||
++	    INTEL_GRAPHICS_STEP(i915) != STEP_A0 || INTEL_MEDIA_STEP(i915) != STEP_A0)
++		return -EIO;
++	ret = lkpi_npe_probe_epoch(&i915->drm, false, &epoch);
++	if (ret)
++		return ret < 0 ? ret : -EIO;
++	return epoch && epoch == c->private_epoch ? 0 : -EIO;
++}

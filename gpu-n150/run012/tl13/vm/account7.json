@@ -291,8 +291,8 @@
   },
   "iris_run": 52354138282,
   "paired": {
-    "A0": "210c878c439b72f1a208d43aba4b012ad27cbb70",
-    "A1": "27f066580b6637d049774d837eadb4596aa5c3b6",
+    "A0": "a38b48bb4a19fc3bb64cea481f579965d5f7463c",
+    "A1": "5c0434698142836cac728c85d7c73817139c2465",
     "gate": "901aced30d99b1f8d83561dc81ceb2fbdfe5e165"
   },
   "scope": "CPU shim virtual ranges and static paired contracts only. No proof of domain attachment, actual GEM identities or hardware mappings.",

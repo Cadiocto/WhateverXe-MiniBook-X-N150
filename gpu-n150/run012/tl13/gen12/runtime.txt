@@ -1,0 +1,16 @@
+A0
+BEFORE preflight: step NONE, 8 inconsistent inputs not checked. Guard still refuses Gen12.
+AFTER preflight: ADL-N 46D4 graphics/media IP 12, A0/A0. 8 table and 3 final epoch refusals.
+0000000000000000 t i915n_adln_runtime
+headless stock identical driver objects
+display paired identical driver objects
+display stock identical driver objects
+Linux CPU. No device, MMIO, CLAIM or GT activation.
+A1
+BEFORE preflight: step NONE, 8 inconsistent inputs not checked. Guard still refuses Gen12.
+AFTER preflight: ADL-N 46D4 graphics/media IP 12, A0/A0. 8 table and 3 final epoch refusals.
+0000000000000000 t i915n_adln_runtime
+headless stock identical driver objects
+display paired identical driver objects
+display stock identical driver objects
+Linux CPU. No device, MMIO, CLAIM or GT activation.

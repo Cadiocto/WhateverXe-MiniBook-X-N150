@@ -16,6 +16,7 @@
 struct intel_device_info {
     struct { struct {struct {int ver;} ip;} graphics;} __runtime;
     bool require_force_probe;
+    unsigned platform_engine_mask, dma_mask_size;
 };
 struct intel_display { int active; };
 struct pci_device_id { uintptr_t driver_data; };
@@ -150,6 +151,10 @@ int main(void)
         p.lp_stage = &stage;
         dev.drm.dev = &p.dev;
         calls = 0;
+#ifdef ADLN_RUNTIME
+        runtime=(struct intel_runtime_info){.ppgtt_type=INTEL_PPGTT_FULL,
+            .ppgtt_size=48,.page_sizes=I915_GTT_PAGE_SIZE_4K};
+#endif
         if (scenario >= 13) {
             dev.drm.registered = true;
             switch (scenario) {
@@ -175,6 +180,13 @@ int main(void)
 #endif
         assert(i915_pci_probe(&p,&match)==-want);
 #ifdef ADLN_PREFLIGHT
+#ifdef ADLN_RUNTIME
+        assert(runtime.gfx==(scenario==13 ? STEP_A0 : STEP_NONE));
+        assert(runtime.video==runtime.gfx);
+        if (scenario==13) {
+            assert(stage.check3_seen==&ops && calls==4);
+        } else
+#endif
         if (scenario==13 || scenario==26 || scenario==29) {
             assert(stage.check3_seen==&ops && calls==(scenario==29 ? 2 : 3));
         } else {

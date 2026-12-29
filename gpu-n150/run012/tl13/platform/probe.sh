@@ -30,6 +30,8 @@ if not pre.index('GRAPHICS_VER(i915) > 9') < pre.index('i915n_private_prepare(i9
 prefix=body(driver,'static int i915n_private_prepare(')
 if 'i915n_adln_preflight(i915, pdev)' in pre:
     assert pre.index('i915n_adln_preflight(i915, pdev)') < pre.index('GRAPHICS_VER(i915) > 9')
+    if '#include "i915n_adln_runtime.h"' in driver:
+        prefix+='#define ADLN_RUNTIME\n#include "runtime-fixture.h"\n'
     prefix+='#define ADLN_PREFLIGHT\nstatic noinline int'+body(driver,'i915n_adln_preflight(')
 unit=prefix+'static struct drm_i915_private *'+body(driver,'i915_driver_create(')+pre+'''
     (void)display;
@@ -42,6 +44,6 @@ out_pci_disable:
     body(pci,'static bool intel_mmio_bar_valid(')+body(pci,'static int i915_pci_probe(')
 (out/'probe.inc').write_text(unit)
 PY
-gcc -Wall -Wextra -Werror -O1 -std=gnu11 -I"$t" -I"$i" -fsanitize=address,undefined \
+gcc -Wall -Wextra -Werror -O1 -std=gnu11 -I"$t" -I"$d" -I"$i" -fsanitize=address,undefined \
     -fno-sanitize-recover=all -no-pie "$d/probe.c" -o "$t/check"
 "$t/check"
