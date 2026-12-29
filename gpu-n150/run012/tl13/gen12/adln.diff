@@ -1,0 +1,72 @@
+--- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
++++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915_driver.c
+@@ -1373,6 +1373,49 @@
+ 	c->private_epoch = epoch;
+ 	return 0;
+ }
++
++/* Only the already registered private console can offer this device.
++ * Validate the software prefix before the generic generation decision.
++ * The offer is single-use, even on failure. lkpi_npe_probe clears seen
++ * on return from the reserved callback. Never issue CLAIM here. */
++static noinline int
++i915n_adln_preflight(struct drm_i915_private *i915, struct pci_dev *d)
++{
++	struct i915n_check3 *c = &i915->i915n.check3;
++	int guc = i915->params.enable_guc;
++	u64 epoch = 0;
++	int ret;
++
++	if (!d || !d->bus || pci_domain_nr(d->bus) || pci_dev_id(d) != 0x10 ||
++	    d->vendor != 0x8086 || d->device != 0x46d4 || d->revision ||
++	    d->subsystem_vendor != 0x1e50 || d->subsystem_device != 0x8039 ||
++	    (d->class >> 16) != PCI_BASE_CLASS_DISPLAY ||
++	    i915->drm.dev != &d->dev || pci_get_drvdata(d) != &i915->drm ||
++	    GRAPHICS_VER(i915) != 12 || !IS_ALDERLAKE_P_N(i915))
++		return -ENODEV;
++	if (i915->i915n.phase != I915N_NEW || READ_ONCE(i915->i915n.closed) ||
++	    c->prepared || c->owner || c->i915 || c->private_epoch)
++		return -EBUSY;
++
++	ret = i915n_private_prepare(i915);
++	if (!ret) {
++		ret = lkpi_npe_probe_epoch(&i915->drm, false, &epoch);
++		if (!ret && (!epoch || !c->prepared || c->private_epoch != epoch ||
++		    i915->params.enable_guc || i915->i915n.phase != I915N_NEW ||
++		    READ_ONCE(i915->i915n.closed) || !i915->drm.registered ||
++		    i915->drm.primary || i915->drm.render ||
++		    pci_get_drvdata(d) != &i915->drm || GRAPHICS_VER(i915) != 12))
++			ret = -EIO;
++	}
++
++	/* No GT state exists. Discard only the temporary software offer,
++	 * including a partially populated set of callbacks on EINVAL. */
++	c->prepared = false;
++	c->private_epoch = 0;
++	memset(&c->installed, 0, sizeof(c->installed));
++	i915->params.enable_guc = guc;
++	return ret > 0 ? -EIO : ret;
++}
+ #endif
+
+ /**
+@@ -1404,6 +1447,19 @@
+ 		pci_disable_device(pdev);
+ 		return PTR_ERR(i915);
+ 	}
++
++#if defined(__illumos__) && defined(IMMU_NPE_RETIRE) && !defined(I915N_DISPLAY)
++	if (GRAPHICS_VER(i915) == 12 && i915->drm.registered &&
++	    !i915->drm.primary && !i915->drm.render) {
++		ret = i915n_adln_preflight(i915, pdev);
++		if (ret) {
++			pci_disable_device(pdev);
++			return ret;
++		}
++		/* Software readiness does not establish GT memory coverage,
++		 * a render client or a DRAIN provider. Keep the guard below. */
++	}
++#endif
+
+ #ifdef __illumos__
+ 	/*

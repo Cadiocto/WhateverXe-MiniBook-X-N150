@@ -9,6 +9,9 @@ root=$(realpath "${1:?A0 or A1}")
 i="$root/usr/src/contrib/linux/drivers/gpu/drm/i915"
 t=$(mktemp -d)
 trap 'rm -rf "$t"' EXIT
+mkdir "$t/linux"
+printf 'struct mutex { int held; };\n' >"$t/linux/mutex.h"
+sed -n '/^const struct i915n_check3_owner \*$/,/^}/p' "$root/usr/src/uts/common/io/linuxkpi/src/lkpi_pci.c" > "$t/offer.inc"
 python3 -IB - "$i" "$t" <<'PY'
 import sys
 from pathlib import Path
@@ -24,7 +27,11 @@ reserved=body(driver,'static int i915_driver_probe_reserved(')
 pre=reserved[:reserved.index('\n\tret = i915_driver_early_probe(')]
 if not pre.index('GRAPHICS_VER(i915) > 9') < pre.index('i915n_private_prepare(i915)'):
     raise ValueError('recheck generation path')
-unit='static struct drm_i915_private *'+body(driver,'i915_driver_create(')+pre+'''
+prefix=body(driver,'static int i915n_private_prepare(')
+if 'i915n_adln_preflight(i915, pdev)' in pre:
+    assert pre.index('i915n_adln_preflight(i915, pdev)') < pre.index('GRAPHICS_VER(i915) > 9')
+    prefix+='#define ADLN_PREFLIGHT\nstatic noinline int'+body(driver,'i915n_adln_preflight(')
+unit=prefix+'static struct drm_i915_private *'+body(driver,'i915_driver_create(')+pre+'''
     (void)display;
     (void)cleanup_ret;
     abort();
@@ -35,6 +42,6 @@ out_pci_disable:
     body(pci,'static bool intel_mmio_bar_valid(')+body(pci,'static int i915_pci_probe(')
 (out/'probe.inc').write_text(unit)
 PY
-gcc -Wall -Wextra -Werror -O1 -std=gnu11 -I"$t" -fsanitize=address,undefined \
+gcc -Wall -Wextra -Werror -O1 -std=gnu11 -I"$t" -I"$i" -fsanitize=address,undefined \
     -fno-sanitize-recover=all -no-pie "$d/probe.c" -o "$t/check"
 "$t/check"

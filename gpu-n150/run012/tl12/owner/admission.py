@@ -58,8 +58,14 @@ int main(void) {
         sp.run([binary], check=True)
     loc = driver[:driver.index(expr[1])].count('\n') + 1
     print(src.name, hashlib.sha256(driver.encode()).hexdigest(), 'i915_driver.c', loc)
-    print('8086:46D4 -> ADLN -> adl_p_info -> Gen12. Probe predicate rejects before',
-          'private_prepare (-ENODEV). 20 CPU predicate cases. No hardware.')
+    if 'i915n_adln_preflight(i915, pdev)' in probe:
+        require(probe.index('i915n_adln_preflight(i915, pdev)') < probe.index(branch),
+                'private preflight order')
+        print('8086:46D4 -> ADLN -> adl_p_info -> Gen12. Private preflight precedes the',
+              'generic ENODEV guard. 20 CPU predicate cases. No hardware.')
+    else:
+        print('8086:46D4 -> ADLN -> adl_p_info -> Gen12. Probe predicate rejects before',
+              'private_prepare (-ENODEV). 20 CPU predicate cases. No hardware.')
 
 
 if __name__ == '__main__':
