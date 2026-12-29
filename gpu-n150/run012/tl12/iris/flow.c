@@ -14,6 +14,14 @@ static const char *test;
 static u32 fixture_ctx = 88, fixture_target = 41, fixture_signal = DRM_FIXTURE_HANDLE;
 static bool baseline;
 static int original;
+#ifdef TEST_FD
+/* Linux only. The local file table identifies the drm_file for our ioctl mock. */
+#ifndef F_DUPFD_QUERY
+#define F_DUPFD_QUERY 1027
+#endif
+static int anchor, offered = -1;
+static bool foreign_open, alias;
+#endif
 static unsigned reads, locks, stops, drops, stale, detached, binds;
 static struct drm_i915_private d = { .i915n.phase = I915N_LIVE };
 static struct i915n_check3 *const state = &d.i915n.check3;
@@ -123,8 +131,15 @@ int __wrap_ioctl(int fd, unsigned long cmd, ...)
 	struct n150_check3_frame *m = va_arg(ap, struct n150_check3_frame *);
 	va_end(ap);
 	assert(m && !memcmp(m->id, id.word, sizeof(id.word)));
-	binds += m->op == N150_C3_BIND;
-	int ret = n150_check3_ioctl(&d.drm, m, &file);
+	struct drm_file *opened = &file;
+#ifdef TEST_FD
+	int same = fcntl(anchor, F_DUPFD_QUERY, fd);
+	assert(same == 0 || same == 1);
+	if (!same) opened = &other;
+	if (m->op == N150_C3_END) assert(same);
+#endif
+	binds += opened == &file && m->op == N150_C3_BIND;
+	int ret = n150_check3_ioctl(&d.drm, m, opened);
 	assert(!state->lock.held && !locks);
 	if (ret < 0) {
 		errno = -ret;
@@ -140,6 +155,19 @@ int n150_iris_check3_v1(unsigned p, unsigned b, void *sync, int *fd,
 {
 	assert((!p && !b && !sync) || (p == 10 && b == 11));
 	*fd = original;
+#ifdef TEST_FD
+	if (p && ((sync && strstr(test, "-job")) || (!sync && strstr(test, "-bind")))) {
+		alias = !strncmp(test, "alias-", 6);
+		offered = alias ? dup(original) : open("/dev/null", O_RDWR);
+		assert(offered >= 0 && offered != original);
+		if (!strncmp(test, "reuse-", 6)) {
+			assert(dup2(offered, original) == original);
+			*fd = original;
+		} else *fd = offered;
+		foreign_open = !alias;
+		assert(fcntl(anchor, F_DUPFD_QUERY, *fd) == alias);
+	}
+#endif
 	*context = fixture_ctx + (p && scenario("wrong-ctx"));
 	*handle = p ? fixture_target + (sync && scenario("wrong-handle")) : 0;
 	*signal = sync ? fixture_signal : 0;
@@ -218,6 +246,10 @@ int main(int argc, char **argv)
 	baseline = argc == 3 && !strcmp(argv[2], "--baseline");
 	original = open("/dev/null", O_RDWR);
 	assert(original >= 0);
+#ifdef TEST_FD
+	anchor = dup(original);
+	assert(anchor >= 0 && fcntl(anchor, F_DUPFD_QUERY, original)==1);
+#endif
 	struct i915n_check3 *c = state;
 	struct drm_i915_gem_object code = { .pins = 1, .refs = 1, .base.size = 65536 };
 	struct i915n_check3_owner ops = { .valid = valid, .verify = verify,
@@ -252,6 +284,18 @@ int main(int argc, char **argv)
 	if (scenario("prewritten")) words[FIRST_TARGET] ^= UINT32_C(0x9e3779b9);
 	if (scenario("bad-page")) pages[1].pa += 4096;
 	int error = first_iris_bind(10, 11, &b);
+#ifdef TEST_FD
+	if (strstr(test, "-bind")) {
+#ifdef PRIOR_FD
+		assert(!error == !strncmp(test, "reuse-", 6));
+#else
+		assert(!error == alias);
+		if (foreign_open) assert(error == EPERM && state->file == &file);
+#endif
+		printf("%s %s result=%d ", test, foreign_open ? "distinct" : "same", error);
+		if (error) goto finish;
+	}
+#endif
 	if (scenario("wrong-ctx") || scenario("bad-page") || scenario("prewritten")) {
 		assert(error && binds == !scenario("wrong-ctx"));
 		goto finish;
@@ -278,6 +322,18 @@ int main(int argc, char **argv)
 	struct dma_fence swapped = rq.fence;
 	so.f = scenario("swapped-fence") ? &swapped : &rq.fence;
 	error = first_iris_submission(&d, &j);
+#ifdef TEST_FD
+	if (strstr(test, "-job")) {
+#ifdef PRIOR_FD
+		assert(!error == !strncmp(test, "reuse-", 6));
+#else
+		assert(!error == alias);
+		if (foreign_open) assert(error == EPERM && state->file == &file);
+#endif
+		printf("%s %s result=%d ", test, foreign_open ? "distinct" : "same", error);
+		if (error) goto finish;
+	}
+#endif
 	assert(!swapped.refs && !rq.fence.refs);
 	if (scenario("wrong-handle") || scenario("swapped-fence")) {
 		assert(error && !observations);
@@ -321,6 +377,9 @@ finish:
 		free(eb.fences);
 	}
 	assert(!so.refs && code.refs == 1 && code.pins == 1);
+#ifdef TEST_FD
+	assert(offered >= 0 && !close(offered) && !close(anchor));
+#endif
 	assert(!close(original));
 	printf("RAM %s reads=%u drops=%u stale=%u detached=%u stop_errno=%d\n",
 	    test, reads, drops, stale, detached, error);

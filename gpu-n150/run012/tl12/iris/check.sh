@@ -18,6 +18,11 @@ if [[ $# == 4 ]]; then
     if [[ ${CHECK_PRIOR_SG:-0} == 1 ]]; then flags+=(-DPRIOR_SG); fi
     if [[ ${CHECK_PRIOR_IDENTITY:-0} == 1 || ${CHECK_PRIOR_ORIGIN:-0} == 1 ]]; then flags+=(-DPRIOR_IDENTITY); fi
 fi
+if [[ -n ${CHECK_FD_MODE:-} ]]; then
+    [[ $# == 1 && ( $CHECK_FD_MODE == prior || $CHECK_FD_MODE == after ) ]]
+    flags+=(-DTEST_FD -D_GNU_SOURCE)
+    if [[ $CHECK_FD_MODE == prior ]]; then flags+=(-DPRIOR_FD); fi
+fi
 t=$(mktemp -d)
 trap 'rm -rf "$t"' EXIT
 cd "$t"
@@ -35,6 +40,12 @@ gcc "${flags[@]}" -std=gnu11 -O1 -g -Wall -Wextra -Werror -fno-omit-frame-pointe
     -DCHECK3_LINK_IRIS -Wl,--wrap=ioctl -I. -Iclient -I"$i" \
     -I"$src/usr/src/contrib/linux/include/uapi/drm" \
     "$tl11/first/providers.c" "$here/flow.c" -o flow
+if [[ -n ${CHECK_FD_MODE:-} ]]; then
+    for test in {alias,reopen,reuse}-{bind,job}; do
+        timeout 10s ./flow "$test"
+    done
+    exit 0
+fi
 if [[ $# == 4 ]]; then
     python3 -IB "$here/../../tl13/iris/replay.py" "$old" "$new" .
     python3 -IB "$here/../../tl13/iris/reference.py" "$six" .

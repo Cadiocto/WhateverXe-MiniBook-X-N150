@@ -26,7 +26,8 @@ extern iris_probe n150_iris_check3_v1;
 /* Dedicated single-thread client. The owner, its watchdog and quarantine
  * live in the driver and do not depend on TLS or a userspace destructor. */
 static _Thread_local struct {
-    int fd, original;
+    int fd;
+    dev_t node;
     pid_t pid;
     iris_probe *probe;
     unsigned program, name;
@@ -71,7 +72,7 @@ poison(int error)
 /* Compare every byte, including reserved and not-yet-produced output. Each
  * response appends one step to the previously accepted kernel record. */
 static int
-exchange(unsigned op, uint32_t value)
+exchange(int fd, unsigned op, uint32_t value)
 {
     struct n150_check3_frame msg = {
         .version = N150_C3_VERSION, .bytes = sizeof(msg), .op = op
@@ -88,7 +89,7 @@ exchange(unsigned op, uint32_t value)
     }
     expected.op = op;
     /* Never retry a state-changing ioctl after an ambiguous return. */
-    int result = ioctl(client.fd, DRM_IOCTL_I915_N150_CHECK3, &msg);
+    int result = ioctl(fd, DRM_IOCTL_I915_N150_CHECK3, &msg);
     if (result < 0 && errno == EAGAIN && op == N150_C3_RETIRED)
         return EAGAIN;
     if (result)
@@ -155,18 +156,22 @@ first_npe_begin(const struct first_id *n, struct first_ticket *t)
     if (err)
         return poison(err);
     struct stat s;
-    if (fd < 0 || !ctx || handle || signal || fstat(fd, &s) || !S_ISCHR(s.st_mode))
+    if (fd < 0 || !ctx || handle || signal)
         return poison(EPROTO);
     client.fd = fcntl(fd, F_DUPFD_CLOEXEC, 3);
     if (client.fd < 0)
         return poison(errno);
-    client.original = fd;
+    if (fstat(client.fd, &s) || !S_ISCHR(s.st_mode)) {
+        (void)close(client.fd);
+        return poison(EPROTO);
+    }
+    client.node = s.st_rdev;
     client.pid = getpid();
     client.id = *n;
     client.live = true;
     /* A copyout fault or interruption can hide a completed BEGIN. */
     t->abort_required = true;
-    err = exchange(N150_C3_BEGIN, ctx);
+    err = exchange(client.fd, N150_C3_BEGIN, ctx);
     if (err)
         return err;
     const struct n150_c3_grant *g = &client.last.grant;
@@ -187,6 +192,30 @@ first_npe_begin(const struct first_id *n, struct first_ticket *t)
     return 0;
 }
 
+/* Pin the current Iris file for BIND/JOB. A matching device number is
+ * only a routing check. The kernel compares the actual drm_file to the
+ * one retained at BEGIN before dispatching either operation. Using the
+ * old duplicate here would hide a reopen at the original fd number.
+ * Keep that duplicate for RETIRED and END even on an identity error. */
+static int
+iris_exchange(int offered, unsigned op, uint32_t value)
+{
+    struct stat s;
+    if (offered < 0)
+        return poison(EPROTO);
+    int current = fcntl(offered, F_DUPFD_CLOEXEC, 3);
+    if (current < 0)
+        return poison(errno);
+    int err;
+    if (fstat(current, &s) || !S_ISCHR(s.st_mode) || s.st_rdev != client.node)
+        err = poison(EPROTO);
+    else
+        err = exchange(current, op, value);
+    if (close(current) && !err)
+        err = poison(errno);
+    return err;
+}
+
 int
 first_iris_bind(unsigned p, unsigned b, struct first_binding *a)
 {
@@ -197,9 +226,9 @@ first_iris_bind(unsigned p, unsigned b, struct first_binding *a)
     int err = client.probe(p, b, NULL, &fd, &ctx, &handle, &signal);
     if (err)
         return poison(err);
-    if (fd != client.original || ctx != client.last.ctx_id || !handle || signal)
+    if (ctx != client.last.ctx_id || !handle || signal)
         return poison(EPROTO);
-    err = exchange(N150_C3_BIND, handle);
+    err = iris_exchange(fd, N150_C3_BIND, handle);
     if (err)
         return err;
     client.program = p;
@@ -222,10 +251,10 @@ first_iris_submission(void *sync, struct first_submission *j)
     int err = client.probe(client.program, client.name, sync, &fd, &ctx, &handle, &signal);
     if (err)
         return poison(err);
-    if (fd != client.original || ctx != client.last.ctx_id ||
+    if (ctx != client.last.ctx_id ||
         handle != client.last.handle || !signal)
         return poison(EPROTO);
-    err = exchange(N150_C3_JOB, signal);
+    err = iris_exchange(fd, N150_C3_JOB, signal);
     if (err)
         return err;
     const struct n150_c3_job *job = &client.last.job;
@@ -241,7 +270,7 @@ first_rcs_retired(struct first_engine *e)
 {
     if (!e || !at(N150_C3_JOB))
         return EINVAL;
-    int err = exchange(N150_C3_RETIRED, 0);
+    int err = exchange(client.fd, N150_C3_RETIRED, 0);
     if (err)
         return err;
     const struct n150_c3_job *job = &client.last.job;
@@ -266,7 +295,7 @@ first_npe_end(const struct first_id *n, struct first_stop *s)
         memcmp(n->word, client.id.word, sizeof(n->word)))
         return EPERM;
     client.live = false;
-    int err = exchange(N150_C3_END, 0);
+    int err = exchange(client.fd, N150_C3_END, 0);
     client.pending = err == EBUSY && client.ticket.generation != 0;
     if (close(client.fd) && !err)
         err = errno;
