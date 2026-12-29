@@ -1,0 +1,26 @@
+52351992402 18082985296 2416 SHA256 CRC OK
+52351992402 18081791946 368 SHA256 CRC OK
+52351992402 18076437872 368 SHA256 CRC OK
+52351992402 18076398641 2416 SHA256 CRC OK
+52372273115 18081254906 87 SHA256 CRC OK
+52340382381 18069177471 6 SHA256 CRC OK
+52342118296 18070500841 6 SHA256 CRC OK
+52354138282 18075511080 6 SHA256 CRC OK
+paired trees #12 {'A0': '4ff3fccef4e012d01979fb55e8a78f096637096a', 'A1': 'ac67e304c8a99ea649238723d3444cd13ed61920', 'ddi': 'a11e5592f13e2ec7975a7a5e804fefe023836494', 'gate': '7b2d6fe241bde941308ef2b6fa922129e6807490'} changed in reviewed revision ['A0', 'A1', 'gate']
+paired 20 ELF, vgatext_npe_check3 [('providers/vgatext.elf', 'definition')] named imports 0
+paired A0 cd4a381286ada523df9200bf67c97b7640d9d516472f8ee4d1047a754e6b654a Gen12 rejection in object and linked module before private_prepare
+paired A1 6c81dbaadbcc17e724a20c8eaf6ef91ef60c4fe6090598aec93b84f4350d64f3 Gen12 rejection in object and linked module before private_prepare
+stock trees #12 {'A0': '4ff3fccef4e012d01979fb55e8a78f096637096a', 'A1': 'ac67e304c8a99ea649238723d3444cd13ed61920', 'ddi': 'a11e5592f13e2ec7975a7a5e804fefe023836494', 'gate': '7b2d6fe241bde941308ef2b6fa922129e6807490'} changed in reviewed revision ['A0', 'A1', 'gate']
+stock 20 ELF, vgatext_npe_check3 [] named imports 0
+Linux #25 input bee48f32d8a4456468d56e40fdc32720b8f3cc5e e500bf204c4aaf87b8d7ee103b5889b8d7449fd5
+A0 words GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, 3 lease losses, 3 wrong kmap pages, fence and read errors passed
+A0 halt Headless GT: 3 streamers, three observations including after GGTT restore, 88 refusals and 6 changed retries, no extra STOP, wake references balanced. RAM only.
+A0 poststop Private remove: MSI, INTx, block MSI, 72 refusals, retry before STOP, no repeated DDI release, GT/GGTT/scratch/MMIO order, detach only after success. RAM only.
+A1 words GEM host readback: 2 clean, 6144 corrupt words rejected, 96 STOP positions, busy, pending, missing reservation, 3 lease losses, 3 wrong kmap pages, fence and read errors passed
+A1 halt Headless GT: 3 streamers, three observations including after GGTT restore, 88 refusals and 6 changed retries, no extra STOP, wake references balanced. RAM only.
+A1 poststop Private remove: MSI, INTx, block MSI, 72 refusals, retry before STOP, no repeated DDI release, GT/GGTT/scratch/MMIO order, detach only after success. RAM only.
+NOOP ef6efbf921a82c177595c6003cc9d9cc2f385483cdc225c659b870422fe49057 725 pages, writes [3, 8]
+NOOP 18d21866c4d46f737d36005b61dba92768c45ebed5e3745567271bdaa54602fd 725 pages, writes [1, 3, 8]
+NOOP byte 164 d8 -> dc. Four identical batches b084f3193824cbe9c894f10c660c336795b3df3417dbd5d943120a54ea8e978b
+Indirect fixture only. One reference and seven rejected changes.
+Independent static subset. No new firmware, VM, kernel or hardware run.

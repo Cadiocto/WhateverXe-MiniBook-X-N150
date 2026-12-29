@@ -28,8 +28,17 @@ echo "Private Mesa and noop replay completed. No GPU execution."
 backend="$work/private/mesa/src/gallium/drivers/iris/i915/iris_kmd_backend.c"
 python3 -IB "$here/roles.py" "$backend" > "$work/annotated.c"
 cp "$work/annotated.c" "$backend"
+# Instrument only the disposable second build. Keep the two NOOP calls separate.
+aux="$here/../../tl13/lead-cross/review/test/mesa-aux.diff"
+git -C "$work/private/mesa" apply --check "$aux"
+git -C "$work/private/mesa" apply "$aux"
+git -C "$work/private/mesa" apply --reverse --check "$aux"
+sha256sum "$aux"
+echo TL13_ROLES_BEGIN
 ninja -C "$work/private/build" -j"${JOBS:-2}" src/gallium/targets/dri/libgallium-26.2.7.so
 N150_SHIM_STATE="$work/readonly.bin" INTEL_DEBUG=cs bash "$v/first/noop/check.sh" "$work/private" "$work/control" "$pair" "$work/roles" 2>&1 | tee "$work/writers.log"
+echo TL13_ROLES_END
+python3 -IB "$here/../../tl13/iris/auxiliary.py" "$work/roles/observed.bin" "$work/writers.log"
 cmp "$work/replay/observed.bin" "$work/roles/observed.bin"
 test "$(grep -c '^CPU writer .* role=target$' "$work/writers.log")" = 2
 test "$(grep -c '^CPU writer .* role=fine-fence$' "$work/writers.log")" = 2

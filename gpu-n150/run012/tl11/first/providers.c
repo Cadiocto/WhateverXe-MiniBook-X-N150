@@ -292,11 +292,19 @@ int
 first_npe_receive(const struct first_id *n, n150_reader *take, void *endpoint,
     struct n150_receipt *out)
 {
-    if (!n || !take || !endpoint || !out)
+    if (!out)
         return EINVAL;
+    /* Match n150_receive on local rejections. Never leave a previous
+     * diagnostic in a reused result slot, even after a complete TAKE. */
+    if (!n || !take || !endpoint) {
+        *out = (struct n150_receipt){0};
+        return EINVAL;
+    }
     if (!client.pending || client.live || client.pid != getpid() ||
-        memcmp(n->word, client.id.word, sizeof(n->word)))
+        memcmp(n->word, client.id.word, sizeof(n->word))) {
+        *out = (struct n150_receipt){0};
         return EPERM;
+    }
     client.pending = false;
     int err = n150_receive(&client.last, take, endpoint, out);
     if (err == EAGAIN)

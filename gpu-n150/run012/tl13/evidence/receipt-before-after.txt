@@ -1,0 +1,36 @@
+Original assertion reproduced: Assertion `!memcmp(&result,&empty,sizeof result)' failed.
+PASS Linux stream good, END once, simulated GPU
+PASS Linux stream timeout, END once, simulated GPU
+PASS Linux stream disconnect, END once, simulated GPU
+PASS Linux stream idle, END once, simulated GPU
+PASS Linux stream drain, END once, simulated GPU
+PASS Linux stream missing, END once, simulated GPU
+PASS Linux stream reopen, END once, simulated GPU
+PASS Linux stream wrong, END once, simulated GPU
+PASS Linux stream fork, END once, simulated GPU
+PASS Linux stream deadline, END once, simulated GPU
+PASS Linux stream stale, END once, simulated GPU
+PASS Linux stream job, END once, simulated GPU
+PASS Linux stream early_eof, END once, simulated GPU
+PASS Linux stream short, END once, simulated GPU
+PASS Linux stream extra, END once, simulated GPU
+PASS Linux stream reserved, END once, simulated GPU
+PASS Linux stream status, END once, simulated GPU
+PASS Linux stream retry_data, END once, simulated GPU
+PASS Linux stream no_eof, END once, simulated GPU
+PASS Linux stream cancel, END once, simulated GPU
+01 PASS RAM
+02 PASS RAM
+03 PASS RAM
+04 PASS RAM
+05 PASS RAM
+06 PASS RAM
+07 PASS RAM
+08 PASS RAM
+09 PASS RAM
+10 PASS RAM
+11 PASS RAM
+12 PASS RAM
+13 PASS RAM
+14 PASS RAM
+Recheck with both hunks on 23496f66: stream 20, STOP 14, correlation, reverse OK

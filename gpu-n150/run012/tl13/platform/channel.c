@@ -137,6 +137,7 @@ int main(int argc, char **argv)
     struct first_engine eng;
     struct first_stop final;
     struct n150_receipt result;
+    const struct n150_receipt empty = {0};
     assert(!first_npe_begin(&id,&t));
     if (strcmp(kind,"cancel")) {
         assert(!first_iris_bind(19,56,&b));
@@ -149,7 +150,9 @@ int main(int argc, char **argv)
         pid_t extra=fork();
         assert(extra>=0);
         if (!extra) {
+            memset(&result, 0x5a, sizeof result);
             assert(first_npe_receive(&id,c3_read_once,&e,&result)==EPERM);
+            assert(!memcmp(&result,&empty,sizeof result));
             assert(c3_read_once(&e,&result)==EPERM);
             _exit(0);
         }
@@ -158,7 +161,9 @@ int main(int argc, char **argv)
     if (!strcmp(kind,"wrong")) {
         struct first_id other = id;
         other.word[2]++;
+        memset(&result, 0x5a, sizeof result);
         assert(first_npe_receive(&other,c3_read_once,&e,&result)==EPERM);
+        assert(!memcmp(&result,&empty,sizeof result));
     }
     if (!strcmp(kind,"reopen") || !strcmp(kind,"deadline")) {
         if (!strcmp(kind,"reopen")) assert(dup2(fd,e.fd)==e.fd);
@@ -196,7 +201,12 @@ int main(int argc, char **argv)
         assert(e.fd==-1);
         reap(child);
     }
+    /* In "good", result still has the valid stop from the first TAKE. */
     assert(first_npe_receive(&id,c3_read_once,&e,&result)==EPERM);
+    assert(!memcmp(&result,&empty,sizeof result));
+    memset(&result, 0x5a, sizeof result);
+    assert(first_npe_receive(&id,NULL,&e,&result)==EINVAL);
+    assert(!memcmp(&result,&empty,sizeof result));
     close(fd);
     printf("PASS Linux stream %s, END once, simulated GPU\n", kind);
     return 0;

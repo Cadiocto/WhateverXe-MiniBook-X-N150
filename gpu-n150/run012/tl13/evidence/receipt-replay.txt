@@ -1,0 +1,10 @@
+{'sha256': '9f00e7df61adb3fcda7cd1160312283a19c68b876a990ac400c866645b24e995', 'dependencies': ['ld-linux-x86-64.so.2', 'libEGL.so.1', 'libGLESv2.so.2', 'libc.so.6'], 'synthetic': 16, 'receipt_matrix': 14, 'hardware': 'NOT TESTED'}
+CPU CHECK-3 transport nominal PASS
+CPU CHECK-3 transport nominal PASS
+Old REVIEW_ONLY for either internally consistent bundle. 2 matched REVIEW_ONLY,
+2 whole stale bundles, different generation, missing anchor, 2 alien receipts refused.
+words: 3072 single-bit changes rejected, 3 length failures rejected
+frame bytes: 1120 single-bit changes rejected, 3 length failures rejected
+receipt bytes: 240 single-bit changes rejected, 3 length failures rejected
+status bytes: 43 single-bit changes rejected, 3 length failures rejected
+CPU fixtures only. No physical submission, timing, ownership or DMA observations. HOLD
