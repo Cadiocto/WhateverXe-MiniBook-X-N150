@@ -1,0 +1,81 @@
+name: OI N150 TL13 isolated CHECK-3 client
+run-name: TL13 client · ${{ github.sha }}
+on:
+  push:
+    branches: [agent/oi-intel-n150-gpu]
+    paths: [gpu-n150/run012/tl13/client/request.txt]
+permissions:
+  contents: read
+concurrency:
+  group: oi-n150-tl13-client
+  cancel-in-progress: false
+
+jobs:
+  client:
+    if: github.repository == 'Cadiocto/WhateverXe-MiniBook-X-N150' && github.ref == 'refs/heads/agent/oi-intel-n150-gpu'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      Q: gpu-n150/run012/tl13/client
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify the isolated request and stage the same client as native TL11
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$(cat "$Q/request.txt")"
+          test "$(git diff --name-only HEAD^ HEAD)" = "$Q/request.txt"
+          mkdir evidence
+          git rev-parse HEAD HEAD^ HEAD^{tree} >evidence/input
+          bash -n "$Q/guest.sh"
+          bash "$Q/../../tl12/client/stage.sh" client-src
+          cp client-src.sha256 evidence/
+          sha256sum client-src.sha256 "$Q/guest.sh" >evidence/scripts.sha256
+      - name: Stage the pinned OpenIndiana image and check KVM
+        run: |
+          set -euo pipefail
+          sudo apt-get -q update -o Acquire::Retries=3
+          sudo apt-get -y -q install --no-install-recommends qemu-utils qemu-system-x86 ovmf zstd acl
+          python3 -IB - <<'PY'
+          import sys
+          sys.path.insert(0,'gpu-n150/ci')
+          import prepare, prepare_a01
+          prepare_a01.ensure_kvm_access()
+          prepare.machine('A1-TL11')
+          PY
+          sha256sum "$(command -v qemu-system-x86_64)" >evidence/qemu-binary.sha256
+          python3 -IBu gpu-n150/ci/kvm_preflight.py preflight --check-each-launch
+      - name: Compile the client and exercise only synthetic records in OpenIndiana
+        timeout-minutes: 20
+        uses: ./.gpu-vm
+        env:
+          RUN012_A01_VM_PHASE: vm
+        with:
+          release: '202610-build'
+          arch: x86_64
+          cpu: '4'
+          mem: '8192'
+          sync: sshfs
+          data-dir: ${{ runner.temp }}/oi-image
+          disable-cache: 'true'
+          token: ''
+          run: |
+            exec /usr/bin/bash "$GITHUB_WORKSPACE/gpu-n150/run012/tl13/client/guest.sh"
+      - name: Recheck the VM, exact client inputs, linked DSO and test results on Linux
+        run: |
+          set -euo pipefail
+          python3 -IBu gpu-n150/ci/kvm_preflight.py verify-vm --check-each-launch | tee evidence/vm-check
+          sha256sum -c evidence/scripts.sha256
+          cmp client-src.sha256 evidence/client/inputs.sha256
+          python3 -IB "$Q/../../tl12/client/review.py" evidence/client | tee evidence/review
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: TL13-client-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
