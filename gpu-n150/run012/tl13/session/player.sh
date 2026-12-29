@@ -27,7 +27,15 @@ gcc -std=gnu11 -Wall -Wextra -Werror -O2 -Itl11/media -Itl06/composition \
     -l:libGLESv2.so.2 -l:libEGL.so.1 -l:libgbm.so.1 -l:libxcb.so.1 -l:libxcb-present.so.0 \
     -o "$out/trace-test"
 LD_LIBRARY_PATH="$out/player${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ASAN_OPTIONS=detect_leaks=0 \
-    UBSAN_OPTIONS=halt_on_error=1 "$out/trace-test" > "$out/virtual.csv"
+    UBSAN_OPTIONS=halt_on_error=1 "$out/trace-test" "$out/counts.csv" > "$out/virtual.csv"
 python3 -IB tl13/media/metrics.py "$out/virtual.csv" --test
 python3 -IB tl13/media/metrics.py "$out/virtual.csv" > "$out/virtual.json"
+python3 -IB tl13/media/account.py "$out/virtual.csv" "$out/counts.csv" > "$out/account.json"
+python3 -IB - "$out/account.json" <<'PYTEST'
+import json,sys
+report=json.load(open(sys.argv[1]))['account']
+assert report['ready_before_x']==1 and report['server_skip']==3 and report['eligible']==301
+assert report['longest_loss']==3 and report['loss_runs']==2 and report['completed_non_skip']==297
+print('Player accounting: 301 eligible, 1 local ready drop, 3 server skips, 297 non-skip completions')
+PYTEST
 echo 'CPU decoder, software color conversion and synthetic VA, XCB, Present and audio only.'

@@ -38,6 +38,9 @@ cp "$r"/tl13/media/{metrics.py,timeline.inc,timeline.h,after.sha256,trace-test.c
     cd tl13/media
     git apply --no-index --whitespace=error-all "$here/media.diff"
     git apply --no-index --check -R "$here/media.diff"
+    git apply --no-index --unidiff-zero --whitespace=error-all "$here/account.diff"
+    git apply --no-index --unidiff-zero --check -R "$here/account.diff"
+    cp "$here/account.py" .
 )
 (
     cd tl11/media

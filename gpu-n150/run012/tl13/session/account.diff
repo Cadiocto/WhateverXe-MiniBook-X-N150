@@ -1,0 +1,106 @@
+--- a/after.sha256
++++ b/after.sha256
+@@ -10,2 +10,2 @@
+-f98733e2a1d21a25ce410a31eeab275311181e36fc63afa08399f413fcbe079d  timeline.h
+-6a78c5e3d2ae75691e6c69f6bbcf4bd7039a0b65ee519644b715d77525b1390b  timeline.inc
++6670443a9b8885bd9bb33f02c4e457977ac7ff7d6532a6cb98016c19f1bfc495  timeline.h
++41bca306f38bc08736b07ffacb11b2c6c5016703843cc2413daf82529bf5b8bd  timeline.inc
+--- a/timeline.h
++++ b/timeline.h
+@@ -12 +12 @@
+-    uint64_t ust,msc;
++    uint64_t ust,msc,dropped,dropped_ready;
+@@ -21,0 +22 @@
++int n150_video_account(FILE *, const struct n150_screen *);
+--- a/timeline.inc
++++ b/timeline.inc
+@@ -28 +28,2 @@
+-            prev->idle>begin || f->window!=t->window || f->selector!=t->selector ||
++            prev->idle>begin || s->dropped<prev->dropped ||
++            s->dropped_ready<prev->dropped_ready || f->window!=t->window || f->selector!=t->selector ||
+@@ -33 +34,2 @@
+-    *row=(struct n150_stamp){.submit=begin,.serial=f->serial,.video=pts,.audio=s->last_audio_us};
++    *row=(struct n150_stamp){.submit=begin,.serial=f->serial,.video=pts,.audio=s->last_audio_us,
++        .dropped=s->dropped,.dropped_ready=s->dropped_ready};
+@@ -47 +49,3 @@
+-    if (!s->frame || now<row->submit || row->serial!=s->frame->serial ||
++    if (!s->frame || now<row->submit ||
++        ((row->flags&1) && now<row->complete) || ((row->flags&2) && now<row->idle) ||
++        row->serial!=s->frame->serial ||
+@@ -106,0 +111,45 @@
++
++/* Companion to the legacy CSV. Preserve cumulative local drops per
++ * submission and final totals to detect incomplete paired exports.
++ * Gaps in variable-rate PTS do not establish frame loss. */
++int
++n150_video_account(FILE *out,const struct n150_screen *s)
++{
++    if (!out || !s || !s->trace.finished || s->trace.invalid || s->events ||
++        !s->submitted || s->submitted>N150_TRACE_ROWS || s->completed!=s->submitted ||
++        s->idle!=s->submitted || s->wall_us<0 || s->cpu_us<0 || s->max_late_us<0 ||
++        s->dropped>UINT64_MAX-s->submitted ||
++        s->dropped_ready>UINT64_MAX-s->submitted-s->dropped)
++        return -1;
++    const struct n150_timeline *t=&s->trace;
++    uint64_t before=0,ready=0,skips=0;
++    for (unsigned i=0;i<s->submitted;++i) {
++        const struct n150_stamp *r=t->rows+i;
++        if (r->flags!=3 || r->dropped<before || r->dropped_ready<ready)
++            return -1;
++        before=r->dropped;
++        ready=r->dropped_ready;
++        skips+=r->mode==XCB_PRESENT_COMPLETE_MODE_SKIP;
++    }
++    /* The decoder always dispatches the last frame. Do not lose a
++     * post-submit drop or accept a run ending in an unaccounted drop. */
++    if (before!=s->dropped || ready!=s->dropped_ready || skips!=s->skipped ||
++        (!t->with_audio && (before || ready)))
++        return -1;
++    if (fputs("window,selector,pixmap,serial,submit_us,video_pts_us,dropped,dropped_ready,"
++              "skip,submitted,total_dropped,total_ready,total_skip,wall_us,cpu_us,max_late_us\n",out)==EOF)
++        return -1;
++    for (unsigned i=0;i<s->submitted;++i) {
++        const struct n150_stamp *r=t->rows+i;
++        if (fprintf(out,"%u,%u,%u,%u,%lld,%lld,%llu,%llu,%u,%llu,%llu,%llu,%llu,"
++            "%lld,%lld,%lld\n",
++            t->window,t->selector,t->pixmap,r->serial,(long long)r->submit,
++            (long long)r->video,(unsigned long long)r->dropped,
++            (unsigned long long)r->dropped_ready,(unsigned)(r->mode==XCB_PRESENT_COMPLETE_MODE_SKIP),
++            (unsigned long long)s->submitted,(unsigned long long)before,
++            (unsigned long long)ready,(unsigned long long)skips,
++            (long long)s->wall_us,(long long)s->cpu_us,(long long)s->max_late_us)<0)
++            return -1;
++    }
++    return fflush(out) || ferror(out) ? -1 : 0;
++}
+--- a/trace-test.c
++++ b/trace-test.c
+@@ -21 +21 @@
+-static void run_trace(enum variant which)
++static void run_trace(enum variant which, const char *path)
+@@ -34,0 +35,9 @@
++        /* Exercise the local late discard before a real call to present_copy.
++         * The outgoing serial does not advance until the replacement. */
++        if (which==REFERENCE && j==10) {
++            s.next_pts=pts;
++            assert(!present_copy(&s,pts-1000) && s.dropped_ready==1 &&
++                   f.phase==N150_FREE && s.submitted==j);
++            f.phase=N150_READY;
++            s.next_pts=0;
++        }
+@@ -68,0 +78,7 @@
++    FILE *account=which==REFERENCE ? fopen(path,"w") : tmpfile();
++    assert(account);
++    if (which>=BACK_UST)
++        assert(n150_video_account(account,&s)<0 && !ftell(account));
++    else
++        assert(!n150_video_account(account,&s));
++    assert(!fclose(account));
+@@ -88 +104 @@
+-int main(void)
++int main(int argc, char **argv)
+@@ -89,0 +106 @@
++    assert(argc==2);
+@@ -91 +108 @@
+-        run_trace(i);
++        run_trace(i,argv[1]);

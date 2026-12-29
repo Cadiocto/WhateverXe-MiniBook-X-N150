@@ -16,11 +16,18 @@ cc=(gcc -O2 -Werror -Wall -Wextra -std=gnu11 -I. -fno-omit-frame-pointer
 ./prior av >prior-av.csv
 git apply --no-index --whitespace=error-all "$here/media.diff"
 git apply --no-index --check -R "$here/media.diff"
+"${cc[@]}" -DBEFORE_ORDER -o before-order
+./before-order faults
+git apply --no-index --unidiff-zero --whitespace=error-all "$here/account.diff"
+git apply --no-index --unidiff-zero --check -R "$here/account.diff"
+cp "$here/account.py" .
 grep '  timeline\.' after.sha256 | sha256sum --quiet -c -
 "${cc[@]}" -o fixed
 ./fixed faults
+./fixed account >account.csv
 ./fixed silent >silent.csv
 ./fixed av >av.csv
 cmp prior-av.csv av.csv
 python3 -IB metrics.py av.csv --test
 python3 -IB "$here/test_trace.py"
+python3 -IB "$here/test_account.py"

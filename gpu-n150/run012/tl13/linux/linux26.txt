@@ -1,0 +1,28 @@
+26 52463215638 18121585113 58d6b9dbd42fce0cda97f5bdfd7200ee7fc2c9aaca84235abb0aeb069f0aa9f8 trigger 084fcd6d8be84ed674f7f67a5dee2668c46a1e50 source 32e131c01a6a6b80cf5f8116a2205ac905c447c1
+A0 210c878c439b72f1a208d43aba4b012ad27cbb70 1590 files
+A1 27f066580b6637d049774d837eadb4596aa5c3b6 1605 files
+ddi a11e5592f13e2ec7975a7a5e804fefe023836494 164 files
+gate 901aced30d99b1f8d83561dc81ceb2fbdfe5e165 20 files
+paired-A0 546 object records, 7 LOAD sequences and 7 nm reports
+stock-A0 546 object records, 7 LOAD sequences and 7 nm reports
+paired-A1 560 object records, 7 LOAD sequences and 7 nm reports
+stock-A1 560 object records, 7 LOAD sequences and 7 nm reports
+3380 inputs, 2212 object records, 28 maps, 28 nm, 16 test logs. STOP late=1..7, retry=-5 stops=1 pins=1 refs=1 contexts=1
+25 52372273115 18081254906 93373937f05787c265dbd33c79e118d0f111367f68e86a77b01254fcf801f03b trigger bee48f32d8a4456468d56e40fdc32720b8f3cc5e source e500bf204c4aaf87b8d7ee103b5889b8d7449fd5
+A0 0632b8215e6c0fb078fcf1d6758edc47468cd5ac 1590 files
+A1 3f83848b13ef1cf8a9d055bfc9d49c2c2d1aeb3d 1605 files
+ddi a11e5592f13e2ec7975a7a5e804fefe023836494 164 files
+gate 901aced30d99b1f8d83561dc81ceb2fbdfe5e165 20 files
+paired-A0 546 object records, 7 LOAD sequences and 7 nm reports
+stock-A0 546 object records, 7 LOAD sequences and 7 nm reports
+paired-A1 560 object records, 7 LOAD sequences and 7 nm reports
+stock-A1 560 object records, 7 LOAD sequences and 7 nm reports
+3380 inputs, 2212 object records, 28 maps, 28 nm, 16 test logs. STOP late=1..6, retry=-5 stops=1 pins=1 refs=1 contexts=1
+25 -> 26: profile.json and 7 sources per variant: gem/i915_gem_execbuffer.c, i915_driver.c, i915n_binding.inc, i915n_check3.h, i915n_check3.inc, i915n_exec.inc, i915n_guard.inc
+paired-A0 changed object records 232 headless 112 display 120
+stock-A0 changed object records 4 headless 2 display 2
+paired-A1 changed object records 232 headless 112 display 120
+stock-A1 changed object records 4 headless 2 display 2
+All 28 ordered nm name/type lists unchanged. 4 paired maps and nm addresses changed.
+Linux host records only. No ELF bodies, native qualification or GPU execution.
+Rejected 100 changes to manifests, profile, STOP, test counts, ABI and maps

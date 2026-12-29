@@ -371,6 +371,13 @@ def capture_pair(proc,current,sampled,deadline):
     return previous,interval
 
 
+def watch_interval(data):
+    # Leave the 450 ms confirmation and the absolute sample limit intact.
+    # Spend the high-rate part of the budget on the initial transition,
+    # not on the long tail of a possibly already missed console.
+    return .005 if data.get('watch_frames',0)<550 else .035
+
+
 def watch_first(proc,current,data,seen,deadline):
     """Observe the transition to PS1 during OCR of the last negative frame."""
     probe=current.with_name('probe.ppm')
@@ -382,7 +389,7 @@ def watch_first(proc,current,data,seen,deadline):
         prior=pool.submit(screen_markers,str(current),data,True)
         # Stop resampling at the verifier's limit. No frame or OCR result
         # can attest both ends of a pair.
-        interval=.035
+        interval=watch_interval(data)
         budget=1000-data.get('watch_frames',0)
         while shots<budget and time.monotonic()+interval<deadline and not cf.wait(
                 [prior],timeout=interval).done:
@@ -637,7 +644,7 @@ def run_vm(root, tag, mode, uefi, *, media=None):
                     # Avoid a blind 240 ms slot after every completed OCR.
                     if mode=='cold' and {'kernel','os'}<=seen and elapsed<60:
                         last=-5
-                        time.sleep(.035)
+                        time.sleep(watch_interval(data))
                     else:
                         time.sleep(.24)
                 if mode=='cold' and not data['ok']:
