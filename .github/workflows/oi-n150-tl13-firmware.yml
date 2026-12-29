@@ -1,0 +1,55 @@
+name: OI N150 TL13 disposable dual-media EFI markers
+run-name: TL13 EFI · ${{ github.sha }}
+on:
+  push:
+    branches: [agent/oi-intel-n150-gpu]
+    paths: [gpu-n150/run012/tl13/return/firmware/request.txt]
+permissions:
+  contents: read
+concurrency:
+  group: oi-n150-tl13-firmware
+  cancel-in-progress: false
+
+jobs:
+  markers:
+    if: github.repository == 'Cadiocto/WhateverXe-MiniBook-X-N150' && github.ref == 'refs/heads/agent/oi-intel-n150-gpu'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      Q: gpu-n150/run012/tl13/return/firmware
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check single request and record inputs
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$(cat "$Q/request.txt")"
+          test "$(git diff --name-only HEAD^ HEAD)" = "$Q/request.txt"
+          mkdir evidence
+          git rev-parse HEAD HEAD^ HEAD^{tree} > evidence/input
+          sha256sum "$Q"/{dual.py,marker.c,test_dual.py,rehearse.py} "$Q"/../persistent.py >evidence/source.sha256
+          python3 -IB "$Q/test_dual.py"
+      - name: Prepare disposable QEMU and EFI tools
+        run: |
+          set -euo pipefail
+          sudo apt-get -q update -o Acquire::Retries=3
+          sudo apt-get -q -y install --no-install-recommends qemu-system-x86 seabios ovmf mtools gnu-efi
+          dpkg-query -W qemu-system-x86 seabios ovmf mtools gnu-efi >evidence/packages
+      - name: Run EFI markers without an OS, display or network
+        run: |
+          set -euo pipefail
+          python3 -IB "$Q/dual.py" | tee evidence/dual.log
+          python3 -IB "$Q/test_dual.py" evidence/dual.log | tee evidence/check.log
+          python3 -IB "$Q/rehearse.py" | tee evidence/legacy.log
+          sha256sum -c evidence/source.sha256
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: TL13-EFI-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30

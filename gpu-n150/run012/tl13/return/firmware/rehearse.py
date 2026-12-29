@@ -42,7 +42,7 @@ def build(prefix, root, kind):
     return disk
 
 
-def boot(share, root, disk, fw, mode):
+def boot(share, root, disk, fw, mode, *, stock=None):
     trace = root/'serial.txt'
     trace.unlink(missing_ok=True)
     code = share/'OVMF'/'OVMF_CODE_4M.fd'
@@ -54,13 +54,25 @@ def boot(share, root, disk, fw, mode):
           '-device','ich9-ahci,id=ahci0','-device','ide-hd,bus=ahci0.0,drive=disk0',
           '-drive',f'if=pflash,format=raw,unit=0,readonly=on,file={code}',
           '-drive',f'if=pflash,format=raw,unit=1,file={fw}']
+    expected = {disk,code,fw}
+    if stock is not None:
+        p.require(stock != disk and mode in ('stock','trial','early'), 'dual disk request')
+        expected.add(stock)
+        argv.extend(['-drive',f'file={stock},format=raw,if=none,id=fixed',
+                     '-device','ide-hd,bus=ahci0.1,drive=fixed'])
     with sp.Popen(argv,stdin=sp.PIPE,stdout=sp.PIPE,bufsize=0) as proc:
         try:
             vm.qmp(proc)
             vm.qmp(proc,'qmp_capabilities')
             devices=[b['inserted'] for b in vm.qmp(proc,'query-block') if 'inserted' in b]
-            p.require(len(devices)==3 and {b['file'] for b in devices}==
-                      set(map(str,(disk,code,fw))), 'wrong cold media')
+            p.require(len(devices)==len(expected) and {b['file'] for b in devices}==
+                      set(map(str,expected)), 'wrong cold media')
+            if stock is not None:
+                for image in (stock,disk):
+                    info, = [b for b in devices if b['file']==str(image)]
+                    p.require(info['drv']=='raw' and info['image']['format']=='raw'
+                              and info['image']['filename']==str(image)
+                              and not info.get('backing_file'), 'disk layer')
             vm.qmp(proc,'cont')
             start=time.monotonic()
             while time.monotonic()-start<30:
