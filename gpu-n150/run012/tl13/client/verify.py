@@ -17,6 +17,8 @@ import review as rv
 from review import require
 
 INPUTS = {
+    52467540307: (18122446888, '10808f82cf2e631eba24fb83686ed0d0ec7bdba4',
+                  'efd4b44ef04f886bdb620503dace0ff292fc2017591011445a46d84638e28b9f'),
     52464107905: (18121635228, '1f01452befd633f55f670fcfdc1d31fbb17bd2ae',
                   'e56cb09d3bbd39f472a8cfd98eff7c494e727baa233f67b5a9b70fa04322147b'),
 }

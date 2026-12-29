@@ -1,3 +1,11 @@
+## GPU-RUN012 · TL13 · 2026-12-29T11:57:23+05:00 · Контрольные архивы клиента №2 и EFI №1 приняты в разработке
+
+База bc5745aa89d1cbef9157d94f08ed095d962ea713. [Клиент №2](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52467540307) SUCCESS, архив 18122446888 SHA-256 efd4b44ef04f886bdb620503dace0ff292fc2017591011445a46d84638e28b9f. Повтор tl13/client/verify.py на оригинале, oi2.json. OI KVM GCC 14.3.0, 16 экспортов, 14 STOP и 2 проверки номера и fork. Это отдельная версия клиента от 10808f82, не входит в исходный состав №13.
+
+[EFI №1](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52468080404) SUCCESS, архив 18123215615 SHA-256 58b9af9e34d49c435a59d47de03261d978e9a307792ae3e115e1793b1567b1d0. Повтор verify.py и 83 отрицательных сценариев в tl13/return/firmware. На двух дисках OVMF повторно выбрала пробную программу 0001 после прерывания. С пустым EFI в слоте 0 два возврата на 0002. Перезапуск сам по себе недостаточен. Только EFI-маркеры, 7+8 стартов. Установка на Chuwi и испытание не разрешены.
+
+Повторены текущие хостовые прогоны console, worker, channel, DRAIN, Present, DRI3, STOP, client/node, OVMF. [№13](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52463195996) ожидаем все четыре оригинала, порядок в tl13/native/run13.sh. HOLD.
+
 ## GPU-RUN012 · TL13 · 2026-12-29T11:55:04+05:00 · EFI №1 · ec60395f · сценарий проверки нативной пары
 
 [EFI №1](https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52468080404/job/162312845264), попытка 1, ec60395fd8804c74e95026fce4423d9443101451, родитель c59ef34b7130dea83febb82bcbf8e2b800cc11ec. Опыт до ядра с двумя временными образами и повтор прежней матрицы в изоляции. Проверка gh run view 52468080404, затем test_dual.py на исходном журнале из архива. Клиент №2 и ядро №13 ещё активны.
