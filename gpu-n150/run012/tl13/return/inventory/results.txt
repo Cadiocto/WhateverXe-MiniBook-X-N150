@@ -1,0 +1,56 @@
+FAIL: test_bad_match (__main__.TestRoute.test_bad_match) (case='reverse')
+FAIL: test_bad_match (__main__.TestRoute.test_bad_match) (case='after')
+FAIL: test_bad_match (__main__.TestRoute.test_bad_match) (case='middle')
+FAIL: test_bad_match (__main__.TestRoute.test_bad_match) (case='inside-header')
+FAIL: test_bad_match (__main__.TestRoute.test_bad_match) (case='outside-usable')
+FAIL: test_bad_match (__main__.TestRoute.test_bad_match) (case='overlap')
+FAIL: test_bad_match (__main__.TestRoute.test_bad_match) (case='duplicate')
+Prior 142dc1ac616d6458799b731738d82be8e590c2c0, seven unintended ESP matches.
+gpu-n150/run012/tl13/return/inventory/test_delta.py
+test_efi (__main__.Test.test_efi) ... ok
+test_gpt (__main__.Test.test_gpt) ... ok
+test_host_refusal (__main__.Test.test_host_refusal) ... ok
+test_label (__main__.Test.test_label) ... ok
+test_leaves (__main__.Test.test_leaves) ... ok
+test_vars (__main__.Test.test_vars) ... ok
+Ran 6 tests
+OK
+OpenIndiana global zone only. HOLD.
+gpu-n150/run012/tl13/return/inventory/test_route.py
+test_alias (__main__.TestLoader.test_alias) ... ok
+test_digest (__main__.TestLoader.test_digest) ... ok
+test_no_geometry (__main__.TestLoader.test_no_geometry) ... ok
+test_refused (__main__.TestLoader.test_refused) ... ok
+test_stability (__main__.TestLoader.test_stability) ... ok
+test_bad_match (__main__.TestRoute.test_bad_match) ... ok
+test_names (__main__.TestRoute.test_names) ... ok
+test_pair (__main__.TestRoute.test_pair) ... ok
+Ran 8 tests
+OK
+gpu-n150/run012/tl13/return/test_persistent.py
+test_qmp (__main__.Test.test_qmp) ... ok
+test_receipt (__main__.Test.test_receipt) ... ok
+test_vars (__main__.Test.test_vars) ... ok
+Ran 3 tests
+OK
+Rejected 118 synthetic mutations
+gpu-n150/run012/tl13/return/../stock-return/test_stock.py
+test_clean (__main__.Archive.test_clean) ... ok
+test_overrides (__main__.Archive.test_overrides) ... ok
+test_bootonce_multiple (__main__.Stock.test_bootonce_multiple) ... ok
+test_change (__main__.Stock.test_change) ... ok
+test_denied (__main__.Stock.test_denied) ... ok
+test_incomplete (__main__.Stock.test_incomplete) ... ok
+test_loader_hash (__main__.Stock.test_loader_hash) ... ok
+test_malformed (__main__.Stock.test_malformed) ... ok
+test_return (__main__.Stock.test_return) ... ok
+test_root_access (__main__.Stock.test_root_access) ... ok
+test_snapshot_identity (__main__.Stock.test_snapshot_identity) ... ok
+test_unstable (__main__.Stock.test_unstable) ... ok
+Ran 12 tests
+OK
+OVMF 18 JSON reproduced from original run 52354483644, attempt 1.
+Rejected 209 of 209 modified persistent reports. OVMF stock only.
+9cab350f83876ed3ca023a58f1d23aec5045ae058754f0e4689f2557e6355f1a OI-N150-STOCK-RETURN-RU.zip
+ZIP OK. No system checks. HOLD.
+CPU fixtures and previously collected OVMF stock report only. No physical return. HOLD.

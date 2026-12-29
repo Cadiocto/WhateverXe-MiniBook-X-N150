@@ -18,7 +18,7 @@ export ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1
 "${cc[@]}" -DPRIOR -o "$out/prior"
 timeout 30s "$out/prior"
 cd "$out/gpu-n150/run012/tl06/display/rotate"
-(cd ../.. && sha256sum -c "$here/target.sha256")
+(cd ../.. && sha256sum -c "$here/source.sha256")
 "${cc[@]}" -o "$out/fixed"
 gcc -std=gnu11 -O2 -Wall -Wextra -Werror -DN150_HOST_ADAPTER rotate.c cpu.c \
     -l:libEGL.so.1 -l:libGLESv2.so.2 -o "$out/legacy"

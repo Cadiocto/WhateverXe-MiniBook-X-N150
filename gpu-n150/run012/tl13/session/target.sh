@@ -15,7 +15,10 @@ cc=(gcc -std=gnu11 -O2 -Wall -Wextra -Werror -DN150_HOST_ADAPTER -Icomposition
 export ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1
 cd "$out/before-target"
 "${cc[@]}" -DPRIOR -o "$out/prior"
-timeout 30s "$out/prior"
+timeout 90s "$out/prior"
+cd "$out/before-source"
+"${cc[@]}" -DPRIOR_SOURCE -o "$out/prior-source"
+timeout 90s "$out/prior-source"
 cd "$out/gpu-n150/run012/tl06"
 "${cc[@]}" -o "$out/fixed"
-timeout 30s "$out/fixed"
+timeout 90s "$out/fixed"

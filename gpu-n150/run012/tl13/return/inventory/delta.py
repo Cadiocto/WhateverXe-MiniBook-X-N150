@@ -15,6 +15,8 @@ import zlib
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[3]/'tl11'/'recovery'/'preflight'))
 import check1a as c
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from esp_loader import loader_digest
 
 UNKNOWN = 'UNVERIFIED'
 GLOBAL = uuid.UUID('8be4df61-93ca-11d2-aa0d-00e098032b8c').bytes_le
@@ -66,16 +68,22 @@ def load_option(blob):
         node = blob[pos:pos+size]
         pos+=size
         if typ==4 and sub==1:
-            require(part is None and size==42 and node[40:42]==b'\x02\x02')
+            require(part is None and path is None and size==42 and node[40:42]==b'\x02\x02')
             require(any(node[24:40]))
             part = (node[24:40],*struct.unpack_from('<IQQ',node,4))
+            require(all(part[1:]) and part[2]+part[3]<=1<<64)
         elif typ==4 and sub==4:
-            require(path is None and size>=8 and node[-2:]==b'\0\0')
+            require(part is not None and path is None and size>=8 and node[-2:]==b'\0\0')
             path = node[4:-2].decode('utf-16le').lower().replace('\\','/')
-            require('\0' not in path and path.endswith('.efi'))
+            require('\0' not in path and path.startswith('/') and path.endswith('.efi')
+                    and all(piece not in ('','.','..') for piece in path.split('/')[1:]))
         elif typ==127:
-            require(sub==255 and size==4 and pos==end)
+            require(sub==255 and size==4 and pos==end and part and path)
             return bool(flags&1),part,path
+        else:
+            # Hardware, ACPI or messaging prefixes only. No opaque nodes
+            # between the partition, the file path and END_ENTIRE.
+            require(typ in (1,2,3) and part is None and size>4)
     raise ValueError('unterminated EFI option')
 
 
@@ -279,55 +287,130 @@ def overrides(path):
 
 
 
-def esp_gpt(read):
-    """Read primary GPT only. No partition contents, file names or writes."""
+ESP = uuid.UUID('c12a7328-f81f-11d2-ba4b-00a0c93ec93b').bytes_le
+GPT = struct.Struct('<8sIIIIQQQQ16sQIII')
+
+
+def gpt_pair(read,capacity,unit=None):
+    """Support GPT 1.0, mirrored arrays bounded by actual device capacity."""
+    require(8192<=capacity<1<<63)
     page=read(0,8192)
     require(len(page)==8192)
     detected=[i for i in [512,4096] if page[i:i+8]==b'EFI PART']
     require(len(detected)==1)
     sector=detected[0]
-    n,crc=struct.unpack_from('<II',page,sector+12)
-    require(92<=n<=sector)
-    header=bytearray(page[sector:sector+n])
-    header[16:20]=bytes(4)
-    require(zlib.crc32(header)==crc and struct.unpack_from('<Q',header,24)[0]==1)
-    first,entries,width,expect=struct.unpack_from('<QIII',header,72)
-    require(2<=first<=2048 and 0<entries<=4096 and 128<=width<=1024 and width%8==0)
-    n=entries*width
-    require(first*sector+n<=8*1024*1024)
-    table=read(first*sector,((n+sector-1)//sector)*sector)[:n]
-    require(len(table)==n and zlib.crc32(table)==expect)
-    esp=uuid.UUID('c12a7328-f81f-11d2-ba4b-00a0c93ec93b').bytes_le
-    out=[]
-    for i in range(entries):
-        entry=table[i*width:(i+1)*width]
-        if entry[:16]==esp:
-            begin,end=struct.unpack_from('<QQ',entry,32)
-            require(any(entry[16:32]) and begin<=end)
-            out.append((entry[16:32],i+1,begin,end-begin+1))
-    return out
-
-
-def esp_match(private,raw):
-    if not private or not raw:
-        return UNKNOWN
-    _,part,_=load_option(private[3])
-    if not part:
-        return UNKNOWN
+    require(unit is None or unit==sector)
+    last=capacity//sector-1
+    require(capacity%sector==0 and last>4)
+    def copy(lba,other):
+        block=read(lba*sector,sector)
+        require(len(block)==sector)
+        (magic,revision,size,crc,reserved,self_lba,alternate,start,end,disk_id,
+         array,n,width,table_crc)=GPT.unpack_from(block)
+        require((magic,revision,size,reserved,self_lba,alternate)==
+                (b'EFI PART',65536,GPT.size,0,lba,other) and any(disk_id))
+        require(zlib.crc32(block[:16]+bytes(4)+block[20:size])==crc)
+        require(0<n<=4096 and width in (128,256,512,1024))
+        length=n*width
+        blocks=(length+sector-1)//sector
+        # Both array copies need reserved space, including any padding.
+        reserve=max(blocks,16384//sector)
+        require(2+reserve<=start<=end<last-reserve)
+        if lba==1:
+            require(2<=array and array+blocks<=start)
+        else:
+            require(end<array and array+blocks<=last)
+        buf=read(array*sector,blocks*sector)
+        table=buf[:length]
+        require(len(buf)==blocks*sector and zlib.crc32(table)==table_crc)
+        return start,end,disk_id,n,width,table
+    primary=copy(1,last)
+    require(copy(last,1)==primary)
+    first,final,disk_id,n,width,table=primary
+    seen=set()
+    ranges=[]
     rows=[]
+    for i in range(n):
+        entry=table[i*width:(i+1)*width]
+        if not any(entry[:16]):
+            continue
+        guid=entry[16:32]
+        begin,end=struct.unpack_from('<QQ',entry,32)
+        require(any(guid) and guid not in seen and first<=begin<=end<=final)
+        seen.add(guid)
+        ranges.append((begin,end))
+        if entry[:16]==ESP:
+            rows.append((guid,i+1,begin,end-begin+1))
+    ranges.sort()
+    require(all(end<following for (_,end),(following,_) in zip(ranges,ranges[1:])))
+    stamp=(capacity,sector,disk_id,first,final,n,width,hashlib.sha256(table).digest())
+    return sector,rows,seen,stamp
+
+
+def esp_gpt(read,capacity):
+    return gpt_pair(read,capacity)[1]
+
+
+def geometry(fd,st):
+    # illumos c893 sys/dkio.h, DKIOCGMEDIAINFO on the whole disk (p0).
+    # st_size can be unavailable for character devices. Never use a GPT
+    # pointer itself to decide where the disk ends.
+    request=bytearray(16)
+    fcntl.ioctl(fd,0x042a,request,True)
+    _,unit,count=struct.unpack('<IIQ',request)
+    length=unit*count
+    require(unit in (512,4096) and 8192<=length<1<<63 and st.st_size in (0,length))
+    return unit,length
+
+
+def observe_esp(private,raw):
+    """Distinguish a matching partition from a matching loader file."""
+    if not private or not raw:
+        return UNKNOWN,UNKNOWN,None
+    _,part,path=load_option(private[3])
     disks={name.rsplit('s',1)[0] for name in raw[0]}
+    ids=set()
+    proof=[]
+    matches=0
+    file_status=UNKNOWN
     for disk in sorted(disks):
         try:
             require(re.fullmatch(r'c\d+(?:t[0-9A-Fa-f]+)?d\d+',disk))
             fd=os.open('/dev/rdsk/'+disk+'p0',os.O_RDONLY|os.O_NONBLOCK)
             try:
-                require(stat.S_ISCHR(os.fstat(fd).st_mode))
-                rows.extend(esp_gpt(lambda off,size:os.pread(fd,size,off)))
+                st=os.fstat(fd)
+                require(stat.S_ISCHR(st.st_mode))
+                def read(off,size):
+                    return os.pread(fd,size,off)
+                unit,length=geometry(fd,st)
+                sector,rows,guids,stamp=gpt_pair(read,length,unit)
+                require(stamp[2] not in guids)
+                require(not ids.intersection(guids) and stamp[2] not in ids)
+                ids.update(guids)
+                ids.add(stamp[2])
+                proof.append(stamp)
+                if part in rows:
+                    matches+=1
+                    if path=='/efi/illumos/loader64.efi':
+                        try:
+                            digest=loader_digest(read,sector,part[2],part[3])
+                            local=c.digest('/boot/loader64.efi')
+                            proof.append((digest,local))
+                            if local:
+                                file_status='same-as-boot-file' if local==digest else 'different'
+                        except (OSError,ValueError):
+                            pass
             finally:
                 os.close(fd)
         except (ValueError,OSError):
-            return UNKNOWN
-    return 'one-root-disk-match' if rows.count(part)==1 else 'missing-or-ambiguous'
+            return UNKNOWN,UNKNOWN,None
+    if matches!=1:
+        return 'missing-or-ambiguous',UNKNOWN,proof
+    return 'one-root-disk-match',file_status,proof
+
+
+def esp_match(private,raw):
+    return observe_esp(private,raw)[0]
 
 
 def snapshot():
@@ -340,8 +423,9 @@ def snapshot():
              or kind in ('lofs','autofs','nfs','nfs3','nfs4','smbfs','pcfs','ufs')]
     efi,private=firmware()
     disks,raw=labels(root)
+    esp_evidence=None
     if private:
-        efi["esp_identity"]=esp_match(private,raw)
+        efi["esp_identity"],efi["esp_loader"],esp_evidence=observe_esp(private,raw)
     configs=[overrides(p) for p in ('/boot/loader.conf','/boot/loader.conf.local')]
     report=dict(efi=efi,bootfs=c.bootfs(root,boot),labels=disks,
                 override_files=[s for s,_ in configs],
@@ -349,7 +433,7 @@ def snapshot():
                 other_not_explicit_ro=sum('ro' not in opts or 'rw' in opts
                                           for _,_,opts in outside) if mounts else UNKNOWN,
                 hardware='HOLD', recovery=UNKNOWN)
-    return report,(listing,boot,private,raw,configs)
+    return report,(listing,boot,private,raw,configs,esp_evidence)
 
 
 def main():

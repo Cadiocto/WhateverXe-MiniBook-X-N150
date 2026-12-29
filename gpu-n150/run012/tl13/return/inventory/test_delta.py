@@ -5,8 +5,6 @@ import struct
 import sys
 import unittest
 from unittest.mock import patch
-import uuid
-import zlib
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import delta as d
 
@@ -58,22 +56,18 @@ class Test(unittest.TestCase):
             d.route(sample.get)
 
     def test_gpt(self):
+        from test_route import Disk, ACTIVE
         for sector in (512,4096):
-            data=bytearray(16384)
-            pos=2*sector
-            esp=uuid.UUID('c12a7328-f81f-11d2-ba4b-00a0c93ec93b').bytes_le
-            struct.pack_into('<16s16sQQ',data,pos,esp,GUID,2048,3071)
-            struct.pack_into('<8sIIIIQ',data,sector,b'EFI PART',65536,92,0,0,1)
-            struct.pack_into('<QIII',data,sector+72,2,1,128,zlib.crc32(data[pos:pos+128]))
-            struct.pack_into('<I',data,sector+16,zlib.crc32(data[sector:sector+92]))
-            def read(off,n):
-                return bytes(data[off:off+n])
-            self.assertEqual(d.esp_gpt(read),[d.load_option(option())[1]])
-            for off in (sector+16,pos+17):
-                data[off]^=1
+            disk=Disk(sector=sector)
+            self.assertEqual(d.esp_gpt(disk.read,disk.size),[ACTIVE])
+            for bad_size in (0,disk.size//2,disk.size-1):
                 with self.assertRaises(ValueError):
-                    d.esp_gpt(read)
-                data[off]^=1
+                    d.esp_gpt(disk.read,bad_size)
+            for pos in (1,2):
+                disk.data[pos][17]^=1
+                with self.assertRaises(ValueError):
+                    d.esp_gpt(disk.read,disk.size)
+                disk.data[pos][17]^=1
 
     def test_leaves(self):
         rows=['config:','NAME STATE READ WRITE CKSUM','mypool ONLINE 0 0 0',

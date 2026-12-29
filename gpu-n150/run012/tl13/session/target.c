@@ -83,6 +83,10 @@ static void sync_frame(struct n150_frame *frame)
 	abort();
 }
 
+#ifndef PRIOR
+#include "source.inc"
+#endif
+
 static void trial(struct n150_rotate *pass, unsigned source, unsigned mode, int top, int flipped)
 {
 	EGLDisplay dpy = eglGetCurrentDisplay();
@@ -209,6 +213,9 @@ int main(void)
 	for (unsigned i = 0; i < 4; ++i)
 		for (unsigned m = 0; m < 4; ++m)
 			trial(&pass, source, m, i/2, i%2);
+#ifndef PRIOR
+	source_formats(&pass);
+#endif
 	n150_rotate_fini(&pass);
 	glDeleteTextures(1, &source);
 	assert(!glGetError());

@@ -1,0 +1,42 @@
+original 142dc1ac616d6458799b731738d82be8e590c2c0
+{'sha256': '959f86c76fadaf020f278140deee970bc6455da0e5a0ea8bc0c2c5d47b65236a', 'dependencies': ['ld-linux-x86-64.so.2', 'libEGL.so.1', 'libGLESv2.so.2', 'libc.so.6'], 'synthetic': 16, 'receipt_matrix': 14, 'hardware': 'NOT TESTED'}
+CPU CHECK-3 transport nominal PASS
+CPU CHECK-3 transport nominal PASS
+Old REVIEW_ONLY for either internally consistent bundle. 2 matched REVIEW_ONLY,
+2 whole stale bundles, different generation, missing anchor, 2 alien receipts refused.
+words: 3072 single-bit changes rejected, 3 length failures rejected
+frame bytes: 1120 single-bit changes rejected, 3 length failures rejected
+receipt bytes: 240 single-bit changes rejected, 3 length failures rejected
+status bytes: 43 single-bit changes rejected, 3 length failures rejected
+CPU fixtures only. No physical submission, timing, ownership or DMA observations. HOLD
+CPU CHECK-3 transport nominal PASS
+CPU CHECK-3 transport nominal PASS
+CPU CHECK-3 transport nominal PASS
+Two nominal REVIEW_ONLY. Two stale jobs, two alien receipts, two foreign final reads rejected.
+Late word 0 in original CPU fixture: REVIEW_ONLY -> READBACK_CHANGED.
+Same ID and generation, different binding: previous model accepted 13, current accepted 0.
+7771 one-bit changes and 28 missing/malformed inputs rejected.
+All four owner error fields retained independently.
+CLI REVIEW_ONLY exit 13. Shared directory, missing, symbolic and hard-linked final copy rejected.
+Linux CPU fixture only. No physical submission or owner evidence. HOLD.
+patched 142dc1ac616d6458799b731738d82be8e590c2c0
+{'sha256': '9f00e7df61adb3fcda7cd1160312283a19c68b876a990ac400c866645b24e995', 'dependencies': ['ld-linux-x86-64.so.2', 'libEGL.so.1', 'libGLESv2.so.2', 'libc.so.6'], 'synthetic': 16, 'receipt_matrix': 14, 'hardware': 'NOT TESTED'}
+CPU CHECK-3 transport nominal PASS
+CPU CHECK-3 transport nominal PASS
+Old REVIEW_ONLY for either internally consistent bundle. 2 matched REVIEW_ONLY,
+2 whole stale bundles, different generation, missing anchor, 2 alien receipts refused.
+words: 3072 single-bit changes rejected, 3 length failures rejected
+frame bytes: 1120 single-bit changes rejected, 3 length failures rejected
+receipt bytes: 240 single-bit changes rejected, 3 length failures rejected
+status bytes: 43 single-bit changes rejected, 3 length failures rejected
+CPU fixtures only. No physical submission, timing, ownership or DMA observations. HOLD
+CPU CHECK-3 transport nominal PASS
+CPU CHECK-3 transport nominal PASS
+CPU CHECK-3 transport nominal PASS
+Two nominal REVIEW_ONLY. Two stale jobs, two alien receipts, two foreign final reads rejected.
+Late word 0 in original CPU fixture: REVIEW_ONLY -> READBACK_CHANGED.
+Same ID and generation, different binding: previous model accepted 13, current accepted 0.
+7771 one-bit changes and 28 missing/malformed inputs rejected.
+All four owner error fields retained independently.
+CLI REVIEW_ONLY exit 13. Shared directory, missing, symbolic and hard-linked final copy rejected.
+Linux CPU fixture only. No physical submission or owner evidence. HOLD.
