@@ -41,3 +41,8 @@ test "$(wc -c < "$out/timed.rgb")" -eq 55296000
     done
     python3 -IB "$v/../../tl13/graphics/join.py" client.csv composite.csv
 )
+
+# Independent real XCB Present qualification for the two-output queue.
+if [[ ${GITHUB_ACTIONS:-} == true && -d results ]]; then
+    bash "$v/../../tl13/graphics/window/ci.sh" results >&2
+fi

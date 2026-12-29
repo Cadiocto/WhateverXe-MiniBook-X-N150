@@ -1,0 +1,32 @@
+GPU-RUN012 TL13 · Xvfb qualification of the two-output queue at 5061db04
+Local Linux host, 2026-12-29. No hardware and no external display.
+
+Run from repository root with GNU Bash, GCC/ASan/UBSan, Mesa llvmpipe,
+Xvfb, xauth, XCB Present and DRI3 development headers. Ubuntu packages
+xvfb xauth libegl-dev libgles-dev libgbm-dev libxcb1-dev libxcb-dri3-dev
+libxcb-present-dev libgl1-mesa-dri. Use a fresh output directory.
+  bash gpu-n150/run012/tl13/graphics/window/xvfb.sh /usr/include /usr/include window-test
+
+The first argument also accepts a Mesa source tree. Locally the XCB
+headers were Debian 1.17.0, libglvnd 1.7.0 and GBM 25.0.7 were privately
+extracted. Xvfb from Debian xvfb_21.1.16-1.3+deb13u4_amd64.deb, SHA-256
+893d87bf159b6de077a929fc796a73c39f837d45310b2076e3eeebebb80552b6.
+
+Observed locally
+  Build and offline phase PASS with Mesa source headers and distro headers.
+  EGL 1.5, llvmpipe (LLVM 19.1.7, 256 bits), OpenGL ES 3.2 Mesa 25.0.7.
+  12 rotating software images, two retained outputs, 27648000 independent
+  RGB checks including a moving rectangle. No X events in this phase.
+  Xvfb phase BLOCKED before server startup. Local stream socket creation
+  returns EPERM for AF_UNIX/SOCK_STREAM. Xvfb reports
+  "Cannot establish any listening sockets". The script exits nonzero.
+  No system packages installed. No TCP display used.
+
+For an independent run inspect offline.log, server.log and xvfb.log.
+The server must be a fresh Xvfb at 1200x1920, depth 24, TCP disabled.
+The positive cycle requires the real Present extension, checked X requests,
+two pixmaps, independent Idle selectors plus one Complete selector, serials
+1 through 12, 12 Complete Copy events, 12 owner Idle events, 12 unrelated
+Idle events ignored, a drained queue and a full XGetImage pixel comparison
+after each submission. Report the observed number of early Idle events.
+CPU uploads are explicit. This fixture does not test PRIME, Marco or scanout.
