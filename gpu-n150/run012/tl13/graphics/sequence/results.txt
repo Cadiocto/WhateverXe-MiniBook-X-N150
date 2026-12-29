@@ -1,0 +1,12 @@
+Software EGL 1.5, llvmpipe (LLVM 19.1.7, 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1
+4 render -> compute pairs in one EGL context, 32x24 RGBA32UI -> 12288 bytes.
+SSBO offset 4096, size 4096. XOR 0x9e3779b9 at 1535 only. All 3071 other words intact.
+Linux llvmpipe only. No Iris, RCS0, device ownership or physical result.
+Rejected render control
+Rejected compute control
+Rejected binding control
+Rejected stale control
+Rejected timeout control
+Rejected renderer control
+Rejected environment control
+Offline CPU records: 4 pairs, 24576 words, 93 altered records rejected.
