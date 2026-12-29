@@ -1,0 +1,223 @@
+{
+  "receipt": {
+    "attempt": 1,
+    "boots": 3,
+    "candidate_installed": false,
+    "commit": "efcfef5c0bbcc4da842a7113203d4bf5d962438a",
+    "digest": "sha256:7e160b1b48d18f5d52db7d6f2e843ff95bef5040763a72f6b8c215f33cbbb721",
+    "failed": [
+      "return-0"
+    ],
+    "id": 18120298674,
+    "installable": false,
+    "parent": "084fcd6d8be84ed674f7f67a5dee2668c46a1e50",
+    "physical_return": "UNVERIFIED",
+    "run": 52463233129,
+    "status": "INCOMPLETE"
+  },
+  "report": {
+    "base_unchanged": true,
+    "candidate_installed": false,
+    "efi_partition": true,
+    "frozen_end": "6965fb064193785af94a8a9d4354c06be182a57870789726183f6db2b9e29c0b",
+    "frozen_start": "6965fb064193785af94a8a9d4354c06be182a57870789726183f6db2b9e29c0b",
+    "guest_dataset": "UNVERIFIED",
+    "image": "9cb3d5311f37ed4e0876f5b4b1af359bb521f5497c5c4e6ce8bf395681fc2d82",
+    "network": false,
+    "physical_gpu": false,
+    "physical_return": "UNVERIFIED",
+    "runs": [
+      {
+        "banner_probes": 12,
+        "banner_repeats": 77,
+        "base_role": "stock",
+        "boot_next_absent": true,
+        "boot_route": "92489720eda68ecd278642cc57f13339638e067d23279e92bf6f4af2dd02a6d4",
+        "confirmed_pre_ocr_pair": true,
+        "disk": "stock",
+        "excluded": true,
+        "firmware": "OVMF",
+        "flash_after": "749be344020c676f054c5ebac7730ae8cd78b1150733f3cabcc53a35ce001bcf",
+        "flash_before": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e",
+        "id": "stock-control",
+        "last_pair_ms": 458,
+        "live_first_frames": 1,
+        "mode": "cold",
+        "observations": [
+          "console-session",
+          "kernel",
+          "loader",
+          "os"
+        ],
+        "ok": true,
+        "pre_ocr_pairs": 1,
+        "protected_cold": true,
+        "qcow2_layers": 3,
+        "raster_pairs": 1,
+        "running": true,
+        "screen": {
+          "earlier-login": 2,
+          "none": 5,
+          "pixel-shell": 2,
+          "retry-earlier-login": 2,
+          "retry-none": 5,
+          "tail-rejected-login-other": 2,
+          "tail1-other": 5,
+          "tail1-root-host-hash": 2,
+          "tail2-other": 5,
+          "tail2-root-host-hash": 2
+        },
+        "seconds": 30.4,
+        "session_frames": 2,
+        "shared_flash": true,
+        "single_overlay": true,
+        "stock_after": "6965fb064193785af94a8a9d4354c06be182a57870789726183f6db2b9e29c0b",
+        "stock_before": "6965fb064193785af94a8a9d4354c06be182a57870789726183f6db2b9e29c0b",
+        "tail_classes": [
+          [
+            "system",
+            "history",
+            "system",
+            "system",
+            "system"
+          ],
+          [
+            "system",
+            "history",
+            "system",
+            "system",
+            "system"
+          ]
+        ],
+        "watch_frames": 135,
+        "watch_pairs": 1
+      },
+      {
+        "base_role": "stock-copy",
+        "boot_next_absent": true,
+        "boot_route": "92489720eda68ecd278642cc57f13339638e067d23279e92bf6f4af2dd02a6d4",
+        "disk": "trial",
+        "excluded": true,
+        "firmware": "OVMF",
+        "flash_after": "749be344020c676f054c5ebac7730ae8cd78b1150733f3cabcc53a35ce001bcf",
+        "flash_before": "749be344020c676f054c5ebac7730ae8cd78b1150733f3cabcc53a35ce001bcf",
+        "id": "trial-0",
+        "mode": "early",
+        "observations": [],
+        "ok": true,
+        "protected_cold": true,
+        "qcow2_layers": 2,
+        "running": true,
+        "seconds": 0.14,
+        "shared_flash": true,
+        "single_overlay": true,
+        "stock_after": "6965fb064193785af94a8a9d4354c06be182a57870789726183f6db2b9e29c0b",
+        "stock_before": "6965fb064193785af94a8a9d4354c06be182a57870789726183f6db2b9e29c0b"
+      },
+      {
+        "banner_probes": 15,
+        "banner_repeats": 47,
+        "base_role": "stock",
+        "boot_next_absent": true,
+        "boot_route": "92489720eda68ecd278642cc57f13339638e067d23279e92bf6f4af2dd02a6d4",
+        "disk": "stock",
+        "excluded": true,
+        "firmware": "OVMF",
+        "flash_after": "266a9b228e752c988a7575ab89e17d83089b768aa0f8250964ed77f6890e0ac9",
+        "flash_before": "749be344020c676f054c5ebac7730ae8cd78b1150733f3cabcc53a35ce001bcf",
+        "id": "return-0",
+        "last_geometry": {
+          "bands": [
+            {
+              "gap": 8,
+              "height": 28,
+              "width": 14
+            },
+            {
+              "gap": 1,
+              "height": 23,
+              "width": 627
+            },
+            {
+              "gap": 5,
+              "height": 25,
+              "width": 1255
+            },
+            {
+              "gap": 3,
+              "height": 23,
+              "width": 851
+            },
+            {
+              "gap": 5,
+              "height": 23,
+              "width": 809
+            }
+          ],
+          "height": 800,
+          "width": 1280
+        },
+        "last_pair_ms": 458,
+        "live_first_frames": 1,
+        "mode": "cold",
+        "observations": [
+          "kernel",
+          "loader",
+          "os"
+        ],
+        "ok": false,
+        "pre_ocr_pairs": 1,
+        "prompt_visible_at_rejection": false,
+        "protected_cold": true,
+        "qcow2_layers": 3,
+        "release_visible_at_rejection": false,
+        "running": true,
+        "screen": {
+          "earlier-login": 33,
+          "none": 4,
+          "pixel-shell": 1,
+          "retry-earlier-login": 33,
+          "retry-none": 4,
+          "stripe-cause-width": 32,
+          "stripe-unavailable": 32,
+          "tail-rejected-login-other": 33,
+          "tail1-other": 36,
+          "tail1-root-host-hash": 1,
+          "tail2-other": 36,
+          "tail2-root-host-hash": 1
+        },
+        "seconds": 125.29,
+        "shared_flash": true,
+        "single_overlay": true,
+        "stock_after": "6965fb064193785af94a8a9d4354c06be182a57870789726183f6db2b9e29c0b",
+        "stock_before": "6965fb064193785af94a8a9d4354c06be182a57870789726183f6db2b9e29c0b",
+        "stripe_last_unavailable": {
+          "background_permille": 957,
+          "height": 28,
+          "reason": "width",
+          "width": 14
+        },
+        "tail_classes": [
+          [
+            "history",
+            "system",
+            "system",
+            "system",
+            "shell"
+          ],
+          [
+            "history",
+            "system",
+            "system",
+            "system",
+            "shell"
+          ]
+        ],
+        "watch_frames": 742,
+        "watch_pairs": 1
+      }
+    ],
+    "status": "incomplete",
+    "trial_base_unchanged": true
+  }
+}
