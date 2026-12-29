@@ -18,6 +18,7 @@ chmod +x "$out/cc"
 CC="$out/cc" bash tl11/media/build.sh tl06 "$out/player" "$headers"
 python3 -IB tl11/media/check.py "$out/player/probe" "$clips" --avsync "$out/player/avsync"
 python3 -IB "$here/seek.py" "$out/player/probe" "$clips"
+bash "$here/silent.sh" "$clips" "$headers" "$out"
 bash "$here/fractional.sh" "$clips" "$headers" "$out"
 python3 -IB tl11/media/colors.py "$out/player/libn150video.so" "$clips"
 gcc -std=gnu11 -Wall -Wextra -Werror -O2 -Itl11/media -Itl06/composition \
@@ -38,6 +39,12 @@ report=full['account']
 assert report['max_drop_late_us']==0 and report['max_late_us']==2400
 assert full['cadence']['repeated_ust_msc']==full['cadence']['longest_ust_msc_repeat']==1
 assert full['cadence']['absolute_ust_step_minus_video_step_us']['maximum']==40000
+assert full['cadence']['longest_non_skip_interval']==dict(first_serial=10,last_serial=13,
+    ust_gap_us=120000,pts_gap_us=120000,excess_us=0,submit_gap_us=120000,
+    before_vpp=0,ready_before_x=1,server_skip=2)
+assert full['cadence']['largest_positive_excess']==dict(first_serial=84,last_serial=85,
+    ust_gap_us=80000,pts_gap_us=40000,excess_us=40000,submit_gap_us=40000,
+    before_vpp=0,ready_before_x=0,server_skip=0)
 assert report['ready_before_x']==1 and report['server_skip']==3 and report['eligible']==301
 assert report['longest_loss']==3 and report['loss_runs']==2 and report['completed_non_skip']==297
 print('Player accounting: 301 eligible, 1 local ready drop, 3 server skips, 297 non-skip completions')

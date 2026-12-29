@@ -63,6 +63,9 @@ git apply --no-index --check -R "$here/drop-peak.diff"
     cp ../../tl13/media/timeline.{h,inc} .
     sha256sum --quiet -c ../../tl13/media/after.sha256
 )
+git apply --no-index --whitespace=error-all "$here/silent.diff"
+git apply --no-index --check -R "$here/silent.diff"
+(cd tl11/media && sha256sum --quiet -c ../../tl13/media/after.sha256)
 cd tl06/display/rotate
 git apply --no-index --whitespace=error-all "$here/rotate.diff"
 git apply --no-index --check -R "$here/rotate.diff"

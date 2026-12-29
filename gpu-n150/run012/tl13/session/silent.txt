@@ -1,0 +1,62 @@
+GPU-RUN012 TL13 · after client #3
+Baseline 02f66e79ca856ceb34490513af8eb18df848c1fd. Linux x86_64.
+Staged present.c SHA-256
+before 01d635cd690031b2b9fb679fa3fa94bf7bee5631195e9f1489ccb15c555d1c28
+after  f00c53c9ab8379c65502a0f79c8106da8b22155845185c41432c6c15d7109211
+Headers: FFmpeg, VA and DRM as in tl11/media. Mesa b69adc2adfbfe3eb985bd66cd06c61ca719ae9ae, XCB 1.17.0.
+
+From gpu-n150/run012. OUT must be an empty directory, ART the downloaded Present #7 ZIP.
+Use absolute paths to HEADERS, MESA, XCB_INCLUDE. The tests do not open a GPU.
+  python3 -IB tl13/graphics/test_join.py
+  bash tl13/session/trace.sh "$OUT/trace"
+  python3 -IB tl13/lead-accept13/audit_loss.py "$OUT/trace/tl13/media"
+  python3 -IB tl13/session/test_review.py "$ART"
+  python3 -IB tl13/session/review.py "$ART" | cmp - tl13/session/timing7.json
+  mkdir "$OUT/clips"
+  python3 -IB tl11/desktop/video.py "$OUT/clips"
+  bash tl13/session/stage.sh "$OUT/panel"
+  cp "$OUT/clips/"*.{mkv,json} "$OUT/panel/"
+  bash tl13/session/player.sh "$OUT/panel" "$HEADERS" "$OUT/player"
+  bash tl13/session/vendor.sh "$OUT/panel" "$HEADERS" "$MESA" "$XCB_INCLUDE" "$OUT/player" "$OUT/vendor"
+  bash tl13/media/reference/check.sh "$OUT/panel" "$HEADERS" "$OUT/reference"
+
+Archived Xvfb events (run 52340558274, artifact 18067814760, 300 predecoded H.264 frames)
+  SHA-256 1ec42282922cf72b4c950ecd059a04e351501ba16e125032e5d1c4dad35d30cb
+  299 intervals, microseconds                 p95    p99    max
+  client non-Skip UST                      50069  51080  51094
+  composite non-Skip UST                   50156  51073  51124
+  output absolute deviation from 40 ms     10156  11073  11124
+  client submit to output Complete (300)   39429  39516  40358
+  Skip 0. Output completed after next goal at serials 20 and 50 (of 299).
+  No live decode, real audio or physical panel in this timed loop.
+  No measured output intervals for HEVC, VP9 or AV1. No extrapolation.
+
+Virtual clocks and synthetic XCB. Regression uses the same timing.c fixture in both builds.
+  Six PTS offsets 0, 40000, 120000, 160000, 200000, 240000 us.
+  X geometry reply costs 0, 1, 17000, 40001, 0, 5000 us.
+  Repeated at first PTS 0, 36000000000, INT64_MAX-240000 with tracing off and on.
+  PRIOR peak 1 us in 6/6 cases. The final 1 us was carry-over at the next pace().
+  FIXED peak 40001 us in 6/6 cases. All six frames delivered in each run.
+  PRIOR first sample before start accepted. FIXED both before-start and before-deadline
+  samples refused before serial allocation. First frame retry exactly on time accepted.
+  Sanitizers ASan and UBSan. No serial or display protocol change on valid requests.
+
+Paired account and trace
+  300 synthetic submissions, 297 non-Skip completions, 301 eligible.
+  Longest UST gap 120000 us, serials 10..13, PTS gap 120000, 1 ready drop, 2 Skip.
+  Largest positive excess 40000 us, serials 84..85, UST gap 80000, PTS gap 40000, no drops.
+  Distinct cases, not physical measurements. 64 Skip masks including zero or one endpoint.
+  audit_loss.py 448/448 exact loss histories and 448/448 peak+1 refusals.
+  37 malformed counters refused. 20 malformed traces refused. Silent PTS 300/300.
+
+Four codecs: H.264 High, HEVC Main, VP9 Profile 0, AV1 Main.
+  Each 12 CPU 320x192 frame SHA-256 and PTS matches, 12 CPU/NV12 comparisons,
+  240 simulated transfer refusals before VPP, 3 repeated slots.
+  Each 13 VFR cuts, 24 30000/1001 fps cuts, 23 fractional audio tests.
+  For each final audio-late case 11 pre-VPP drops, peak 1000000 us, final frame kept.
+  CPU reference, synthetic VA and X events only. No iHD, scanout or hardware throughput evidence.
+
+Independent Linux header builds with and without N150_VIDEO_TRACE
+  virtual.csv SHA-256 add4c9974e60102f778bcca5386a23ed8e59f09abf52c0109b9798d891e13590
+  Identical 300 virtual events with native Mesa/XCB headers and host ABI declarations.
+  All account fields match after excluding measured process CPU time.

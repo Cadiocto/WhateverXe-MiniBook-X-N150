@@ -1,0 +1,72 @@
+--- a/tl11/media/timing.c
++++ b/tl11/media/timing.c
+@@ -9,3 +9,3 @@
+-static int64_t tick;
++static int64_t tick,geometry_delay;
+ static unsigned sleeps;
+ static int rejected,disconnected,resize;
+@@ -38,4 +38,5 @@
+     xcb_get_geometry_reply_t *g=calloc(1,sizeof(*g));
+     assert(g);
++    tick+=geometry_delay;
+     g->width=resize ? 1920 : 1200;
+     g->height=1920;
+--- a/tl13/media/trace-test.c
++++ b/tl13/media/trace-test.c
+@@ -42,4 +42,6 @@
+             s.next_pts=0;
+         }
++        if (which==SILENT)
++            assert(!pace(&s,pts));
+         assert(!present_copy(&s,pts) && s.submitted==j+1);
+         xcb_present_idle_notify_event_t i={.response_type=35,.extension=s.opcode,.event_type=2,
+--- a/tl11/media/present.c
++++ b/tl11/media/present.c
+@@ -350,4 +350,5 @@
+     if (!ok)
+         return -1;
++    int64_t begin;
+     /* VPP, the GL fence and XGetGeometry can outlast the current
+      * picture. Cancel only a completed local frame, never a pixmap
+@@ -367,12 +368,24 @@
+             return 0;
+         }
+-    } else if (s->next_pts)
+-        return -1;
++#ifdef N150_VIDEO_TRACE
++        begin=now_us();
++#endif
++    } else {
++        /* pace() ran before the geometry round trip. Sample the silent
++         * media clock again at submit, using the same epoch and PTS.
++         * Subtract origins first so a near-INT64_MAX PTS stays valid. */
++        begin=now_us();
++        if (s->next_pts || s->start_us<0 || begin<s->start_us ||
++            s->first_pts<0 || pts<s->first_pts)
++            return -1;
++        int64_t elapsed=begin-s->start_us, goal=pts-s->first_pts;
++        if (elapsed<goal)
++            return -1;
++        if (elapsed-goal>s->max_late_us)
++            s->max_late_us=elapsed-goal;
++    }
+     f->phase=N150_HOLD;
+     /* A rejected request still consumes this serial. Never reuse it. */
+     s->bound.serial=++f->serial;
+-#ifdef N150_VIDEO_TRACE
+-    int64_t begin=now_us();
+-#endif
+     xcb_void_cookie_t cookie=xcb_present_pixmap_checked(c,f->window,f->pixmap,
+         f->serial,0,0,0,0,0,0,0,XCB_PRESENT_OPTION_COPY,0,0,0,0,NULL);
+--- a/tl13/media/after.sha256
++++ b/tl13/media/after.sha256
+@@ -1,7 +1,7 @@
+ 2ecf556d7e5a0ac13686cba49e7e11120139ef68925afa04a8054cf4f7efec6a  present.h
+-01d635cd690031b2b9fb679fa3fa94bf7bee5631195e9f1489ccb15c555d1c28  present.c
++f00c53c9ab8379c65502a0f79c8106da8b22155845185c41432c6c15d7109211  present.c
+ d12cb5b3e24ab7bb68f45c5bb5da3cdcd137842c2caa6799bfc9f800a8ea28f8  process.c
+ 0b099fb56b80e1781c8143d99d25e9b9036c319f74a0296a327b7b1e104b9269  test.c
+-394242510f793bd290f37eccd60fae955cbf7324ccd5fd082d2a423739928188  timing.c
++8e6f342a8b987d8198ab0672f5ad3e893c50a8b9dd80baeaf4a61e8b51869d68  timing.c
+ e171d94bf5f736bf5f2828835945543ae886c70a0d41a803e1925a45d63b1e2e  vpp-state.c
+ 35ed56c52fcc30134c3c3a209002b6f52220903422196cf598a496d96925f7e6  build.sh

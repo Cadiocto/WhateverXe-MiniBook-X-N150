@@ -113,3 +113,36 @@ skipped = [dict(r,mode='Skip') for r in raw]
 skip_counts = emit([dict(r,skip='1',total_skip='6') for r in records])
 assert account(series(skipped), skip_counts)['cadence']['absolute_ust_step_minus_video_step_us'] is None
 print('Pre-VPP peak isolated. Legacy peak unknown. VFR, Skip, repeated UST/MSC and epoch shift passed.')
+
+# Distinguish the longest interval from actual positive PTS-relative delay.
+# Include drops after the opening Copy through the closing Copy, ignoring
+# any preceding local drops and any trailing Skip that has no endpoint.
+assert stats['longest_non_skip_interval'] == dict(
+    first_serial=1, last_serial=3, ust_gap_us=80000, pts_gap_us=80000,
+    excess_us=0, submit_gap_us=80000, before_vpp=2, ready_before_x=1, server_skip=1)
+assert stats['largest_positive_excess'] is None
+slow = [dict(r, ust_us=str(int(r['ust_us']) + 25000*(i>=4))) for i,r in enumerate(raw)]
+lag = account(series(slow), counts)['cadence']
+assert lag['longest_non_skip_interval'] == stats['longest_non_skip_interval']
+assert lag['largest_positive_excess'] == dict(
+    first_serial=4, last_serial=5, ust_gap_us=65000, pts_gap_us=40000,
+    excess_us=25000, submit_gap_us=40000, before_vpp=0, ready_before_x=3, server_skip=0)
+for mask in range(64):
+    copies = [i for i in range(6) if not mask & (1 << i)]
+    side = [dict(r,skip=str(int(i not in copies)),total_skip=str(6-len(copies)))
+            for i,r in enumerate(records)]
+    frames = [dict(r,mode='Copy' if i in copies else 'Skip') for i,r in enumerate(raw)]
+    info = account(series(frames),emit(side))
+    row = info['cadence']['longest_non_skip_interval']
+    assert info['cadence']['largest_positive_excess'] is None
+    if len(copies)<2:
+        assert row is None and info['non_skip_interval_ust_us'] is None
+        continue
+    # Uniform UST steps mean that the first widest index gap wins.
+    i,j = max(zip(copies,copies[1:]),key=lambda pair: pair[1]-pair[0])
+    assert (row['first_serial'], row['last_serial']) == (i+1, j+1)
+    assert row['ust_gap_us'] == (j-i)*40000 == info['non_skip_interval_ust_us']['maximum']
+    assert row['before_vpp'] == sum([1,0,2,0,0,0][i+1:j+1])
+    assert row['ready_before_x'] == sum([0,1,0,0,3,0][i+1:j+1])
+    assert row['server_skip'] == j-i-1
+print('64 Skip masks: worst interval endpoints, local losses, VFR and distinct positive excess verified.')

@@ -1,0 +1,6 @@
+CPU-only EGL 1.5, llvmpipe (LLVM 19.1.7, 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1
+PRIOR per-frame Present serials on one XCB test window: 1,1,2,2 (two collisions).
+FIXED one window, two outputs: serials 3..14, 12 Complete, 12 Idle, 12 unrelated Idle ignored.
+Resize refused without consuming serial. 16 peer readbacks, 36864000 pixels.
+Mesa llvmpipe, CPU copy to local XCB peer. No X server, PRIME sharing, Marco session or hardware.
+Software Mesa, two retained EGLImages, logical and rotated checks. No physical display or GPU.

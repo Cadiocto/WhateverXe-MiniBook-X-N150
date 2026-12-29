@@ -1,0 +1,46 @@
+TL13, 2026-12-29. Baseline 02f66e79ca856ceb34490513af8eb18df848c1fd
+Linux amd64, local QEMU TCG, no network in VM, no OS, no GPU, no customer media.
+Debian trixie amd64 public packages. InRelease verified by sqv with debian-archive-keyring.
+bfacad4ca61899ce20d4a0d439f29339f66541561b67506364efb88e27dee870  pkgs/InRelease
+be3d7d96a040eda0505c1808cccc67f183bbc05dff0842c50f88e6c396557412  pkgs/Packages.xz
+9248127ab870fbfe2da16ecd7c18f91cbd54795bba16f04808626b0e0be3a05f  pkgs/gnu-efi_3.0.18-1+deb13u1_amd64.deb
+e7069109ce49f5a450caeca681e454f24dc412f9fdb289cde54e115162203760  pkgs/mtools_4.0.48-1_amd64.deb
+78e0d54df11fc77406cb7a0bc9a39e5bca6d1cbe06556b91d9a73491c52decdf  pkgs/ovmf_2025.02-8+deb13u1_all.deb
+5e841d0723a657fd8bc2e9e1a085d24f47fcb3e4a0f94762e6c38b429f22fbb1  pkgs/qemu-system-x86_10.0.13+ds-0+deb13u1_amd64.deb
+a0e03c526cc09d4c2ab20aa19a8c12e916cdc49a170acb16a6563c28f70eafd3  pkgs/qemu-system-data_10.0.13+ds-0+deb13u1_all.deb
+2b590534250b940f43222eeab9a8f57f337a9d9a73fc412a43ab8cd07a7e56f6  pkgs/seabios_1.16.3-2_all.deb
+QEMU emulator version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)
+gcc (Debian 14.2.0-19) 14.2.0
+GNU objcopy (GNU Binutils for Debian) 2.44
+7dd33f6756c2dcec5fc78fd6c94cda8dec58c73502fa3c3bbc63369ac5fa7970  lib/elf_x86_64_efi.lds
+624e06de18b4fa535e90db7160d00d3d07d206422b89999bf1e27d920264e4e0  share/OVMF/OVMF_CODE_4M.fd
+5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e  share/OVMF/OVMF_VARS_4M.fd
+Original OVMF #20 and EFI #1 archives verified offline
+8c0bd73b75f455167ed178f9b5531d0a329f591accd36b8668b17f298439adf7  52464594419/18120949007.zip
+58b9af9e34d49c435a59d47de03261d978e9a307792ae3e115e1793b1567b1d0  52468080404/18123215615.zip
+8520f4ab31afff9c8a6e665d93aaf35ee8268ac53f372f207c0288063cda0ea8  return-20.json
+Rejected 83 modified reports. {'boots': 7, 'stock': 2, 'trial': 1, 'trial_repeated': True, 'power_cycle_alone': False, 'physical_return': 'UNKNOWN'}
+Verified both matrices. Marker tests only, 7+8 starts. No guest OS or laptop.
+Rejected 209 of 209 modified persistent reports. OVMF stock only.
+Prior local failure: OVMF reported Not Ready before first STOCK marker
+oldsingle.err
+ValueError: no expected EFI observation for stock
+olddual.err
+ValueError: no expected EFI observation for stock
+Regenerate both previous PE conversions and compare fixed images against FAT
+stock prior PE missing constants: True
+stock new PE matched FAT byte for byte, 5 altered inputs rejected
+trial prior PE missing constants: True
+trial new PE matched FAT byte for byte, 5 altered inputs rejected
+Final local TCG reruns after the fix
+PASS 8 OVMF TCG pre-kernel starts only. No OS, candidate, Chuwi or GPU.
+Rejected 83 modified reports. {'boots': 7, 'stock': 2, 'trial': 1, 'trial_repeated': True, 'power_cycle_alone': False, 'physical_return': 'UNKNOWN'}
+Rejected 114 altered unplug reports. {'boots': 7, 'stock': 2, 'trial': 1, 'cold_stock_after_removal': 2, 'route_changed': True, 'power_cycle_alone': False, 'physical_return': 'UNKNOWN', 'os_tested': False}
+6d3ca7842915e242eaa5bd6033945b04a97d72124828dba4380530b8a513140d  marker.c
+75fa4ab1d4892a6475aac517343d4b994f0b15b3a5d73f98d958711d29512bba  rehearse.py
+50b11e97626a9487f3a14625266543689ed814150ddf5591b41849a2914a1e39  dual.py
+58e88f93d439671428d2e0c1e923fd6a33fe3c53c89e7fc3493fa7690ef54b49  test_marker.py
+22c8d6e3614cec238ea7e934ed387190dfd386ce505cc15665ccaab2de8dd345  unplug.py
+143147f622663d16465b5fb5fb2fa0ae67d3d480fba0462f332b86fc3c636b2a  test_unplug.py
+159482d95850714d055fc2e56b4896d1f09530578b233530263a6df95a16db27  unplug.log
+32c764caadf67b267075fcec091ae439dec61e93d6b30a598df1029a0c0b9acb  ../persistent.py

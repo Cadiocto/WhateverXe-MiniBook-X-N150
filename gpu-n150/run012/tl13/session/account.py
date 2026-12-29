@@ -24,21 +24,35 @@ LEGACY = KEY + ['dropped', 'dropped_ready', 'skip'] + COUNTS + TOTAL
 FIELDS = LEGACY + ['max_drop_late_us']
 
 
-def cadence(rows):
+def cadence(rows, local):
     # Compare differences only. UST and video PTS need no common epoch.
     # A Skip gives no displayed timestamp. Retain the PTS gap across it.
-    kept = [row for row in rows if row['mode'] != 'Skip']
+    kept = [i for i, row in enumerate(rows) if row['mode'] != 'Skip']
     errors = []
+    worst_gap = worst_excess = None
     repeats = longest = run = 0
-    for a, b in zip(kept, kept[1:]):
+    for i, j in zip(kept, kept[1:]):
+        a, b = rows[i], rows[j]
         delta = int(b['ust_us']) - int(a['ust_us'])
         step = int(b['video_pts_us']) - int(a['video_pts_us'])
         errors.append(abs(delta - step))
+        # Counters are cumulative through submission. Keep exactly (i,j].
+        # No missing frame is inferred from PTS or an MSC increment.
+        interval = dict(first_serial=int(a['serial']), last_serial=int(b['serial']),
+                        ust_gap_us=delta, pts_gap_us=step, excess_us=delta-step,
+                        submit_gap_us=int(b['submit_us'])-int(a['submit_us']),
+                        before_vpp=local[j][0]-local[i][0],
+                        ready_before_x=local[j][1]-local[i][1], server_skip=j-i-1)
+        if worst_gap is None or delta > worst_gap['ust_gap_us']:
+            worst_gap = interval
+        if interval['excess_us'] > (worst_excess['excess_us'] if worst_excess else 0):
+            worst_excess = interval
         repeated = not delta and a['msc'] == b['msc']
         repeats += repeated
         run = run + 1 if repeated else 0
         longest = max(longest, run)
     return dict(absolute_ust_step_minus_video_step_us=metrics['percentiles'](errors),
+                longest_non_skip_interval=worst_gap, largest_positive_excess=worst_excess,
                 repeated_ust_msc=repeats, longest_ust_msc_repeat=longest)
 
 
@@ -51,6 +65,7 @@ def account(events, counters):
     timing_fields = TOTAL + (['max_drop_late_us'] if has_peak else [])
     before = ready = run = runs = longest = 0
     last_drop_audio = 0
+    local = []
     elapsed = totals = None
     for frame, snapshot in zip(rows, reader, strict=True):
         require(None not in snapshot and None not in snapshot.values() and
@@ -85,6 +100,7 @@ def account(events, counters):
         longest = max(longest, run)
         if not skip:
             run = 0
+        local.append((a, b))
         before, ready = a, b
     require(totals == (len(rows), before, ready, summary['modes']['Skip']), 'incomplete session')
     span = max(int(rows[-1][k]) for k in ('idle_us', 'complete_us')) - int(rows[0]['submit_us'])
@@ -95,7 +111,7 @@ def account(events, counters):
         require(bool(peak) == bool(before), 'pre-VPP peak inconsistent with drop count')
         if before:
             require(peak <= last_drop_audio, 'pre-VPP peak beyond last drop audio sample')
-    summary['cadence'] = cadence(rows)
+    summary['cadence'] = cadence(rows, local)
     summary['account'] = dict(**elapsed, before_vpp=before, ready_before_x=ready,
         server_skip=summary['modes']['Skip'], eligible=len(rows)+before+ready,
         completed_non_skip=summary['completed_non_skip'], loss_runs=runs, longest_loss=longest,
