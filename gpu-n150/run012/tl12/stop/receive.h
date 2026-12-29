@@ -17,8 +17,12 @@ static inline int
 n150_receive(const struct n150_check3_frame *last, n150_reader *read_once,
     void *endpoint, struct n150_receipt *out)
 {
-    if (!last || !out || !read_once || !endpoint)
+    if (!out)
         return EINVAL;
+    if (!last || !read_once || !endpoint) {
+        *out = (struct n150_receipt){0};
+        return EINVAL;
+    }
     struct n150_receipt io = { .frame = *last };
     *out = (struct n150_receipt){0};
     int error = read_once(endpoint, &io);

@@ -117,6 +117,17 @@ static void run(int k)
     assert(r.stop_error == (k == 10 ? EIO : stop));
     assert(!!r.frame.stop.flags == (!stop && !release && k != 10));
     assert((r.frame.op == N150_C3_RETIRED && r.frame.job.fence) == (k != 7));
+    if (k == 1) {
+        const struct n150_receipt saved = r, empty = {0};
+        assert(n150_receive(NULL,take,&e,&r) == EINVAL && !memcmp(&r,&empty,sizeof r));
+        r = saved;
+        assert(n150_receive(&last,NULL,&e,&r) == EINVAL && !memcmp(&r,&empty,sizeof r));
+        r = saved;
+        assert(n150_receive(&last,take,NULL,&r) == EINVAL && !memcmp(&r,&empty,sizeof r));
+        assert(n150_receive(&last,take,&e,NULL) == EINVAL);
+        assert(n150_stop_valid(&saved.frame,7));
+        r = saved;
+    }
     assert(n150_receive(&last,take,&e,&r) == EPERM && !r.frame.stop.flags);
     assert(n150_phase(&q)==N150_TAKEN);
 }

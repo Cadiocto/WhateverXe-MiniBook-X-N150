@@ -16,10 +16,17 @@
 
 #include "../../tl12/stop/client.h"
 static struct n150_channel channel;
+static int reply_cleanup = EBUSY;
 static int take(void *endpoint, struct n150_receipt *io)
 {
     assert(endpoint == &channel);
-    return n150_take(endpoint, 41, 12, io);
+    int rc = n150_take(endpoint, 41, 12, io);
+    if (!rc) {
+        assert(io->first_cleanup == EBUSY);
+        /* Change the delivered copy only, after the one owner TAKE. */
+        io->first_cleanup = reply_cleanup;
+    }
+    return rc;
 }
 
 static const struct first_id id = {{31, 33, 37, 39}};
@@ -136,6 +143,10 @@ int main(int argc, char **argv)
 {
     assert(argc == 2);
     test = argv[1];
+    if (IS("busy-zero") || IS("busy-io")) {
+        reply_cleanup = IS("busy-zero") ? 0 : EIO;
+        test = "busy";
+    }
     fd = open("/dev/null", O_RDWR);
     assert(fd >= 0);
     if (IS("busy")) assert(!n150_open(&channel, 41, 12));
@@ -247,10 +258,23 @@ end:
             assert(first_npe_receive(&id, take, &channel, &r) == EAGAIN);
             assert(!n150_finish(&channel, 41, 12, 0));
             assert(first_npe_receive(&wrong, take, &channel, &r) == EPERM);
-            assert(!first_npe_receive(&id, take, &channel, &r));
-            assert(r.frame.op == N150_C3_RETIRED && r.frame.job.fence == 776);
-            assert(r.first_cleanup == EBUSY && !r.primary && !r.stop_error &&
-                !r.release_error && n150_stop_valid(&r.frame, 12));
+            int rc = first_npe_receive(&id, take, &channel, &r);
+            assert(n150_phase(&channel) == N150_TAKEN);
+            assert(channel.reply.first_cleanup == EBUSY);
+            if (reply_cleanup == EBUSY) {
+                assert(!rc && r.frame.op == N150_C3_RETIRED && r.frame.job.fence == 776);
+                assert(r.first_cleanup == EBUSY && !r.primary && !r.stop_error &&
+                    !r.release_error && n150_stop_valid(&r.frame, 12));
+            } else {
+#ifdef PRIOR_CLEANUP
+                assert(!rc && r.first_cleanup == reply_cleanup && n150_stop_valid(&r.frame, 12));
+                printf("prior END EBUSY, TAKE accepted cleanup=%d\n", reply_cleanup);
+#else
+                const struct n150_receipt empty = {0};
+                assert(rc == EPROTO && !memcmp(&r, &empty, sizeof r));
+                printf("END EBUSY, TAKE rejected cleanup=%d, slot cleared\n", reply_cleanup);
+#endif
+            }
             assert(first_npe_receive(&id, take, &channel, &r) == EPERM);
             assert(calls[N150_C3_END] == 1 && stops == 2);
         } else if (IS("drain") || IS("swap")) {

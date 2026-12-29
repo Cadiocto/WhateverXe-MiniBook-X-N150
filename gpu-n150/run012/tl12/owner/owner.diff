@@ -1,6 +1,6 @@
 --- a/usr/src/uts/intel/io/vgatext/vgatext.c
 +++ b/usr/src/uts/intel/io/vgatext/vgatext.c
-@@ -807 +807,512 @@
+@@ -807 +807,520 @@
  }
 +
 +#ifdef NPE_VGATEXT_OWNER
@@ -444,6 +444,14 @@
 +    uint64_t serial, const struct vgt_request *q, struct vgt_reply *reply)
 +{
 +	uint_t phase;
++	struct vgt_reply request;
++
++	/* READ is in/out. Keep the comparison bytes private until TAKE has
++	 * succeeded and the reader wins publication against CLOSE. */
++	if (command == VGT_READ && reply != NULL) {
++		request = *reply;
++		*reply = (struct vgt_reply){ 0 };
++	}
 +
 +	/* READ supplies the accepted frame with empty STOP and status.
 +	 * LinuxKPI consumes it only after the full identity comparison.
@@ -490,16 +498,16 @@
 +			if (atomic_cas_uint(&vgt_phase, phase, VGS_READING) != phase)
 +				continue;
 +			membar_enter();
-+			error = vgt_collect(reply);
-+			if (error)
-+				*reply = (struct vgt_reply){ 0 };
++			error = vgt_collect(&request);
 +			membar_exit();
 +			/* A failed comparison permits the real reader to
 +			 * retry. CLOSE always wins over a pending copy. */
 +			if (atomic_cas_uint(&vgt_phase, VGS_READING,
-+			    error ? VGS_READY : VGS_READ) == VGS_READING)
++			    error ? VGS_READY : VGS_READ) == VGS_READING) {
++				if (!error)
++					*reply = request;
 +				return (error);
-+			*reply = (struct vgt_reply){ 0 };
++			}
 +			if (error)
 +				(void) vgt_disconnect();
 +			return (EPERM);

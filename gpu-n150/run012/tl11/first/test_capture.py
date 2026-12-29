@@ -32,7 +32,7 @@ def exercise(exe,case):
             assert review.classify(*args)=='REVIEW_ONLY'
             assert len(args[1])==1120 and len(args[2])==12288
             assert files['status.txt']==b'primary=14 provider=0 cleanup=0 complete=1\n'
-        elif case in ('busy','drain','copyout'):
+        elif case in ('busy','busy-zero','busy-io','drain','copyout'):
             assert set(files)=={'result.txt','status.txt'}
             assert review.classify(files['result.txt'])=='REFUSED'
             assert b'complete=0' in files['status.txt']
@@ -46,4 +46,6 @@ if __name__=='__main__':
            'foreign control wrong-stop missing word recopy finish-twice').split()
     for case in cases:
         exercise(Path(sys.argv[1]).resolve(),case)
-    print(len(cases),'synthetic cases. Private export, 1120 bytes, 3072 words, failures, duplicate and busy. No GPU.')
+    for subcase in ('busy-zero','busy-io'):
+        exercise(Path(sys.argv[1]).resolve(),subcase)
+    print(len(cases),'synthetic cases. Private export, 1120 bytes, 3072 words, failures, duplicate and busy. 2 inconsistent cleanup replies rejected. No GPU.')

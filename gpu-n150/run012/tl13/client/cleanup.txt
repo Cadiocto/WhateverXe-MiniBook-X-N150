@@ -1,0 +1,10 @@
+CPU CHECK-3 transport busy PASS
+prior END EBUSY, TAKE accepted cleanup=0
+CPU CHECK-3 transport busy PASS
+prior END EBUSY, TAKE accepted cleanup=5
+CPU CHECK-3 transport busy PASS
+CPU CHECK-3 transport busy PASS
+END EBUSY, TAKE rejected cleanup=0, slot cleared
+CPU CHECK-3 transport busy PASS
+END EBUSY, TAKE rejected cleanup=5, slot cleared
+CPU CHECK-3 transport busy PASS

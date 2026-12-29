@@ -69,8 +69,11 @@ static void check_worker(void)
     };
     struct vgt_reply r = {0};
     pthread_t tid, a, b;
+    const struct vgt_reply empty = {0};
     reset_service();
+    memset(&r,0x55,sizeof r);
     assert(service(VGT_READ,NULL,&r)==EPERM);
+    assert(!memcmp(&r,&empty,sizeof r));
     assert(vgatext_npe_service(VGT_START,NULL,&process,55,&req,NULL)==EPERM);
     assert(vgatext_npe_service(VGT_START,&opening,NULL,55,&req,NULL)==EPERM);
     assert(vgatext_npe_service(VGT_START,&opening,&process,0,&req,NULL)==EPERM);
@@ -89,7 +92,9 @@ static void check_worker(void)
     assert(service(VGT_START,&req,NULL)==EBUSY);
     reset_service();
     assert(!service(VGT_START,&req,NULL));
+    memset(&r,0x55,sizeof r);
     assert(service(VGT_READ,NULL,&r)==EAGAIN);
+    assert(!memcmp(&r,&empty,sizeof r));
     assert(!service(VGT_CLOSE,NULL,NULL));
     run_worker(NULL);
     assert(!stopped && !visiting && !vgt_owner.taken);
@@ -104,6 +109,16 @@ static void check_worker(void)
     assert(!pthread_join(tid,NULL));
     assert(stopped==1 && vgt_phase==VGS_CLOSED && stage.state==LKPI_HELD);
     assert(service(VGT_READ,NULL,&r)==EPERM);
+    /* Read once, retain that receipt independently and reuse the slot. */
+    reset_service();
+    publish=resume=1;
+    assert(!service(VGT_START,&req,NULL));
+    run_worker(NULL);
+    memcpy(r.payload,&accepted,sizeof accepted);
+    assert(!service(VGT_READ,NULL,&r) && r.generation==7);
+    const struct vgt_reply saved=r;
+    assert(service(VGT_READ,NULL,&r)==EPERM);
+    assert(!memcmp(&r,&empty,sizeof r) && saved.generation==7);
     for (unsigned i=0;i<256;i++) {
         reset_service();
         publish=1+(i&1);

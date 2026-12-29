@@ -341,5 +341,11 @@ first_npe_receive(const struct first_id *n, n150_reader *take, void *endpoint,
     int err = n150_receive(&client.last, take, endpoint, out);
     if (err == EAGAIN)
         client.pending = true;
+    /* Only END returning EBUSY creates this pending read. TAKE has
+     * consumed its reply even if the first cleanup is inconsistent. */
+    if (!err && out->first_cleanup != EBUSY) {
+        *out = (struct n150_receipt){0};
+        return EPROTO;
+    }
     return err;
 }
