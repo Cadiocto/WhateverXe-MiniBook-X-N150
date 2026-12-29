@@ -363,8 +363,12 @@ int main(int argc, char **argv)
 	assert(i915n_check3_backing(c, true));
 	assert(!i915n_check3_backing(c, true));
 	assert(argc == 1 || argc == 2);
-	if (argc == 2)
-		replay_iris(argv[1], eb);
+	if (argc == 2) {
+#ifdef I915N_SG_LIMIT
+		replay_iris(argv[1], eb, true);
+#endif
+		replay_iris(argv[1], eb, false);
+	}
 	assert(!add_fence_array(&eb));
 	assert(so.refs == 1 && eb.i915n_signal_handle == so.id);
 	signal.handle++; /* must not be re-read after copyin */

@@ -3,6 +3,7 @@
  * actual admission code. No pointer in the serialized frame is trusted.
  * Optional per-object sizes are supplied by the shim at submit time.
  * The request and VMA bindings below are fixtures. No hardware commands. */
+static unsigned range_checks;
 static int inspect_ranges(struct i915_request *rq, struct i915_vma *batch,
     u32 start, u64 bytes, struct i915_vma *target,
     const struct i915n_check3_span *spans, u32 count, struct i915n_check3_proof *proof)
@@ -17,14 +18,17 @@ static int inspect_ranges(struct i915_request *rq, struct i915_vma *batch,
 		}
 	}
 	assert(targets == 1 && !proof->fence && !proof->store);
+	range_checks++;
 	printf("CPU shim matched %u pinned VMA ranges, %llu bytes. Emission refused.\n",
 	    count, (unsigned long long)bytes);
 	return -EOPNOTSUPP;
 }
-static void replay_iris(const char *path, struct i915_execbuffer eb)
+static void replay_iris(const char *path, struct i915_execbuffer eb, bool no_pages)
 {
 	struct i915n_check3 *c = &eb.i915->i915n.check3;
-	struct n150_check3_frame saved = c->session.last;
+	/* Independent RAM cases. Keep borrowed pointers out of the next case. */
+	struct i915n_check3 saved = *c;
+	unsigned prior_checks = range_checks;
 	struct drm_i915_gem_execbuffer2 a;
 	struct drm_i915_gem_exec_object2 bos[512];
 	struct drm_i915_gem_exec_fence signal;
@@ -73,17 +77,40 @@ static void replay_iris(const char *path, struct i915_execbuffer eb)
 		struct drm_i915_gem_object gem[I915N_CHECK3_MAX_OBJECTS] = {0};
 		struct i915_vma vma[I915N_CHECK3_MAX_OBJECTS] = {0};
 		struct eb_vma ev[I915N_CHECK3_MAX_OBJECTS] = {0};
-		const struct i915n_check3_owner *prior_owner = c->owner;
-		struct i915n_check3_owner owner = *prior_owner;
+		struct i915n_check3_owner owner = *c->owner;
+		struct i915_vma_resource resources[I915N_CHECK3_MAX_OBJECTS] = {0};
+		struct dma_resv resv[I915N_CHECK3_MAX_OBJECTS] = {0};
+		struct sg_table tables[I915N_CHECK3_MAX_OBJECTS] = {0};
+		struct i915_vma_resource *previous = eb.requests[0]->batch_res;
+		u32 total = 0, next = 0;
+#ifdef I915N_SG_LIMIT
+		const u32 capacity = I915N_SG_LIMIT;
+#else
+		const u32 capacity = 1024; /* host fixture budget on older source trees */
+#endif
 
 		assert(a.buffer_count <= I915N_CHECK3_MAX_OBJECTS);
 		for (u32 j = 0; j < a.buffer_count; ++j) {
 			struct drm_i915_gem_object *obj = j == i ? c->obj : &gem[j];
 			assert(sizes[j] && (j != i || sizes[j] == obj->base.size));
-			obj->base.size = sizes[j];
+			assert(!(sizes[j] & 4095) && (sizes[j] >> 12) <= capacity - total);
+			total += sizes[j] >> 12;
+			if (j != i) {
+				obj->base = (struct drm_gem_object){ &eb.i915->drm, sizes[j], &resv[j] };
+				obj->pins = obj->refs = 1;
+				obj->mm.pages = &tables[j];
+				if (!no_pages) {
+					fixture_sg(&tables[j], sizes[j] >> 12, next);
+					next += sizes[j] >> 12;
+				}
+			}
 			/* Match the noncanonical kernel copy after eb_validate_vma. */
 			bos[j].offset &= (1ULL << 48) - 1;
+			resources[j] = (struct i915_vma_resource){
+			    .vm = eb.requests[0]->context->vm, .start = bos[j].offset,
+			    .vma_size = sizes[j], .bi.pages = obj->mm.pages };
 			vma[j] = (struct i915_vma){ .vm = eb.requests[0]->context->vm,
+			    .resource = &resources[j], .pages = no_pages ? NULL : obj->mm.pages,
 			    .obj = obj, .size = sizes[j], .bound = true, .pinned = true,
 			    .offset = bos[j].offset };
 			ev[j] = (struct eb_vma){ &vma[j], &bos[j], bos[j].flags };
@@ -92,15 +119,21 @@ static void replay_iris(const char *path, struct i915_execbuffer eb)
 		c->owner = &owner;
 		eb.vma = eb.batches[0] = ev;
 		eb.batch_len[0] = a.batch_len;
-		assert(i915n_check3_capture(&eb) == -EOPNOTSUPP);
-		assert(c->session.failed && !c->rq && !c->timeline);
-		c->session.failed = 0;
-		c->session.primary = 0;
-		c->owner = prior_owner;
+		eb.requests[0]->batch_res = &resources[0];
+		int expected = no_pages ? -EIO : -EOPNOTSUPP;
+		assert(i915n_check3_capture(&eb) == expected);
+		assert(c->session.failed && c->session.primary == expected && !c->rq &&
+		    !c->timeline && !c->emitted && !c->lock.held);
+		assert(range_checks == prior_checks + (unsigned)!no_pages);
+#ifdef I915N_SG_LIMIT
+		assert(eb.i915n_npages == (no_pages ? 0 : total));
+		printf("CPU shim replay: pages=%u missing=%u verify=%u capture=%d. No emission.\n",
+		    eb.i915n_npages, no_pages, range_checks - prior_checks, expected);
+#endif
+		eb.requests[0]->batch_res = previous;
 	}
 	drm_syncobj_put(&so);
 	free(eb.fences);
 	so = prior;
-	c->session.last = saved;
-	c->signal_handle = 0;
+	*c = saved;
 }
