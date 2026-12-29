@@ -17,6 +17,8 @@ import review as rv
 from review import require
 
 INPUTS = {
+    52543449441: (18155735699, 'd9f56efff4fcd433ea4bc443114b2b6ddb34b535',
+                  '169140e9445ad421464fbb37374eb8748c36200f0e3554599a4d0eefd8623b08'),
     52467540307: (18122446888, '10808f82cf2e631eba24fb83686ed0d0ec7bdba4',
                   'efd4b44ef04f886bdb620503dace0ff292fc2017591011445a46d84638e28b9f'),
     52464107905: (18121635228, '1f01452befd633f55f670fcfdc1d31fbb17bd2ae',
@@ -71,6 +73,15 @@ def verify(directory):
                 b'BEGIN rejected mismatched device, unpublished ticket, single END',
                 b'fork child denied, parent ended once'], 'Iris grant and fork')
             report['device_and_fork'] = 2
+        if run == 52543449441:
+            require(read('client/synthetic.txt').splitlines()[0] ==
+                    b'16 synthetic cases. Private export, 1120 bytes, 3072 words, failures, duplicate and busy. '
+                    b'2 inconsistent cleanup replies rejected. No GPU.', 'missing cleanup evidence')
+            require(len(z.infolist()) == 27 and rv.sha(manifest) ==
+                    '9fb0cddf35454b04f07ebb6341ae7b7df07ae3f4bef305e41943af47366cc919',
+                    'client 3 inventory')
+            report.update(parent=parent, tree=rv.git(ROOT,'rev-parse',head+'^{tree}').decode().strip(),
+                          inconsistent_cleanup_rejected=2)
         return dict(report,commit=head,run=wf['id'],artifact=meta['id'],archive=digest,
                     input_sha256=rv.sha(manifest),platform=read('client/platform.txt').decode().splitlines())
 
