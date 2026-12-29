@@ -1,0 +1,65 @@
+--- a/decode.c
++++ b/decode.c
+@@ -29,7 +29,10 @@
+     {"av1",AV_CODEC_ID_AV1,AV_PROFILE_AV1_MAIN,VAProfileAV1Profile0}
+ };
+
++#include "reference.inc"
++
+ struct decoder {
++    struct clip_reference *reference;
+     AVFormatContext *fmt;
+     AVCodecContext *ctx;
+     const struct codec *type;
+@@ -282,7 +285,7 @@
+         return 0;
+     }
+     if (!s->va)
+-        return digest(f,pts,0);
++        return s->reference ? clip_store(s->reference,f,pts) : digest(f,pts,0);
+     if (s->queued) {
+         if (output_queued(s,pts))
+             return -1;
+@@ -298,6 +301,9 @@
+         return -1;
+     copy->format=AV_PIX_FMT_NV12;
+     int rc=av_hwframe_transfer_data(copy,f,0);
++    /* Do not publish, convert or export a mismatching picture. */
++    if (!rc)
++        rc=clip_compare(s->reference,s->count-1,copy,pts);
+     if (!rc)
+         rc=digest(copy,pts,1);
+     if (!rc && copy->format==AV_PIX_FMT_NV12) {
+@@ -345,6 +351,8 @@
+     if (!codec || codec->id!=s->type->id || !(s->ctx=avcodec_alloc_context3(codec)) ||
+         avcodec_parameters_to_context(s->ctx,s->fmt->streams[s->stream]->codecpar)<0)
+         goto done;
++    if (s->reference && !hardware)
++        s->ctx->get_format=select_reference;
+     s->ctx->thread_count=1;
+     s->ctx->err_recognition=AV_EF_EXPLODE;
+     s->ctx->pkt_timebase=s->fmt->streams[s->stream]->time_base;
+@@ -417,7 +425,22 @@
+     struct decoder s={.consume=consume,.opaque=arg};
+     if (consume==n150_video_screen && !n150_screen_bound(arg))
+         return -1;
+-    return fd<0 || !path || !codec || !consume ? -1 : decode(&s,fd,path,codec,1);
++    if (fd<0 || !path || !codec || !consume || n150_video_device(fd))
++        return -1;
++    struct clip_reference *ref=calloc(1,sizeof(*ref));
++    if (!ref)
++        return -1;
++    /* CPU output is private reference data, never a playback fallback.
++     * Each decoder independently enforces codec, profile, PTS and EOF. */
++    struct decoder cpu={.reference=ref};
++    s.reference=ref;
++    int rc=decode(&cpu,-1,path,codec,0);
++    if (!rc && ref->count==REF_COUNT)
++        rc=decode(&s,fd,path,codec,1);
++    else
++        rc=-1;
++    free(ref);
++    return rc;
+ }
+
+ int

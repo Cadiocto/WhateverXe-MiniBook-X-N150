@@ -1,0 +1,4 @@
+CPU-only EGL 1.5, llvmpipe (LLVM 19.1.7, 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1
+Strict canvas rejected 2 out-of-bounds inputs. Testing clipped equivalents.
+GLES 2D PASS batches=30 requests=182 batch_refusals=12 cancels=1 outputs=35 full_image_checks=71 pixels=163584000 changed_pixels_detected=10
+Software Mesa, two retained EGLImages, logical and rotated checks. No physical display or GPU.
