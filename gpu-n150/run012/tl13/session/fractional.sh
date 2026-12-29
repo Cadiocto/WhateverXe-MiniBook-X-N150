@@ -15,6 +15,10 @@ mkdir "$out/baseline"
 cp tl11/media/{avsync.c,decode.c} "$out/baseline/"
 (
     cd "$out/baseline"
+    git apply --no-index -R -p3 --include=decode.c --whitespace=error-all "$here/drop-peak.diff"
+    echo '5f25e0dba3e1c080e21332c390805a70f518b97e2d30fbb843c87ab64bec4c66  decode.c' | sha256sum -c -
+    mkdir ../pre-peak
+    cp avsync.c decode.c ../pre-peak/
     git apply --no-index -R --include=decode.c --whitespace=error-all "$here/fractional.diff"
     echo '7a14ab4dddae8bfe80fe0b47599640e999b13826ce24b1cb151dfea6134d4345  decode.c' | sha256sum -c -
 )
@@ -30,8 +34,12 @@ gcc "${cc[@]}" -DN150_MEDIA_TEST -DN150_VIDEO_TRACE "$out/baseline/decode.c" \
     -l:libxcb.so.1 -l:libxcb-dri3.so.0 -l:libxcb-present.so.0 -o "$out/baseline/probe"
 gcc -I"$out/baseline" "${cc[@]}" "${flags[@]}" -DPRIOR "$here/fractional.c" \
     "${libs[@]}" -o "$out/baseline/audio"
-gcc "${cc[@]}" "${flags[@]}" "$here/fractional.c" "${libs[@]}" -o "$out/player/audio"
+gcc -I"$out/pre-peak" "${cc[@]}" "${flags[@]}" -DN150_VIDEO_TRACE -DBEFORE_PEAK \
+    "$here/fractional.c" "${libs[@]}" -o "$out/pre-peak/audio"
+gcc "${cc[@]}" "${flags[@]}" -DN150_VIDEO_TRACE "$here/fractional.c" "${libs[@]}" -o "$out/player/audio"
 echo 'PRIOR nearest microsecond'
 python3 -IB "$here/fractional.py" "$out/baseline/probe" "$out/baseline/audio" "$clips" --prior
+echo 'PRIOR fractional timestamps, untracked pre-VPP peak'
+python3 -IB "$here/fractional.py" "$out/player/probe" "$out/pre-peak/audio" "$clips"
 echo 'FIXED native seek, first eligible microsecond'
 python3 -IB "$here/fractional.py" "$out/player/probe" "$out/player/audio" "$clips"

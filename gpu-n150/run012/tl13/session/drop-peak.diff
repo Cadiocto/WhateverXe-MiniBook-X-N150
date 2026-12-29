@@ -1,0 +1,59 @@
+--- a/tl11/media/decode.c
++++ b/tl11/media/decode.c
+@@ -223,5 +223,13 @@
+     /* Never drop the final frame. Its duration may be unknown. */
+-    if (next_pts!=AV_NOPTS_VALUE && clock>=next_pts)
++    if (next_pts!=AV_NOPTS_VALUE && clock>=next_pts) {
++#ifdef N150_VIDEO_TRACE
++        /* The queued picture did not reach pace() or present_copy().
++         * Retain its own peak without changing the presentation metric.
++         * picture() checked both PTS values and their strict ordering. */
++        int64_t late=clock-s->queued_pts;
++        if (late>screen->trace.max_drop_late_us)
++            screen->trace.max_drop_late_us=late;
++#endif
+         screen->dropped++;
+-    else {
++    } else {
+         /* Only the built-in synchronous screen consumes this deadline.
+--- a/tl13/media/timeline.h
++++ b/tl13/media/timeline.h
+@@ -19,2 +19,3 @@
+     int invalid,finished,with_audio;
++    int64_t max_drop_late_us; /* peak audio lead on pictures discarded before VPP */
+ };
+--- a/tl13/media/timeline.inc
++++ b/tl13/media/timeline.inc
+@@ -146,6 +146,8 @@
+     if (before!=s->dropped || ready!=s->dropped_ready || skips!=s->skipped ||
+-        (!t->with_audio && (before || ready)))
++        (!t->with_audio && (before || ready)) ||
++        (before ? t->max_drop_late_us<=0 || t->max_drop_late_us>last->audio :
++         t->max_drop_late_us!=0))
+         return -1;
+     if (fputs("window,selector,pixmap,serial,submit_us,video_pts_us,dropped,dropped_ready,"
+-              "skip,submitted,total_dropped,total_ready,total_skip,wall_us,cpu_us,max_late_us\n",out)==EOF)
++              "skip,submitted,total_dropped,total_ready,total_skip,wall_us,cpu_us,max_late_us,max_drop_late_us\n",out)==EOF)
+         return -1;
+@@ -154,3 +156,3 @@
+         if (fprintf(out,"%u,%u,%u,%u,%lld,%lld,%llu,%llu,%u,%llu,%llu,%llu,%llu,"
+-            "%lld,%lld,%lld\n",
++            "%lld,%lld,%lld,%lld\n",
+             t->window,t->selector,t->pixmap,r->serial,(long long)r->submit,
+@@ -160,3 +162,4 @@
+             (unsigned long long)ready,(unsigned long long)skips,
+-            (long long)s->wall_us,(long long)s->cpu_us,(long long)s->max_late_us)<0)
++            (long long)s->wall_us,(long long)s->cpu_us,(long long)s->max_late_us,
++            (long long)t->max_drop_late_us)<0)
+             return -1;
+--- a/tl13/media/after.sha256
++++ b/tl13/media/after.sha256
+@@ -7,5 +7,5 @@
+ 35ed56c52fcc30134c3c3a209002b6f52220903422196cf598a496d96925f7e6  build.sh
+-5f25e0dba3e1c080e21332c390805a70f518b97e2d30fbb843c87ab64bec4c66  decode.c
++31a3e53ed13ca3e2492941c77700c9271d50e69e35f10a55403a2dd9dc6b423d  decode.c
+ 997b0c041dbbed2b2991d7834d485c33b8a750c807e852ffce7aadf0e0a5d89f  avsync.c
+-6670443a9b8885bd9bb33f02c4e457977ac7ff7d6532a6cb98016c19f1bfc495  timeline.h
+-16ef7d077ee7e593339d3c9dcaaa21cc9f2a90bb272e2a8cf7fae75dfe4bfaa8  timeline.inc
++ef2f8b87839912a1275b54cd6c04a8c6080cb6f5824296274fae7e747d90c68a  timeline.h
++6b254d8ccae8cb9bb0d6718fe354f666dd27117b03bd49d4e5603782d672931b  timeline.inc

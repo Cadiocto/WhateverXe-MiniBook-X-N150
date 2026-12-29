@@ -104,6 +104,12 @@ static int run(int sound, enum fault fault)
         /* The last frame is a Skip, 2000 us late versus 1800 us
          * for the last Copy. Exercise both terminal event orders. */
         FILE *probe=tmpfile();
+#ifndef BEFORE_TIMES
+        assert(probe && n150_video_account(probe,&s)<0 && !ftell(probe));
+        s.trace.max_drop_late_us=s.last_audio_us+1;
+        assert(n150_video_account(probe,&s)<0 && !ftell(probe));
+        s.trace.max_drop_late_us=120000;
+#endif
         assert(probe);
         unsigned accepted=0;
         for (int order=0;order<2;++order) {

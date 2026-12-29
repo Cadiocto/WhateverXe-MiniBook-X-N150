@@ -35,6 +35,20 @@ static void evaluate(const char *codec, const char *path, int64_t clock_us,
     assert(!s.queued && !s.device && !s.ctx && !s.fmt && s.vpp.phase==VPP_CLOSED);
     assert(syncs==12 && sent==12-expected && screen.dropped==expected);
     assert(!screen.next_pts && !s.preroll && order[sent-1]==11);
+#ifdef N150_VIDEO_TRACE
+    /* Every nonempty discard run starts at PTS zero and uses a fixed
+     * audio sample. Later discarded frames must not lower the peak.
+     * This sink never calls pace() or present_copy(). */
+    assert(!screen.max_late_us);
+#ifdef BEFORE_PEAK
+    assert(!screen.trace.max_drop_late_us);
+#else
+    assert(screen.trace.max_drop_late_us==(expected ? clock_us : 0));
+#endif
+    if (clock_us==1000000)
+        printf("%s pre-VPP: %u drops, peak %lld us, pre-X %lld us\n", codec,
+               expected,(long long)screen.trace.max_drop_late_us,(long long)screen.max_late_us);
+#endif
     for (unsigned i=0; i<sent; ++i)
         assert(order[i]==expected+i);
     for (unsigned i=0; i<12; ++i) {

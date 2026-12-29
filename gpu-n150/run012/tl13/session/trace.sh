@@ -25,6 +25,8 @@ grep '  timeline\.' after.sha256 | sha256sum --quiet -c -
 ./before-times bounds
 git apply --no-index --whitespace=error-all "$here/bounds.diff"
 git apply --no-index --check -R "$here/bounds.diff"
+git apply --no-index --whitespace=error-all -p3 --exclude=decode.c "$here/drop-peak.diff"
+git apply --no-index --check -R -p3 --exclude=decode.c "$here/drop-peak.diff"
 cp "$here/account.py" .
 grep '  timeline\.' after.sha256 | sha256sum --quiet -c -
 "${cc[@]}" -o fixed

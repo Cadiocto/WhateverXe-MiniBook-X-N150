@@ -1,0 +1,48 @@
+Linux x86_64, FFmpeg CPU. VA, X and audio fixtures. No physical display timing.
+PRIOR 2/2 reversed local event timestamps accepted
+PRIOR 4/4 impossible wall or peak lateness totals exported
+20 bad trace states rejected before export
+4/4 impossible timing totals refused, exact bounds accepted
+Virtual timestamps. 300 frames, 150 early Idle, 2 Skip runs, max 2, one repeated UST/MSC.
+Silent PTS restored 300/300. A/V output unchanged. 20 altered or incomplete traces refused.
+Frame accounting: 3 pre-VPP, 4 ready, 2 Skip, longest combined run 4. 36 altered traces refused.
+Pre-VPP peak isolated. Legacy peak unknown. VFR, Skip, repeated UST/MSC and epoch shift passed.
+PRIOR fractional timestamps, untracked pre-VPP peak
+h264 30000/1001 fps, 24 cuts, early frames 0
+h264 pre-VPP: 11 drops, peak 0 us, pre-X 0 us
+h264 23 CPU decodes with simulated VA and audio, early drops 0, EOF kept
+hevc 30000/1001 fps, 24 cuts, early frames 0
+hevc pre-VPP: 11 drops, peak 0 us, pre-X 0 us
+hevc 23 CPU decodes with simulated VA and audio, early drops 0, EOF kept
+vp9 30000/1001 fps, 24 cuts, early frames 0
+vp9 pre-VPP: 11 drops, peak 0 us, pre-X 0 us
+vp9 23 CPU decodes with simulated VA and audio, early drops 0, EOF kept
+av1 30000/1001 fps, 24 cuts, early frames 0
+av1 pre-VPP: 11 drops, peak 0 us, pre-X 0 us
+av1 23 CPU decodes with simulated VA and audio, early drops 0, EOF kept
+FIXED native seek, first eligible microsecond
+h264 30000/1001 fps, 24 cuts, early frames 0
+h264 pre-VPP: 11 drops, peak 1000000 us, pre-X 0 us
+h264 23 CPU decodes with simulated VA and audio, early drops 0, EOF kept
+hevc 30000/1001 fps, 24 cuts, early frames 0
+hevc pre-VPP: 11 drops, peak 1000000 us, pre-X 0 us
+hevc 23 CPU decodes with simulated VA and audio, early drops 0, EOF kept
+vp9 30000/1001 fps, 24 cuts, early frames 0
+vp9 pre-VPP: 11 drops, peak 1000000 us, pre-X 0 us
+vp9 23 CPU decodes with simulated VA and audio, early drops 0, EOF kept
+av1 30000/1001 fps, 24 cuts, early frames 0
+av1 pre-VPP: 11 drops, peak 1000000 us, pre-X 0 us
+av1 23 CPU decodes with simulated VA and audio, early drops 0, EOF kept
+CPU BT.601 and BT.709 full/limited range, eight wrong-label controls verified
+Virtual 300-frame video with audio and silent. Clock resets, zeros and overflow refused.
+Virtual timestamps. 300 frames, 150 early Idle, 2 Skip runs, max 2, one repeated UST/MSC.
+Player accounting: 301 eligible, 1 local ready drop, 3 server skips, 297 non-skip completions
+CPU decoder, software color conversion and synthetic VA, XCB, Present and audio only.
+h264 prior: 96 incorrect pictures reached VPP before external verification
+h264 fixed: 12 CPU/NV12 matches, 240 refused before VPP, 3 repeated slots
+hevc prior: 96 incorrect pictures reached VPP before external verification
+hevc fixed: 12 CPU/NV12 matches, 240 refused before VPP, 3 repeated slots
+vp9 prior: 96 incorrect pictures reached VPP before external verification
+vp9 fixed: 12 CPU/NV12 matches, 240 refused before VPP, 3 repeated slots
+av1 prior: 96 incorrect pictures reached VPP before external verification
+av1 fixed: 12 CPU/NV12 matches, 240 refused before VPP, 3 repeated slots

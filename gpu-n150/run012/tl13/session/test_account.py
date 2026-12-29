@@ -11,7 +11,7 @@ report = account(events, counts)
 assert report['video_pts_step_us']['maximum'] == 80000
 assert report['account'] == dict(before_vpp=3, ready_before_x=4, server_skip=2, eligible=13,
     completed_non_skip=4, loss_runs=4, longest_loss=4, total_lost=9,
-    wall_us=250000, cpu_us=123, max_late_us=2000)
+    wall_us=250000, cpu_us=123, max_late_us=2000, max_drop_late_us=120000)
 assert report['hardware'] == report['scanout'] == 'UNVERIFIED'
 records = list(csv.DictReader(io.StringIO(counts)))
 
@@ -42,6 +42,11 @@ for peak in ('2000', '2001'):
     valid = emit([dict(r,wall_us='202000',max_late_us=peak) for r in records])
     assert account(events, valid)['account']['max_late_us'] == int(peak)
 bad += [emit([dict(r,dropped=str(n)) for r in records]) for n in ((1 << 64)-10, 1 << 64)]
+bad += [emit([dict(r,max_drop_late_us=str(n)) for r in records])
+        for n in (0, 36000242001, 1 << 63)]
+bad.append(emit([dict(r,dropped='0',total_dropped='0') for r in records]))
+legacy = ''.join(row.rsplit(',',1)[0]+'\n' for row in counts.splitlines())
+assert account(events, legacy)['account']['max_drop_late_us'] is None
 assert len(set(bad)) == len(bad)
 for record in bad:
     try:
@@ -66,7 +71,7 @@ except ValueError:
 else:
     raise AssertionError('audio-driven drop without an audio clock')
 # Same event timings, no local drops. An 80 ms VFR step is not a lost frame.
-none = emit([dict(r,dropped='0',dropped_ready='0',total_dropped='0',total_ready='0') for r in records])
+none = emit([dict(r,dropped='0',dropped_ready='0',total_dropped='0',total_ready='0',max_drop_late_us='0') for r in records])
 zero = account(silent, none)['account']
 assert zero['eligible'] == 6 and zero['total_lost'] == 2 and zero['longest_loss'] == 1
 # A perfect sequence of X Copy events can still hide seven local drops.
@@ -76,3 +81,31 @@ assert clean_x['server_skip'] == 0 and clean_x['total_lost'] == 7
 assert clean_x['longest_loss'] == 3 and clean_x['loss_runs'] == 4
 print('Frame accounting: 3 pre-VPP, 4 ready, 2 Skip, longest combined run 4. '
       '%d altered traces refused.' % (len(bad)+2))
+
+# Gaps between non-Skip UST and corresponding PTS must keep VFR steps.
+stats = report['cadence']
+assert stats['absolute_ust_step_minus_video_step_us'] == dict(
+    p50=0, p95=40000, p99=40000, minimum=0, maximum=40000, samples=3)
+assert stats['longest_ust_msc_repeat'] == stats['repeated_ust_msc'] == 0
+raw = list(csv.DictReader(io.StringIO(events)))
+def series(rows):
+    out = io.StringIO()
+    w = csv.DictWriter(out, fieldnames=rows[0].keys())
+    w.writeheader()
+    w.writerows(rows)
+    return out.getvalue()
+# The first three non-Skip frames have equal stamps, with one Skip
+# between the first and second. Count repeated transitions, not pixels.
+same = [dict(r, ust_us=raw[0]['ust_us'], msc=raw[0]['msc']) if i<=3 else r
+        for i,r in enumerate(raw)]
+bursts = account(series(same), counts)['cadence']
+assert bursts['repeated_ust_msc'] == bursts['longest_ust_msc_repeat'] == 2
+assert bursts['absolute_ust_step_minus_video_step_us']['maximum'] == 120000
+one = [dict(r, ust_us=same[i]['ust_us']) for i,r in enumerate(raw)]
+assert account(series(one), counts)['cadence']['repeated_ust_msc'] == 0
+offset = [dict(r,ust_us=str(int(r['ust_us'])+10**10)) for r in raw]
+assert account(series(offset), counts)['cadence'] == stats
+skipped = [dict(r,mode='Skip') for r in raw]
+skip_counts = emit([dict(r,skip='1',total_skip='6') for r in records])
+assert account(series(skipped), skip_counts)['cadence']['absolute_ust_step_minus_video_step_us'] is None
+print('Pre-VPP peak isolated. Legacy peak unknown. VFR, Skip, repeated UST/MSC and epoch shift passed.')

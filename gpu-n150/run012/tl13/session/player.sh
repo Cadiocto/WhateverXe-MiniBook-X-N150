@@ -33,7 +33,11 @@ python3 -IB tl13/media/metrics.py "$out/virtual.csv" > "$out/virtual.json"
 python3 -IB tl13/media/account.py "$out/virtual.csv" "$out/counts.csv" > "$out/account.json"
 python3 -IB - "$out/account.json" <<'PYTEST'
 import json,sys
-report=json.load(open(sys.argv[1]))['account']
+full=json.load(open(sys.argv[1]))
+report=full['account']
+assert report['max_drop_late_us']==0 and report['max_late_us']==2400
+assert full['cadence']['repeated_ust_msc']==full['cadence']['longest_ust_msc_repeat']==1
+assert full['cadence']['absolute_ust_step_minus_video_step_us']['maximum']==40000
 assert report['ready_before_x']==1 and report['server_skip']==3 and report['eligible']==301
 assert report['longest_loss']==3 and report['loss_runs']==2 and report['completed_non_skip']==297
 print('Player accounting: 301 eligible, 1 local ready drop, 3 server skips, 297 non-skip completions')
