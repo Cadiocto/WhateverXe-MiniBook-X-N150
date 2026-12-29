@@ -1,0 +1,139 @@
+RAM fixture reads=192 drops=5 stale=0 detached=0 stop_errno=0
+RAM foreign reads=192 drops=5 stale=0 detached=0 stop_errno=0
+RAM wrong-ctx reads=0 drops=1 stale=0 detached=0 stop_errno=0
+RAM wrong-handle reads=96 drops=5 stale=0 detached=0 stop_errno=0
+RAM same-size reads=96 drops=3 stale=0 detached=0 stop_errno=0
+RAM bad-page reads=0 drops=3 stale=0 detached=0 stop_errno=0
+RAM prewritten reads=96 drops=3 stale=0 detached=0 stop_errno=0
+RAM swapped-fence reads=96 drops=5 stale=0 detached=0 stop_errno=0
+RAM no-observer reads=96 drops=5 stale=0 detached=0 stop_errno=0
+RAM duplicate reads=192 drops=5 stale=0 detached=0 stop_errno=0
+RAM reset reads=96 drops=5 stale=0 detached=0 stop_errno=0
+RAM during-read reads=192 drops=5 stale=0 detached=0 stop_errno=0
+RAM stale-result reads=192 drops=5 stale=0 detached=0 stop_errno=0
+RAM missing-store reads=192 drops=5 stale=0 detached=0 stop_errno=0
+RAM low-canary reads=192 drops=5 stale=0 detached=0 stop_errno=0
+RAM high-canary reads=192 drops=5 stale=0 detached=0 stop_errno=0
+RAM bad-generation reads=192 drops=0 stale=0 detached=0 stop_errno=5
+RAM blocked reads=192 drops=0 stale=0 detached=0 stop_errno=5
+RAM missing-drain reads=192 drops=0 stale=0 detached=0 stop_errno=110
+alias-bind same result=0 RAM alias-bind reads=192 drops=5 stale=0 detached=0 stop_errno=0
+alias-job same result=0 RAM alias-job reads=192 drops=5 stale=0 detached=0 stop_errno=0
+reopen-bind distinct result=1 RAM reopen-bind reads=0 drops=1 stale=0 detached=0 stop_errno=0
+reopen-job distinct result=1 RAM reopen-job reads=96 drops=5 stale=0 detached=0 stop_errno=0
+reuse-bind distinct result=1 RAM reuse-bind reads=0 drops=1 stale=0 detached=0 stop_errno=0
+reuse-job distinct result=1 RAM reuse-job reads=96 drops=5 stale=0 detached=0 stop_errno=0
+NOOP ef6efbf921a82c177595c6003cc9d9cc2f385483cdc225c659b870422fe49057 725 pages, writes [3, 8]
+NOOP 18d21866c4d46f737d36005b61dba92768c45ebed5e3745567271bdaa54602fd 725 pages, writes [1, 3, 8]
+NOOP byte 164 d8 -> dc. Four identical batches b084f3193824cbe9c894f10c660c336795b3df3417dbd5d943120a54ea8e978b
+CPU #6 matches #5. SIMD8 BTI0, offset 2044, XOR, EOT. EU 112 SHA-256 72c1038c686b0ac9e3a0de1a00b399718ba5bd6734d61c96c674f8f9dc2eca6d
+Indirect fixture only. One reference and seven rejected changes.
+CPU-only sg-budget count=9 WA=1 fine=8 target=3 capture=0 SG 725 -> 1023/1024 accepted, 1025 refused, 725 restored. preemit=0 RAM sg-budget reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only initial-sg-dma count=9 WA=1 fine=8 target=3 capture=-5 RAM initial-sg-dma reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only initial-sg-pa count=9 WA=1 fine=8 target=3 capture=-5 RAM initial-sg-pa reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only initial-sg-va count=9 WA=1 fine=8 target=3 capture=-5 RAM initial-sg-va reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only initial-sg-service count=9 WA=1 fine=8 target=3 capture=-5 RAM initial-sg-service reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only initial-sg-repeat count=9 WA=1 fine=8 target=3 capture=-5 RAM initial-sg-repeat reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only initial-sg-length count=9 WA=1 fine=8 target=3 capture=-5 RAM initial-sg-length reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only initial-sg-count count=9 WA=1 fine=8 target=3 capture=-5 RAM initial-sg-count reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only initial-sg-last count=9 WA=1 fine=8 target=3 capture=-5 RAM initial-sg-last reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only initial-sg-early count=9 WA=1 fine=8 target=3 capture=-5 RAM initial-sg-early reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only initial-sg-chain count=9 WA=1 fine=8 target=3 capture=-5 RAM initial-sg-chain reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only initial-sg-offset count=9 WA=1 fine=8 target=3 capture=-5 RAM initial-sg-offset reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only initial-sg-missing count=9 WA=1 fine=8 target=3 capture=-5 RAM initial-sg-missing reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only initial-sg-dma-zero count=9 WA=1 fine=8 target=3 capture=-5 RAM initial-sg-dma-zero reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only initial-sg-dma-upper count=9 WA=1 fine=8 target=3 capture=-5 RAM initial-sg-dma-upper reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only initial-sg-pa-upper count=9 WA=1 fine=8 target=3 capture=-5 RAM initial-sg-pa-upper reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only initial-sg-dma-align count=9 WA=1 fine=8 target=3 capture=-5 RAM initial-sg-dma-align reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only initial-sg-pa-align count=9 WA=1 fine=8 target=3 capture=-5 RAM initial-sg-pa-align reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only initial-sg-va-align count=9 WA=1 fine=8 target=3 capture=-5 RAM initial-sg-va-align reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only initial-sg-va-zero count=9 WA=1 fine=8 target=3 capture=-5 RAM initial-sg-va-zero reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only initial-sg-pa-zero count=9 WA=1 fine=8 target=3 capture=-5 RAM initial-sg-pa-zero reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only initial-sg-length-cpu count=9 WA=1 fine=8 target=3 capture=-5 RAM initial-sg-length-cpu reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only initial-sg-buffer count=9 WA=1 fine=8 target=3 capture=-5 RAM initial-sg-buffer reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-sg-mapping count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-sg-mapping reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only late-sg-mapping count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-sg-mapping reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only verify-client count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-client reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-holder count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-holder reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-both count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-both reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-vm count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-vm reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only late-id-client count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-id-client reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-id-holder count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-id-holder reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-id-both count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-id-both reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-id-vm count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-id-vm reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only verify-sg-dma count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-sg-dma reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-sg-pa count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-sg-pa reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-sg-va count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-sg-va reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-sg-service count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-sg-service reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-sg-repeat count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-sg-repeat reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-sg-dma-move count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-sg-dma-move reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-sg-pa-move count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-sg-pa-move reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-sg-length count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-sg-length reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-sg-count count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-sg-count reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-sg-last count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-sg-last reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-sg-early count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-sg-early reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-sg-chain count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-sg-chain reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-sg-offset count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-sg-offset reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-sg-missing count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-sg-missing reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only late-sg-dma count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-sg-dma reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-sg-pa count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-sg-pa reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-sg-va count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-sg-va reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-sg-service count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-sg-service reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-sg-repeat count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-sg-repeat reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-sg-dma-move count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-sg-dma-move reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-sg-pa-move count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-sg-pa-move reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-sg-length count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-sg-length reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-sg-count count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-sg-count reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-sg-last count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-sg-last reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-sg-early count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-sg-early reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-sg-chain count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-sg-chain reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-sg-offset count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-sg-offset reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-sg-missing count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-sg-missing reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only old count=9 WA=1 fine=8 target=3 capture=-5 RAM old reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-context count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-context reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-gem count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-gem reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-timeline count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-timeline reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-queue count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-queue reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-domain count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-domain reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-batch count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-batch reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only verify-resource count=9 WA=1 fine=8 target=3 capture=-5 RAM verify-resource reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only late-id-context count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-id-context reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-id-gem count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-id-gem reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-id-timeline count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-id-timeline reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-id-queue count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-id-queue reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-id-domain count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-id-domain reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-id-batch count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-id-batch reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-id-resource count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-id-resource reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only raw count=9 WA=1 fine=8 target=3 capture=-61 RAM raw reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only fixture count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM fixture reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only all-bits count=9 WA=1 fine=8 target=3 capture=0 bit-rejections=8576 preemit=0 RAM all-bits reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only bad-code count=9 WA=1 fine=8 target=3 capture=-5 RAM bad-code reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only read-fail count=9 WA=1 fine=8 target=3 capture=-5 RAM read-fail reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only late-program count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-program reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-descriptor count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-descriptor reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-write count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-write reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only no-fine count=9 WA=1 fine=8 target=3 capture=-5 RAM no-fine reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only alias count=9 WA=1 fine=8 target=3 capture=-5 RAM alias reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only straddle count=9 WA=1 fine=8 target=3 capture=-5 RAM straddle reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only outside count=9 WA=1 fine=8 target=3 capture=-5 RAM outside reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only wrong-word count=9 WA=1 fine=8 target=3 capture=-5 RAM wrong-word reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only readonly count=9 WA=1 fine=8 target=3 capture=-5 RAM readonly reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only extra count=9 WA=1 fine=8 target=3 capture=-5 RAM extra reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only foreign-device count=9 WA=1 fine=8 target=3 capture=-5 RAM foreign-device reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only same-resv count=9 WA=1 fine=8 target=3 capture=-5 RAM same-resv reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only foreign-target count=9 WA=1 fine=8 target=3 capture=-1 RAM foreign-target reads=96 drops=3 stale=0 detached=0 stop_errno=0
+CPU-only late-sg count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-sg reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-resv count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-resv reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-unpin count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-unpin reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only late-object count=9 WA=1 fine=8 target=3 capture=0 preemit=-5 RAM late-object reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only swapped-fence count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM swapped-fence reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only duplicate count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM duplicate reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only reset count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM reset reads=96 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only during-read count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM during-read reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only stale-result count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM stale-result reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only missing-store count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM missing-store reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only low-canary count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM low-canary reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only high-canary count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM high-canary reads=192 drops=5 stale=0 detached=0 stop_errno=0
+CPU-only bad-generation count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM bad-generation reads=192 drops=0 stale=0 detached=0 stop_errno=5
+CPU-only blocked count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM blocked reads=192 drops=0 stale=0 detached=0 stop_errno=5
+CPU-only missing-drain count=9 WA=1 fine=8 target=3 capture=0 preemit=0 RAM missing-drain reads=192 drops=0 stale=0 detached=0 stop_errno=110

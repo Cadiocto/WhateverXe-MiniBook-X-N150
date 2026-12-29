@@ -1,0 +1,10 @@
+Gate functions 908b4cc4e4446ee72817c6af49bdf5dca5692266866d6c1d8b277619851b1734
+ 1.1 1.2 1.3 1.4 1.5 1.18 1.19 1.20 1.21 1.22 2.1 2.2 2.3 2.4 2.5 2.18 2.19 2.20 2.21 2.22
+SEAL to CONSUMED control OK, invalid accepted 20/44
+Gate functions 45af6803acb9a7cff3eb445e9869d56625e290f3e12908a4656e13eaed6d422e
+
+SEAL to CONSUMED control OK, invalid accepted 0/44
+0000000000007240 T i_ddi_npe_retire_v2
+0000000000000aa5 t immu_cold_witness
+00000000000009d1 t immu_witness_match
+d4c20abf24af6ed21bd93fc9aacc0ec4a6138bcdbe3e281ecbdd3bd745b64092  immu.o

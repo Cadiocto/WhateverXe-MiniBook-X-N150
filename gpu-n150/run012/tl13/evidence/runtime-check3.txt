@@ -1,0 +1,11 @@
+CPU CHECK-3 transport nominal PASS
+CPU CHECK-3 transport nominal PASS
+CPU CHECK-3 transport nominal PASS
+Two whole stale pairs, two wrong generations, two missing and 14 malformed anchors rejected.
+Two nominal REVIEW_ONLY. Two stale jobs, two alien receipts, two foreign final reads rejected.
+Late word 0 in original CPU fixture: REVIEW_ONLY -> READBACK_CHANGED.
+Same ID and generation, different binding: previous model accepted 13, current accepted 0.
+7771 one-bit changes and 28 missing/malformed inputs rejected.
+All four owner error fields retained independently.
+CLI REVIEW_ONLY exit 13. Shared directory, missing, symbolic and hard-linked final copy rejected.
+Linux CPU fixture only. No physical submission or owner evidence. HOLD.

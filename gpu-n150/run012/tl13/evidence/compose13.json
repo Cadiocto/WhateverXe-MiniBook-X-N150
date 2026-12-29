@@ -1,0 +1,99 @@
+{
+  "attempt": 1,
+  "commit": "32e131c01a6a6b80cf5f8116a2205ac905c447c1",
+  "companions": {},
+  "guest_root": "UNVERIFIED",
+  "installable": false,
+  "review_sha256": "adbf5a743a090f9142369962c18b18ab3abc07f50a04cb37ef7dc3184dfdedc4",
+  "rotfb": {
+    "IlFbSetup": "0x2b99",
+    "IlFbVersRec": "0x15860",
+    "abi_class": "X.Org Video Driver",
+    "abiversion": 1507328,
+    "bytes": 30504,
+    "driver": "illumosfb",
+    "format": "Solaris ELF64 AMD64 ET_DYN",
+    "illumosfbModuleData": "0x158b0",
+    "loaded": false,
+    "module_version": [
+      0,
+      1,
+      0
+    ],
+    "sha256": "db845048abf8ba0245ff45a023c0ca9b28f5488b442274d7955e52a560e25720",
+    "vendor": "illumos",
+    "video_abi": [
+      23,
+      0
+    ],
+    "xf86version": 11905000,
+    "xorg": [
+      1,
+      19,
+      5,
+      0
+    ]
+  },
+  "run": 52463195996,
+  "runtime_abi": "UNVERIFIED",
+  "scope": "Temporary file selections. No boot archive, load, installation or activation.",
+  "selections": {
+    "paired/A0/display": {
+      "changed_rejected": 1,
+      "companion_files": 0,
+      "kernel_elf": 13,
+      "rotfb12": "MATCH",
+      "state": "HOLD"
+    },
+    "paired/A0/headless": {
+      "changed_rejected": 1,
+      "companion_files": 0,
+      "kernel_elf": 13,
+      "rotfb12": "MATCH",
+      "state": "HOLD"
+    },
+    "paired/A1/display": {
+      "changed_rejected": 1,
+      "companion_files": 0,
+      "kernel_elf": 13,
+      "rotfb12": "MATCH",
+      "state": "HOLD"
+    },
+    "paired/A1/headless": {
+      "changed_rejected": 1,
+      "companion_files": 0,
+      "kernel_elf": 13,
+      "rotfb12": "MATCH",
+      "state": "HOLD"
+    },
+    "stock/A0/display": {
+      "changed_rejected": 1,
+      "companion_files": 0,
+      "kernel_elf": 13,
+      "rotfb12": "MATCH",
+      "state": "HOLD"
+    },
+    "stock/A0/headless": {
+      "changed_rejected": 1,
+      "companion_files": 0,
+      "kernel_elf": 13,
+      "rotfb12": "MATCH",
+      "state": "HOLD"
+    },
+    "stock/A1/display": {
+      "changed_rejected": 1,
+      "companion_files": 0,
+      "kernel_elf": 13,
+      "rotfb12": "MATCH",
+      "state": "HOLD"
+    },
+    "stock/A1/headless": {
+      "changed_rejected": 1,
+      "companion_files": 0,
+      "kernel_elf": 13,
+      "rotfb12": "MATCH",
+      "state": "HOLD"
+    }
+  },
+  "state": "HOLD"
+}
