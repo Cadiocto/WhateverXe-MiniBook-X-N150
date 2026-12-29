@@ -8,6 +8,8 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <unistd.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
 #if !defined(CHECK3_FIXTURE) || defined(NDEBUG)
 #error isolated CPU fixture only
 #endif
@@ -32,9 +34,13 @@ static int begin(void *owner, const uint32_t nonce[4], uint32_t ctx, struct n150
     assert(owner == &marker && (nonce[0] | nonce[1] | nonce[2] | nonce[3]) && ctx == 88);
     if (IS("refusal"))
         return -EPERM;
+    struct stat attr;
+    assert(!fstat(fd, &attr) && S_ISCHR(attr.st_mode) && attr.st_rdev);
     *g = (struct n150_c3_grant){
         .owner = 95, .generation = 12, .context = 44, .domain = 30,
-        .console = 55, .device = 32, .bdf = 0x10, .vendor = 0x8086,
+        .console = 55,
+        .device = (uint64_t)attr.st_rdev ^ (IS("bad-node") ? UINT64_C(0x100000000) : 0),
+        .bdf = 0x10, .vendor = 0x8086,
         .product = 0x46d4, .subvendor = 0x1e50, .subproduct = 0x8039,
         .flags = N150_C3_GRANT_OK, .revision = IS("revision")
     };
@@ -133,6 +139,25 @@ int main(int argc, char **argv)
     fd = open("/dev/null", O_RDWR);
     assert(fd >= 0);
     if (IS("busy")) assert(!n150_open(&channel, 41, 12));
+    if (IS("bad-node")) {
+        struct first_ticket t = {0};
+        struct first_stop final = {0};
+        int ret = first_npe_begin(&id, &t);
+#ifdef PRIOR_NODE
+        assert(!ret && valid_ticket(&t, &id));
+        assert(!first_npe_end(&id, &final));
+        puts("prior BEGIN accepted mismatched device");
+#else
+        assert(ret == EPROTO && t.abort_required && !valid_ticket(&t, &id));
+        assert(first_npe_end(&id, &final) == EPROTO);
+        puts("BEGIN rejected mismatched device, unpublished ticket, single END");
+#endif
+        assert(!s.live && stops == 1 && calls[N150_C3_BEGIN] == 1 &&
+            !calls[N150_C3_BIND] && !calls[N150_C3_JOB] && calls[N150_C3_END] == 1);
+        assert(first_npe_end(&id, &final) == EPERM);
+        assert(!close(fd));
+        return 0;
+    }
     if (IS("copyout")) {
         struct first_result result;
         assert(first_check(&result) == FIRST_OWNER && result.provider_error == EFAULT);
@@ -154,6 +179,23 @@ int main(int argc, char **argv)
         assert(!ret && valid_ticket(&t, &id));
         assert(first_npe_begin(&id, &t) == EBUSY);
         assert(first_rcs_retired(&e) == EINVAL);
+        if (IS("fork-node")) {
+            pid_t child = fork();
+            assert(child >= 0);
+            if (!child) {
+                assert(first_npe_begin(&id, &t) == EBUSY);
+                assert(first_iris_bind(19, 56, &b) == EINVAL);
+                assert(first_npe_end(&id, &final) == EPERM);
+                assert(!calls[N150_C3_BIND] && !calls[N150_C3_END]);
+                _exit(0);
+            }
+            int status;
+            assert(waitpid(child, &status, 0) == child && WIFEXITED(status) && !WEXITSTATUS(status));
+            assert(!first_npe_end(&id, &final) && stops == 1 && !s.live);
+            assert(!close(fd));
+            puts("fork child denied, parent ended once");
+            return 0;
+        }
         struct first_id wrong = id;
         wrong.word[3]++;
         assert(first_npe_end(&wrong, &final) == EPERM && !stops);

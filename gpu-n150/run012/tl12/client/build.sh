@@ -50,6 +50,8 @@ readelf -W -h -d --dyn-syms "$so" > "$out/elf.txt"
 "${cc[@]}" -DCHECK3_FIXTURE -DCHECK3_LINK_IRIS -Dioctl=__wrap_ioctl \
     "${src[@]}" "$a/transport_test.c" "${gl[@]}" -o fixture
 python3 -IB "$a/test_capture.py" ./fixture > "$out/synthetic.txt"
+./fixture bad-node >> "$out/synthetic.txt"
+./fixture fork-node >> "$out/synthetic.txt"
 "${cc[@]}" -D_REENTRANT tl12/stop/matrix.c -lpthread -o matrix
 ./matrix > "$out/stop.txt"
 cp "$so" "$out/$so"

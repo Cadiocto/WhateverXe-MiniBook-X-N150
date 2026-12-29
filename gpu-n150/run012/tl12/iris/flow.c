@@ -7,6 +7,7 @@
 #include <stdarg.h>
 #include <fcntl.h>
 #include <unistd.h>
+#include <sys/stat.h>
 #include "mocks.h"
 #include "policy.h"
 
@@ -177,8 +178,10 @@ static int begin(struct drm_file *f, struct i915_gem_context *context,
     const u32 *nonce, struct n150_c3_grant *g)
 {
 	assert(f == &file && context == &ctx && !memcmp(nonce, id.word, sizeof(id.word)));
+	struct stat attr;
+	assert(!fstat(original, &attr) && S_ISCHR(attr.st_mode) && attr.st_rdev);
 	*g = (struct n150_c3_grant) { .owner=1, .generation=7, .context=3,
-	    .domain=4, .console=5, .device=6, .bdf=0x10, .vendor=0x8086,
+	    .domain=4, .console=5, .device=attr.st_rdev, .bdf=0x10, .vendor=0x8086,
 	    .product=0x46d4, .subvendor=0x1e50, .subproduct=0x8039,
 	    .flags=N150_C3_GRANT_OK };
 	return 0;

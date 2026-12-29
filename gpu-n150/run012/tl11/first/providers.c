@@ -186,7 +186,10 @@ first_npe_begin(const struct first_id *n, struct first_ticket *t)
         .authorized = !!(g->flags & N150_C3_AUTHORIZED),
         .image_ok = !!(g->flags & N150_C3_SCANOUT)
     };
-    if (!valid_ticket(&ticket, n))
+    /* EGL checks this grant against its render node later. First bind
+     * the grant to the actual duplicate returned by Iris. The device
+     * number alone cannot replace the kernel drm_file comparison. */
+    if (!valid_ticket(&ticket, n) || ticket.device != (uint64_t)client.node)
         return poison(EPROTO);
     client.ticket = *t = ticket;
     return 0;
