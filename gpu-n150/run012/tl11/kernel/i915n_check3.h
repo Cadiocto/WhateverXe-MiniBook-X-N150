@@ -53,6 +53,7 @@ struct i915n_check3_owner {
 /* Bound to the first successful STOP, including during delayed retries.
  * No pointer is dereferenced from this record. */
 struct i915n_stopped_engine {
+	struct i915_sched_engine *scheduler;
 	struct intel_engine_cs *engine;
 	u32 base, class_id, resets, head;
 };

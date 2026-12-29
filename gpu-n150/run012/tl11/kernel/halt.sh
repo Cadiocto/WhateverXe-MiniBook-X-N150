@@ -7,7 +7,7 @@ t=$(mktemp -d)
 trap 'rm -rf "$t"' EXIT
 sed -n '/^static bool check3_stop_guard(/,/^}/p; /^static bool check3_ring_stopped(/,/^}/p; /^static bool check3_mia_reset(/,/^}/p;
     /^static bool check3_ct_idle_closed(/,/^}/p; /^static int check3_aux_stop(/,/^}/p;
-    /^static bool check3_uc_held(/,/^}/p; /^static int check3_halt(/,/^}/p' "$dir/i915n_check3.inc" >"$t/quiesce.h"
+    /^static bool check3_uc_held(/,/^}/p; /^static bool check3_quiet(/,/^}/p; /^static int check3_halt(/,/^}/p' "$dir/i915n_check3.inc" >"$t/quiesce.h"
 sed -n '/^int intel_guc_ct_rpm_check(/,/^}/p' "$dir/gt/uc/intel_guc_ct.c" >"$t/ct.h"
 sed -n '/^static inline void intel_uc_fw_sanitize(/,/^}/p' "$dir/gt/uc/intel_uc_fw.h" >>"$t/ct.h"
 grep -q 'int stop = i915n_check3_cancel(i915)' "$dir/i915_driver.c"

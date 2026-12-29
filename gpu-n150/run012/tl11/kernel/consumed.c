@@ -147,6 +147,10 @@ static int lkpi_npe_quiesce(struct drm_device *drm, uint64_t gen, uint64_t *idle
 static const struct owner authority = { valid, arm };
 static const struct n150_check3_ops check3_ops;
 /* The engine controller has its own register-level fixture. */
+static bool check3_quiet(struct i915n_check3 *c)
+{
+	return c->stopping && c->cpu_revoked && late != 7;
+}
 static int check3_halt(struct i915n_check3 *c)
 {
 	assert(removing && c->stopping && c->cpu_revoked);
@@ -214,7 +218,7 @@ int main(void)
 	assert(!contexts && !pins && !references && !c->session.live);
 	assert(c->session.primary == -ERANGE && c->session.cleanup == -EBUSY);
 	puts("Partial arm retained, ticket, revoke and owner busy, exactly one release");
-	for (int i = 1; i <= 6; i++) {
+	for (int i = 1; i <= 7; i++) {
 		c = partial();
 		late = i;
 		assert(i915n_check3_cancel(&dev) == -EIO && stops == 1 && revokes == 1);

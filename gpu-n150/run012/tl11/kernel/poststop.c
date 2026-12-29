@@ -137,6 +137,10 @@ static int revoke(struct drm_device *d)
 	assert(d == &gpu.drm && !stopped);
 	return fault == CPU_BUSY ? -EBUSY : 0;
 }
+static bool check3_quiet(struct i915n_check3 *c)
+{
+	return c->stopping && c->cpu_revoked;
+}
 static int check3_halt(struct i915n_check3 *c)
 {
 	assert(!c->lock && c->stopping && c->cpu_revoked && !stopped);

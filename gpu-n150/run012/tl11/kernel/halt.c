@@ -94,7 +94,7 @@ struct drm_i915_private {
 	struct intel_gt *gt[I915_MAX_GT];
 	unsigned gen, gpu_error;
 	int runtime_pm, irq_gate;
-	bool adl;
+	bool adl, irqs_enabled;
 };
 struct i915n_check3 {
 	struct drm_i915_private *i915;
@@ -105,6 +105,7 @@ struct i915n_check3 {
 	u32 halt_epoch, halt_tail, halt_head, halt_tx_size, halt_rx_size, halt_resv;
 	uint64_t halt_generation;
 	struct i915n_stopped_engine {
+		int *scheduler;
 		struct intel_engine_cs *engine;
 		u32 base, class_id, resets, head;
 	} stopped[8 * sizeof(u32)];

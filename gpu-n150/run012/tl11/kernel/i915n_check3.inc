@@ -193,7 +193,7 @@ static bool check3_stop_guard(struct i915n_check3 *c, struct intel_gt *gt)
 	return READ_ONCE(i915->gt[0]) == gt && !READ_ONCE(gt->reset.flags) &&
 	       !intel_gt_is_wedged(gt) && !i915n_owner_status(i915, 0) &&
 	       !lkpi_pci_io_closed(to_pci_dev(i915->drm.dev)) &&
-	       !atomic_read_acquire(&i915->irq_gate) &&
+	       !atomic_read_acquire(&i915->irq_gate) && !READ_ONCE(i915->irqs_enabled) &&
 	       READ_ONCE(life->irq_ready) && !READ_ONCE(life->irq_error) &&
 	       READ_ONCE(life->closed) && READ_ONCE(life->mmio_ready) &&
 	       atomic_read_acquire(&life->submission_gate) == I915N_SUBMIT_STOP &&
@@ -499,6 +499,50 @@ static bool check3_forcewake_idle(struct intel_uncore *u)
 	return seen == u->fw_domains;
 }
 
+
+/* Serialized removal still owns all GT storage. No controller accesses
+ * after the nexus transition. These observations can veto a receipt,
+ * but cannot establish DMA IDLE or DRAIN on the owner's behalf. */
+static bool check3_quiet(struct i915n_check3 *c)
+{
+	struct drm_i915_private *i915 = c->i915;
+	struct i915n_lifetime *life = &i915->i915n;
+	struct intel_gt *gt = READ_ONCE(i915->gt[0]);
+	unsigned int i;
+
+	if (!gt || !gt->uncore || gt->i915 != i915 || !c->halt_generation ||
+	    c->halt_generation != c->session.last.grant.generation ||
+	    READ_ONCE(gt->info.engine_mask) != c->halt_mask ||
+	    !c->stopping || !c->cpu_revoked || !READ_ONCE(life->closed) ||
+	    !READ_ONCE(life->irq_ready) || READ_ONCE(life->irq_error) ||
+	    atomic_read_acquire(&life->submission_gate) != I915N_SUBMIT_STOP ||
+	    READ_ONCE(i915->irqs_enabled) || atomic_read_acquire(&i915->irq_gate))
+		return false;
+	for (i = 0; i < I915_NUM_ENGINES; i++) {
+		struct intel_engine_cs *engine = READ_ONCE(gt->engine[i]);
+		const struct i915n_stopped_engine *saved = &c->stopped[i];
+		__typeof__(engine->sched_engine) sched;
+
+		if (!!engine != !!(c->halt_mask & BIT(i)) || READ_ONCE(life->requests[0][i]))
+			return false;
+		if (!engine)
+			continue;
+		sched = READ_ONCE(engine->sched_engine);
+		if (engine != saved->engine || engine->id != i ||
+		    engine->gt != gt || engine->i915 != i915 ||
+		    engine->class != saved->class_id || engine->uncore != gt->uncore ||
+		    engine->mmio_base != saved->base || READ_ONCE(engine->retire) ||
+		    !sched || sched != saved->scheduler ||
+		    !i915_sched_engine_is_empty(sched) || sched != READ_ONCE(engine->sched_engine) ||
+		    saved->resets != i915_reset_engine_count(&i915->gpu_error, engine))
+			return false;
+	}
+	return check3_parked(gt) && check3_workers_idle(gt) &&
+	       check3_forcewake_idle(gt->uncore) && check3_uc_held(c, gt, false) &&
+	       !READ_ONCE(gt->reset.flags) && !intel_gt_is_wedged(gt) &&
+	       i915_reset_count(&i915->gpu_error) == c->halt_seq &&
+	       !READ_ONCE(i915->irqs_enabled) && !atomic_read_acquire(&i915->irq_gate);
+}
 #endif
 
 static int check3_halt(struct i915n_check3 *c)
@@ -566,27 +610,31 @@ static int check3_halt(struct i915n_check3 *c)
 			goto out;
 		for (i = 0; i < I915_NUM_ENGINES; i++) {
 			struct i915n_stopped_engine *saved = &c->stopped[i];
+			__typeof__(engine->sched_engine) sched;
 
 			engine = READ_ONCE(gt->engine[i]);
 			if (!engine)
 				continue;
+			sched = READ_ONCE(engine->sched_engine);
 			if (engine->id != i || engine->class >= MAX_ENGINE_CLASS ||
 			    !(mask & BIT(i)) ||
 			    engine->gt != gt || engine->i915 != i915 ||
 			    engine->uncore != gt->uncore || !engine->mmio_base ||
-			    !engine->sched_engine ||
-			    !i915_sched_engine_is_empty(engine->sched_engine) ||
-			    READ_ONCE(engine->retire) || life->requests[0][i] ||
+			    !sched ||
+			    !i915_sched_engine_is_empty(sched) || sched != READ_ONCE(engine->sched_engine) ||
+			    READ_ONCE(engine->retire) || READ_ONCE(life->requests[0][i]) ||
 			    i915n_owner_status(i915, 0) || READ_ONCE(gt->reset.flags))
 				goto out;
 			seen |= BIT(i);
 			if (!pass && !c->halted) {
 				saved->engine = engine;
+				saved->scheduler = sched;
 				saved->class_id = engine->class;
 				saved->base = engine->mmio_base;
 				saved->resets = i915_reset_engine_count(&i915->gpu_error, engine);
 			}
 			if (saved->engine != engine || saved->class_id != engine->class ||
+			    saved->scheduler != READ_ONCE(engine->sched_engine) ||
 			    saved->base != engine->mmio_base ||
 			    saved->resets != i915_reset_engine_count(&i915->gpu_error, engine))
 				goto out;
@@ -630,26 +678,9 @@ out:
 		intel_uncore_forcewake_flush(gt->uncore, FORCEWAKE_ALL);
 put:
 	intel_runtime_pm_put(&i915->runtime_pm, wake);
-	if (!err && (!check3_stop_guard(c, gt) || !check3_parked(gt) ||
-	    !check3_workers_idle(gt) || !check3_forcewake_idle(gt->uncore) ||
-	    !check3_uc_held(c, gt, false) || !check3_stop_guard(c, gt)))
+	if (!err && (!check3_stop_guard(c, gt) || !check3_quiet(c) ||
+	    !check3_stop_guard(c, gt)))
 		err = -EIO;
-	if (!err) {
-		for (i = 0; i < I915_NUM_ENGINES; ++i) {
-			struct i915n_stopped_engine *saved = &c->stopped[i];
-
-			engine = READ_ONCE(gt->engine[i]);
-			if (!!engine != !!(mask & BIT(i)) ||
-			    (engine && (engine != saved->engine || engine->id != i ||
-			     engine->gt != gt || engine->i915 != i915 ||
-			     engine->class != saved->class_id || engine->uncore != gt->uncore ||
-			     engine->mmio_base != saved->base || life->requests[0][i] ||
-			     saved->resets != i915_reset_engine_count(&i915->gpu_error, engine)))) {
-				err = -EIO;
-				break;
-			}
-		}
-	}
 	if (err)
 		i915n_memory_fault(i915);
 	else
@@ -708,8 +739,12 @@ static int check3_stop(void *arg, struct n150_c3_stop *stop)
 	 * flags, and never let this call cross a generation boundary. */
 	err = lkpi_npe_quiesce(&i915->drm, c->session.last.grant.generation,
 			       &stop->idle_generation, &stop->drain_generation);
-	if (!err)
+	/* A successful nexus transition is already consumed. A late task
+	 * invalidates the receipt without retrying the transition. */
+	if (!err && check3_quiet(c))
 		stop->flags = N150_C3_STOP_OK;
+	else if (!err)
+		*stop = (struct n150_c3_stop){0};
 #endif
 	if (!err && (!lkpi_pci_io_closed(d) || !lkpi_pci_unbind_ok(d) ||
 		     lkpi_pci_busmaster_quarantined(d) || lkpi_pci_busmaster_owned(d) ||

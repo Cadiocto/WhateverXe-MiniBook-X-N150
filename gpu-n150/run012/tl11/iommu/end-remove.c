@@ -137,6 +137,10 @@ static int revoke(struct host_drm *d)
 	++revokes;
 	return 0;
 }
+static bool check3_quiet(struct i915n_check3 *c)
+{
+	return c->stopping && c->cpu_revoked;
+}
 static int check3_halt(struct i915n_check3 *c)
 {
 	assert(c == &gpu.i915n.check3 && c->stopping && !c->lock && c->cpu_revoked);
