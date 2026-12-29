@@ -55,6 +55,9 @@ def publish(profile,out):
     with (out/'TARGET.json').open('x') as f:
         json.dump(result,f,indent=2,sort_keys=True)
         f.write('\n')
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
+    import external_sdk
+    external_sdk.host(out.parent,profile)
     print(profile,'i86pc/amd64 native inventory verified, no activation')
 
 

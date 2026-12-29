@@ -1,0 +1,145 @@
+--- a/usr/src/uts/intel/io/vgatext/vgatext.c
++++ b/usr/src/uts/intel/io/vgatext/vgatext.c
+@@ -980,0 +981,27 @@
++/*
++ * A boot-pinned platform owner retains this file description, process,
++ * device and non-recycled serial through teardown, including on failure.
++ * Its nonblocking validator must check revocation and, for BEGIN, the
++ * actual DRM file, context and live generation. No PID-only comparison.
++ */
++struct vgt_client {
++	file_t *file;
++	const void *process;
++	uint64_t serial;
++	dev_info_t *dip;
++	_Bool (*matches)(const file_t *, const void *, uint64_t, dev_info_t *,
++	    uint64_t, struct drm_file *, struct i915_gem_context *);
++};
++static struct vgt_client vgt_client;
++static volatile uint_t vgt_enrolled;
++
++static boolean_t
++vgt_current(uint64_t epoch, struct drm_file *file, struct i915_gem_context *ctx)
++{
++	const struct vgt_client *c = &vgt_client;
++
++	return (vgt_flag_read(&vgt_enrolled) == 2 &&
++	    c->matches(c->file, c->process, c->serial, c->dip, epoch,
++	    file, ctx) && vgt_flag_read(&vgt_phase) != VGS_CLOSED);
++}
++
+@@ -986,0 +1014 @@
++	    !vgt_current(vgt_owner.epoch, NULL, NULL) ||
+@@ -1023 +1051,2 @@
+-	if (!vgt_live() || !g)
++	if (!f || !ctx || !id || !g || !vgt_live() ||
++	    !vgt_current(vgt_owner.epoch, f, ctx))
+@@ -1028 +1057,2 @@
+-	if (!error && (!vgt_live() || g->generation != vgt_owner.epoch))
++	if (!error && (!vgt_live() || g->generation != vgt_owner.epoch ||
++	    !vgt_current(vgt_owner.epoch, f, ctx)))
+@@ -1036 +1066,2 @@
+-	return (vgt_live() && g && g->generation == vgt_owner.epoch &&
++	return (f && vgt_live() && g && g->generation == vgt_owner.epoch &&
++	    vgt_current(vgt_owner.epoch, f, NULL) &&
+@@ -1131,0 +1163,4 @@
++	if (vgt_flag_read(&vgt_phase) != VGS_ACTIVE ||
++	    !vgt_current(0, NULL, NULL) || vgt_client.dip != dip ||
++	    vgt_client.serial != serial)
++		return (out->operation = EPERM);
+@@ -1311 +1346 @@
+-int
++int __attribute__((noinline))
+@@ -1328 +1363,6 @@
+-	if (!opening || !process || !serial || servicing_interrupt())
++	if (!opening || !process || !serial || servicing_interrupt() ||
++	    vgt_flag_read(&vgt_enrolled) != 2 || opening != vgt_client.file ||
++	    process != vgt_client.process || serial != vgt_client.serial)
++		return (EPERM);
++	if (command == VGT_START && (!q || q->dip != vgt_client.dip ||
++	    !vgt_current(0, NULL, NULL)))
+@@ -1370 +1410,7 @@
+-			error = vgt_collect(&request);
++			error = vgt_current(vgt_boot.report.generation, NULL, NULL) ?
++			    vgt_collect(&request) : EPERM;
++			if (!error && !vgt_current(request.generation, NULL, NULL)) {
++				/* TAKE consumed the reply. Never republish it. */
++				vgt_flag_write(&vgt_phase, VGS_CLOSED);
++				return (EPERM);
++			}
+@@ -1391,0 +1438,75 @@
++
++/*
++ * Entry for a trusted, serialized, boot-pinned platform service only.
++ * START and READ run in the originating process. getf()/releasef()
++ * protect this call only. The independently held lease must survive
++ * queueing and teardown. CLOSE uses the retained identity even after
++ * the descriptor has been removed. No hook in attach or public ioctl.
++ */
++int
++vgatext_npe_session(uint_t command, const struct vgt_client *lease, int fd,
++    const struct vgt_request *q, struct vgt_reply *reply)
++{
++	struct vgt_reply local;
++	file_t *fp;
++	int error = EPERM;
++
++	if (command == VGT_READ && reply != NULL) {
++		local = *reply;
++		*reply = (struct vgt_reply){ 0 };
++	}
++	if (servicing_interrupt() || !lease || !lease->file ||
++	    !lease->process || !lease->serial || !lease->dip || !lease->matches)
++		return (EPERM);
++	if (command == VGT_CLOSE) {
++		if (q || reply || vgt_flag_read(&vgt_enrolled) != 2 ||
++		    lease->matches != vgt_client.matches || lease->dip != vgt_client.dip)
++			return (EPERM);
++		return (vgatext_npe_service(VGT_CLOSE, lease->file,
++		    lease->process, lease->serial, NULL, NULL));
++	}
++	if ((command != VGT_START && command != VGT_READ) ||
++	    (q != NULL) != (command == VGT_START) ||
++	    (reply != NULL) != (command == VGT_READ) ||
++	    fd < 0 || lease->process != curproc || (fp = getf(fd)) == NULL)
++		return (EPERM);
++	if (fp != lease->file)
++		goto out;
++	if (command == VGT_START) {
++		struct vgatext_softc *s;
++		npe_panel_t *p = q->panel;
++
++		if (q->dip != lease->dip || !p || p->driver || !p->observe ||
++		    !p->display.engine.read || !p->display.fabric.read ||
++		    p->display.engine.read == p->display.fabric.read ||
++		    !p->display.engine.cookie || !p->display.fabric.cookie ||
++		    p->display.engine.cookie == p->display.fabric.cookie ||
++		    q->pipe > 3 || !lease->matches(fp, curproc, lease->serial,
++		    q->dip, 0, NULL, NULL))
++			goto out;
++		s = getsoftc(ddi_get_instance(q->dip));
++		if (!s || s != ddi_get_driver_private(q->dip) ||
++		    s->devi != q->dip || !s->npe_stage || s->npe_panel ||
++		    vgt_flag_read(&s->npe_busy) != 0)
++			goto out;
++		if (atomic_cas_uint(&vgt_enrolled, 0, 1) != 0) {
++			error = EBUSY;
++			goto out;
++		}
++		vgt_client = *lease;
++		vgt_flag_write(&vgt_enrolled, 2);
++		error = vgatext_npe_service(VGT_START, fp, curproc,
++		    lease->serial, q, NULL);
++		if (error)
++			vgt_flag_write(&vgt_enrolled, 3);
++	} else if (vgt_flag_read(&vgt_enrolled) == 2 &&
++	    lease->matches == vgt_client.matches && lease->dip == vgt_client.dip) {
++		error = vgatext_npe_service(VGT_READ, fp, curproc,
++		    lease->serial, NULL, &local);
++		if (!error)
++			*reply = local;
++	}
++out:
++	releasef(fd);
++	return (error);
++}

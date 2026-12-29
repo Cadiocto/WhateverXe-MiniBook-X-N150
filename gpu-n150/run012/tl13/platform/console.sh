@@ -49,3 +49,20 @@ for label in ('stock','private','policy'):
     result=qualify.service(data, label!='stock', watched=True, worker=True)
     print(label, result['object_sha256'], len(result['calls']), 'static Linux sites')
 PY
+# Inspect the actual paired compilation unit. Resolve each call by relocation
+# and function bounds. No address from an older paired build is reused.
+python3 -IB - "$w/out" <<'PY'
+from pathlib import Path
+import sys
+sys.path.insert(0,str(Path('../../tl11/package').resolve()))
+import calls
+for label in ('stock','private','policy'):
+    data=(Path(sys.argv[1])/(label+'.o')).read_bytes()
+    rows=calls.analyze(data,external=('getf','releasef'),internal=('vgatext_npe_service',))['calls']
+    print(label, 'issuer sites', rows)
+    if label=='stock':
+        assert not rows
+        continue
+    assert {row['caller'] for row in rows} == {'vgatext_npe_session'}
+    assert {row['target'] for row in rows} == {'vgatext_npe_service','getf','releasef'}
+PY

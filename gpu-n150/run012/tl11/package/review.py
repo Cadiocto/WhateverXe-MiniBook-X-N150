@@ -238,7 +238,10 @@ def source(repo, commit, review, profile=None):
     boot_check(docs)
     service = any(isinstance(n,ast.Constant) and n.value=='vgatext_npe_service'
                   for f in body for n in ast.walk(f))
-    return {**({'service_v1':True} if service else {}),'commit':commit,'tree':tree,'parent':parent,'review_commit':review,
+    session = any(isinstance(n,ast.Constant) and n.value=='vgatext_npe_session'
+                  for f in body for n in ast.walk(f))
+    require(not session or service, 'orphan console session')
+    return {**({'session_v1':True} if session else {}),**({'service_v1':True} if service else {}),'commit':commit,'tree':tree,'parent':parent,'review_commit':review,
             'source_trees':trees, 'view_v1':view_v1, 'data_v1':'i_ddi_npe_data_v1' in rows[0],
             'lkpi_exports':sorted(exports[0])},docs
 
@@ -304,7 +307,7 @@ NPE_SIZES = {
 }
 
 
-def ctf_layout(section, external, name):
+def ctf_layout(section, external, name, *, sdk_child=False):
     fmt = struct.Struct('<HBB8I')
     require(len(section)>=fmt.size, 'CTF header '+name)
     magic,version,flags,label,parent,labels,objects,funcs,types,strings,length = fmt.unpack_from(section)
@@ -332,7 +335,7 @@ def ctf_layout(section, external, name):
         require(end>=start,'CTF string '+name)
         return table[start:end].decode('ascii')
 
-    if name in PROVIDERS and name!='genunix':
+    if sdk_child or (name in PROVIDERS and name!='genunix'):
         require(text(parent)=='genunix' and text(label)=='5.11','CTF parent '+name)
     else:
         require(not parent and not label,'CTF standalone '+name)
@@ -456,7 +459,7 @@ def relocations(headers, section, index, name):
     return sorted('R_X86_64_'+RELOCS[k] for k in kinds)
 
 
-def inspect_elf(data, name):
+def inspect_elf(data, name, *, sdk_child=False):
     """Parse amd64 section tables directly. ET_REL has no PT_DYNAMIC for readelf -d."""
     require(len(data)>=64 and data[:7]==b'\x7fELF\x02\x01\x01' and data[7] in (0,6),
             'ELF64 LSB '+name)
@@ -486,7 +489,7 @@ def inspect_elf(data, name):
     require({'.text','.symtab','.dynamic'}<=index.keys() and
             headers[index['.text']][2]&4 and section(index['.text']),'kernel sections '+name)
     ctf = index.get('.SUNW_ctf')
-    require(ctf or (name not in PROVIDERS and name!='drm_core'),'missing CTF '+name)
+    require(ctf or (not sdk_child and name not in PROVIDERS and name!='drm_core'),'missing CTF '+name)
     if ctf:
         require(headers[ctf][1]==1 and headers[ctf][6] in (0,index['.symtab']),
                 'CTF section '+name)
@@ -538,7 +541,7 @@ def inspect_elf(data, name):
     require(not imports & exports, 'conflicting ELF symbols '+name)
     return {'deps': deps, 'imports': imports, 'exports': exports, 'weak': weak,
             'functions': functions, 'ctf': bool(ctf),
-            'layout': ctf_layout(section(ctf),table,name) if ctf else {},
+            'layout': ctf_layout(section(ctf),table,name,sdk_child=sdk_child) if ctf else {},
             'relocations': relocations(headers,section,index,name)}
 
 
@@ -710,6 +713,8 @@ def resolve(profile, tables, linkage, owners, src, resolution=None):
         plan['vgatext'].add('vgatext_npe_check3')
         if src.get('service_v1'):
             plan['vgatext'].add('vgatext_npe_service')
+            if src.get('session_v1'):
+                plan['vgatext'].add('vgatext_npe_session')
     require(type(view_v1) is bool and
             owners==({s:m for m,names in plan.items() for s in names} if paired else {}),
             'source nexus provider plan')

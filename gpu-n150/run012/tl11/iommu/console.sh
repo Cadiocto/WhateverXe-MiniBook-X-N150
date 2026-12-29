@@ -22,6 +22,9 @@ patch --batch -p1 --fuzz=0 < "$v/console.diff"
 patch --batch -p1 --fuzz=0 < "$v/../../tl12/owner/owner.diff"
 cp "$p" prior.c
 patch --batch -p1 --fuzz=0 < "$v/../../tl13/platform/bar-console.diff"
+echo "f01a6884272c70b05828c30b035ba20bfc454514f6802ed4407adf67c11a4fe6  $p" | sha256sum --quiet -c -
+patch --batch -p1 --fuzz=0 < "$v/../../tl13/platform/session.diff"
+echo "58705eb98ae4b776aa07dd85f7cb1b54119c7f3467813b450971a28718e1cb74  $p" | sha256sum --quiet -c -
 f=(-Werror -O1 -m64 -std=gnu11 -ffreestanding -fno-builtin -nostdinc
    -Ulinux -U__linux__ -U__linux -D_KERNEL -D_MACHDEP -D_DDI_STRICT
    -D__illumos__ -D__sun -D__SVR4 -D_ASM_INLINES -D_SYSCALL32
@@ -36,7 +39,7 @@ gcc "${f[@]}" -c "$p" -o private.o
 gcc "${f[@]}" -E -P "$p" -o private.i
 gcc "${f[@]}" -E -P prior.c -o prior.i
 nm -g private.o | grep -E 'lkpi_|npe_' > ownership
-diff -u <(printf '%s\n' lkpi_npe_accept lkpi_npe_cancel lkpi_npe_data_alloc lkpi_npe_data_discard lkpi_npe_drain_command lkpi_npe_prepare lkpi_npe_probe_check3 lkpi_npe_receipt_v1 lkpi_npe_shutdown lkpi_npe_submit npe_display_isolate vgatext_npe_check3 vgatext_npe_service vgatext_npe_transfer) \
+diff -u <(printf '%s\n' lkpi_npe_accept lkpi_npe_cancel lkpi_npe_data_alloc lkpi_npe_data_discard lkpi_npe_drain_command lkpi_npe_prepare lkpi_npe_probe_check3 lkpi_npe_receipt_v1 lkpi_npe_shutdown lkpi_npe_submit npe_display_isolate vgatext_npe_check3 vgatext_npe_service vgatext_npe_session vgatext_npe_transfer) \
     <(awk '{print $NF}' ownership | sort)
 nm -g "$t/npe.o" | grep ' T npe_display_isolate$'
 # Skip c893's module loader and unrelated ioctl dispatch. Retain the actual

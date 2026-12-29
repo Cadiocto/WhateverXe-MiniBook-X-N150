@@ -1,0 +1,31 @@
+A0
+Private 46D4 reached prepare exactly once, epoch rechecked, generic ENODEV upheld. 19 negative controls, no CLAIM.
+PCI -> probe -> create -> Gen12 ENODEV, display removed once, PCI disabled once, params and drvdata cleared. 12 earlier failures. RAM only.
+Private role: public control, 21 prepare and 38 register refusals, one owner snapshot, no replay. No device.
+A1
+Private 46D4 reached prepare exactly once, epoch rechecked, generic ENODEV upheld. 19 negative controls, no CLAIM.
+PCI -> probe -> create -> Gen12 ENODEV, display removed once, PCI disabled once, params and drvdata cleared. 12 earlier failures. RAM only.
+Private role: public control, 21 prepare and 38 register refusals, one owner snapshot, no replay. No device.
+PRIOR raw kernel START queues a request with two opaque identifiers, no file table check.
+FIXED process, file, dup, reopen, serial, epoch, DRM file and context. 27 getf/releasef pairs.
+13 source refusals, queue failure, close before work, revocation during visit, one TAKE, uncertain shutdown HELD.
+RAM provider and file table only. No platform issuer, hardware or DMA exercised.
+patching file usr/src/uts/intel/io/vgatext/vgatext.c
+patching file usr/src/uts/intel/vgatext/Makefile
+patching file usr/src/uts/intel/io/vgatext/vgatext.c
+patching file usr/src/uts/intel/io/vgatext/vgatext.c
+patching file usr/src/uts/intel/io/vgatext/vgatext.c
+0000000000001820 T npe_display_isolate
+PRIOR owner accepted mismatched upper 32 bits of stolen base
+PRIOR c893 RAM: properties accepted, matching BAR4 0x3001 refused, zero accepted
+PASS c893 live DSM: 256 GMS, 256 mismatches, 6 torn reads, 6 FMA, 64-bit bounds
+PASS c893 RAM: captured and moved BAR4, 96 single-bit changes refused
+PASS c893 vgatext CHUWI RAM transfer: 49 refusals, 2 retained, 2250 PTE mutations
+stock 0beedb729f845ebf4b281dfb9a4cc91f91928756afc8300b86c9b83d10090216 0 static Linux sites
+private 806b2c543b44d6a69bbc153b09e017992712b029897c4e7443b5e8c10061b6be 12 static Linux sites
+policy 063b7aca0e54475304ec7d143065db4c43b2080060800016c17a4b729a9cd6cd 12 static Linux sites
+stock issuer sites []
+private issuer sites [{'caller': 'vgatext_npe_session', 'target': 'vgatext_npe_service', 'offset': '0x2ffe'}, {'caller': 'vgatext_npe_session', 'target': 'getf', 'offset': '0x3025'}, {'caller': 'vgatext_npe_session', 'target': 'releasef', 'offset': '0x3040'}, {'caller': 'vgatext_npe_session', 'target': 'vgatext_npe_service', 'offset': '0x3200'}, {'caller': 'vgatext_npe_session', 'target': 'vgatext_npe_service', 'offset': '0x3298'}]
+policy issuer sites [{'caller': 'vgatext_npe_session', 'target': 'getf', 'offset': '0x2d6d'}, {'caller': 'vgatext_npe_session', 'target': 'releasef', 'offset': '0x2d91'}, {'caller': 'vgatext_npe_session', 'target': 'vgatext_npe_service', 'offset': '0x2e12'}, {'caller': 'vgatext_npe_session', 'target': 'vgatext_npe_service', 'offset': '0x2fba'}, {'caller': 'vgatext_npe_session', 'target': 'vgatext_npe_service', 'offset': '0x3043'}]
+d9f12a1ecdda39b31ae8649ef0d6ed14c0079470a8f8368d76181ebaa2afc249  paired/profile.json
+fade1c4b82092773947c2d22a31cf7fc6f7a5f59130384867bb89bd7fd72c56d  stock/profile.json

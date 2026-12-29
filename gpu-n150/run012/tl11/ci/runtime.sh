@@ -7,7 +7,11 @@ sha256sum -c "$d/base.sha256"
 mkdir oi-tl11
 cp -R gpu-n150/ci oi-tl11/ci
 git apply --whitespace=error-all --directory=oi-tl11 "$d/native.diff"
-cp "$d"/{linkage,overlay,diagnose,i86pc}.py oi-tl11/ci/
+cp "$d"/{linkage,overlay,diagnose,i86pc,external_sdk}.py oi-tl11/ci/
+# End of the sourced SDK script, after the original manifests are complete.
+cat >>oi-tl11/ci/gate_sdk_a01.sh <<'EXTERNAL'
+python3 -IB "$C/external_sdk.py" capture "$provider" "$E" "$TL11_PROFILE"
+EXTERNAL
 bash "$d/../../tl12/client/stage.sh" oi-tl11/ci/client-src
 bash -n oi-tl11/ci/client-src/build.sh
 

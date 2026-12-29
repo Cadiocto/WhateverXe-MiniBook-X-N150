@@ -45,6 +45,11 @@ def stage_console(source,dst,overlay):
         git(tmp,'apply','--index','--whitespace=error-all',owner)
         bar=v.parent/'tl13/platform/bar-console.diff'
         git(tmp,'apply','--index','--whitespace=error-all',bar)
+        session=v.parent/'tl13/platform/session.diff'
+        console=tmp/'usr/src/uts/intel/io/vgatext/vgatext.c'
+        require(digest(console)=='f01a6884272c70b05828c30b035ba20bfc454514f6802ed4407adf67c11a4fe6', 'session preimage')
+        git(tmp,'apply','--index','--unidiff-zero','--whitespace=error-all',session)
+        require(digest(console)=='58705eb98ae4b776aa07dd85f7cb1b54119c7f3467813b450971a28718e1cb74', 'session source')
         # gfxp_fb.h imports sys/framebuffer.h from the i86pc include root.
         # Keep the extra path in the private console only.
         makefile=(tmp/'usr/src/uts/intel/vgatext/Makefile').read_text().splitlines()
@@ -53,6 +58,7 @@ def stage_console(source,dst,overlay):
                 'private vgatext framebuffer headers')
         require(set(git(tmp,'diff','--cached','--name-only',before).splitlines())==set(CONSOLE),
                 'console paths')
+        git(tmp,'apply','--cached','--unidiff-zero','-R',session)
         git(tmp,'apply','--cached','-R',bar)
         git(tmp,'apply','--cached','-R',owner)
         git(tmp,'apply','--cached','-R',patch)
@@ -78,7 +84,7 @@ def prepare(base,out,profile,source=None):
         'rootnex':rootnex if special else [],
         'iommulib':['iommulib_npe_pin','iommulib_npe_unpin'] if special else [],
         'i915n':['i915n_check3_reserve','i915n_check3_cancel'] if special else [],
-        'vgatext':['vgatext_npe_transfer','vgatext_npe_check3','vgatext_npe_service'] if special else [],
+        'vgatext':['vgatext_npe_transfer','vgatext_npe_check3','vgatext_npe_service','vgatext_npe_session'] if special else [],
         'npe':['npe_display_transfer','npe_display_isolate'] if special else []}
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         dst=Path(tmp)/'payload'

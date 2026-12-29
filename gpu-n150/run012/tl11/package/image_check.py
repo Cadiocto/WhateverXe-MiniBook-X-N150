@@ -111,7 +111,7 @@ def compare(root,targets,load=file_at,*,gaps=None):
     for dep,relative in OUTSIDE.items():
         try:
             data=load(root,relative)
-            elf=rv.inspect_elf(data,dep)
+            elf=rv.inspect_elf(data,dep,sdk_child=True)
             functions[dep]=elf['functions']
             outside[dep]={'sha256':rv.sha(data),'needed':elf['deps'],'state':'ELF_ONLY'}
         except (OSError,ValueError,struct.error,zlib.error):
