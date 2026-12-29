@@ -30,7 +30,7 @@ static int run(int sound, enum fault fault)
 {
     struct n150_frame frame={8,9,10,0};
     struct n150_screen s={.audio_clock=sound,.frame=&frame,.cpu_us=123,.wall_us=250000,
-        .max_late_us=251};
+        .max_late_us=2000};
     FILE *target=fault==GOOD ? stdout : tmpfile();
     assert(target);
     unsigned count=fault==GOOD ? 300 : fault==TOO_LONG ? 513 : fault==ACCOUNT ? 6 : 3;
@@ -101,6 +101,33 @@ static int run(int sound, enum fault fault)
     int rc=n150_video_trace(target,&s);
 #if !defined(PRIOR) && !defined(BEFORE_ORDER)
     if (fault==ACCOUNT) {
+        /* The last frame is a Skip, 2000 us late versus 1800 us
+         * for the last Copy. Exercise both terminal event orders. */
+        FILE *probe=tmpfile();
+        assert(probe);
+        unsigned accepted=0;
+        for (int order=0;order<2;++order) {
+            struct n150_stamp *last=&s.trace.rows[5];
+            int64_t tmp=last->idle;
+            last->idle=last->complete;
+            last->complete=tmp;
+            s.wall_us=201999;
+            accepted+=!n150_video_account(probe,&s);
+            s.wall_us=202000;
+            s.max_late_us=1999;
+            accepted+=!n150_video_account(probe,&s);
+            s.max_late_us=2000;
+        }
+#ifdef BEFORE_TIMES
+        assert(accepted==4 && ftell(probe)>0 && !fclose(probe) && !fclose(target));
+        puts("PRIOR 4/4 impossible wall or peak lateness totals exported");
+        return rc;
+#else
+        assert(!accepted && !ftell(probe));
+        assert(!n150_video_account(probe,&s) && !fclose(probe));
+        fprintf(stderr,"4/4 impossible timing totals refused, exact bounds accepted\n");
+        s.wall_us=250000;
+#endif
         FILE *details=fopen("events.csv","w");
         assert(details && !n150_video_account(details,&s) && !fclose(details));
         rewind(target);
@@ -141,6 +168,9 @@ int main(int argc, char **argv)
     assert(!run(1,REVERSE_IDLE) && !run(1,REVERSE_COMPLETE));
     puts("PRIOR 2/2 reversed local event timestamps accepted");
     return 0;
+#elif defined(BEFORE_TIMES)
+    assert(!strcmp(argv[1],"bounds"));
+    return run(1,ACCOUNT);
 #elif !defined(PRIOR)
     if (!strcmp(argv[1],"account"))
         return run(1,ACCOUNT);

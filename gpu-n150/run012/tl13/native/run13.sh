@@ -30,7 +30,20 @@ work=$(mktemp -d)
 trap 'git -C "$root" worktree remove "$work/request"; rmdir "$work"' EXIT
 git -C "$root" worktree add -q --detach "$work/request" "$source"
 q=$work/request/gpu-n150/run012/tl12/qualify.py
-python3 -IB "$q" "$dir" "$image" "$digest" > "$out/qualify.json"
+# The client and its build script must match the request. The independent
+# reader must also understand the BAR4 layout introduced before that request.
+cmp "$q" tl12/qualify.py
+cmp "${q%/*}/client/review.py" tl12/client/review.py
+python3 -IB - "$q" "$dir" "$image" "$digest" > "$out/qualify.json" <<'PYTHON'
+import runpy, sys
+from pathlib import Path
+sys.path.insert(0, str(Path('tl11/package').resolve()))
+import review
+if Path(review.__file__).resolve() != Path('tl11/package/review.py').resolve():
+    raise RuntimeError('unexpected CTF analyzer')
+sys.argv = sys.argv[1:]
+runpy.run_path(sys.argv[0], run_name='__main__')
+PYTHON
 python3 -IB tl13/gen12/linked.py "$dir" "$image" "$digest" > "$out/pci.json"
 python3 -IB tl13/native/adln.py "$dir" --review "$image" "$digest" > "$out/adln.json"
 python3 -IB tl13/return/test_profile_root.py "$image" "$digest" > "$out/profile-root.txt"

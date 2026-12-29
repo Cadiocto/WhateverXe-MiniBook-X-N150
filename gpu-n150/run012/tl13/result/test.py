@@ -25,6 +25,10 @@ def load(file):
 
 check = load(here/'review.py')
 prior = load(here.parent/'lead-cross/review/oi-check/bound_review.py')
+# Chosen by the synthetic test before capture. Never infer the expected
+# attempt from files produced by this fixture.
+A = ('0000001f000000210000002500000027', 12)
+B = ('0000001f000000210000002500000029', 12)
 
 
 def change(text, start, replacement):
@@ -65,8 +69,8 @@ def run_fixture(src, directory, other=False, late=False):
             [(directory/'owner'/f).read_bytes() for f in check.OWNER])
 
 
-def classify(inputs):
-    result = check.correlate(*inputs)
+def classify(inputs, expected=A):
+    result = check.correlate(*inputs, *expected)
     assert result.hardware == 'NOT_VERIFIED' and result.disposition == 'HOLD'
     return result.verdict
 
@@ -76,19 +80,28 @@ def old(inputs):
                            '0000001f000000210000002500000027', 12)
 
 
-def mismatch(inputs, field, original):
+def mismatch(inputs, field, original, expected=A):
     changed = inputs.copy()
     changed[field] = original
-    return classify(changed)
+    return classify(changed, expected)
 
 
 def test(a, b, late):
-    assert classify(a) == classify(b) == 'REVIEW_ONLY'
+    assert classify(a, A) == classify(b, B) == 'REVIEW_ONLY'
+    assert classify(a, B) == classify(b, A) == 'WRONG_SESSION'
+    assert classify(a, (A[0], 13)) == classify(b, (B[0], 13)) == 'WRONG_SESSION'
+    assert check.correlate(*a).verdict == check.correlate(*b).verdict == 'NO_ANCHOR'
+    invalid = [None, '', '0'*32, A[0].upper(), A[0][:-1], A[0]+'0', A[0].encode()]
+    for bad in invalid:
+        assert classify(a, (bad, A[1])) == 'NO_ANCHOR'
+    for bad in (None, 0, -1, 1 << 64, True, 12.0, '12'):
+        assert classify(a, (A[0], bad)) == 'NO_ANCHOR'
+    print('Two whole stale pairs, two wrong generations, two missing and 14 malformed anchors rejected.')
     assert old(late) == 'REVIEW_ONLY' and classify(late) == 'READBACK_CHANGED'
-    for x, y in ((a, b), (b, a)):
-        assert mismatch(x, 4, y[4]) == 'WRONG_SESSION'
-        assert mismatch(x, 5, y[5]) == 'UNPAIRED'
-        assert mismatch(x, 6, y[6]) == 'READBACK_CHANGED'
+    for x, y, anchor in ((a, b, A), (b, a, B)):
+        assert mismatch(x, 4, y[4], anchor) == 'WRONG_SESSION'
+        assert mismatch(x, 5, y[5], anchor) == 'UNPAIRED'
+        assert mismatch(x, 6, y[6], anchor) == 'READBACK_CHANGED'
     print('Two nominal REVIEW_ONLY. Two stale jobs, two alien receipts, two foreign final reads rejected.')
     print('Late word 0 in original CPU fixture: REVIEW_ONLY -> READBACK_CHANGED.')
     # Same ID, same generation, internally consistent alternate binding in
@@ -122,25 +135,31 @@ def test(a, b, late):
         terminal = bytearray(a[5])
         terminal[224 + j*4] = 16
         case[5] = bytes(terminal)
-        decision = check.correlate(*case)
+        decision = check.correlate(*case, *A)
         assert decision.verdict == 'OWNER_ERROR' and decision.receipt_present
         assert (decision.primary, decision.first_cleanup, decision.stop_error,
                 decision.release_error) == tuple(16 if k == j else 0 for k in range(4))
+        stale = check.correlate(*case, *B)
+        assert stale.verdict == 'WRONG_SESSION' and stale.receipt_present
+        assert (stale.primary, stale.first_cleanup, stale.stop_error, stale.release_error) == (None,)*4
     print('All four owner error fields retained independently.')
 
 
 def files(d):
     client, owner = d/'check3', d/'owner'
-    output = sp.run([sys.executable, '-IB', here/'review.py', client, owner], capture_output=True)
-    assert output.returncode == 13 and json.loads(output.stdout)['verdict'] == 'REVIEW_ONLY'
-    assert check.review(client, client).verdict == 'INVALID_INPUT'
+    for anchor, code, verdict in ((A, 13, 'REVIEW_ONLY'), (B, 12, 'WRONG_SESSION'),
+                                  (None, 12, 'NO_ANCHOR')):
+        flags = ['--current-id', anchor[0], '--generation', str(anchor[1])] if anchor else []
+        output = sp.run([sys.executable, '-IB', here/'review.py', client, owner, *flags], capture_output=True)
+        assert output.returncode == code and json.loads(output.stdout)['verdict'] == verdict
+    assert check.review(client, client, *A).verdict == 'INVALID_INPUT'
     (owner/'final.bin').unlink()
-    assert check.review(client, owner).verdict == 'NO_FINAL_READBACK'
+    assert check.review(client, owner, *A).verdict == 'NO_FINAL_READBACK'
     (owner/'final.bin').symlink_to(client/'words.bin')
-    assert check.review(client, owner).verdict == 'INVALID_INPUT'
+    assert check.review(client, owner, *A).verdict == 'INVALID_INPUT'
     (owner/'final.bin').unlink()
     os.link(client/'words.bin', owner/'final.bin')
-    assert check.review(client, owner).verdict == 'INVALID_INPUT'
+    assert check.review(client, owner, *A).verdict == 'INVALID_INPUT'
     print('CLI REVIEW_ONLY exit 13. Shared directory, missing, symbolic and hard-linked final copy rejected.')
 
 

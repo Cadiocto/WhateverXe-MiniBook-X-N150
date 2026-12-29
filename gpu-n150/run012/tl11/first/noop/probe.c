@@ -20,6 +20,7 @@
 #include "check3_session.h"
 static unsigned (*snapshot)(unsigned,unsigned,unsigned,FILE *);
 static int (*same_open)(int,int);
+static int (*open_finish)(void);
 static EGLDisplay owner_display;
 static EGLContext owner_context;
 static struct n150_check3_session s;
@@ -71,9 +72,15 @@ int __wrap_ioctl(int descriptor, unsigned long command, ...)
     struct n150_check3_frame *m=va_arg(ap,struct n150_check3_frame *);
     va_end(ap);
     assert(eglGetCurrentDisplay()==owner_display && eglGetCurrentContext()==owner_context);
-    assert(same_open(descriptor, m->op==N150_C3_BEGIN));
+    unsigned op=m->op;
+    if (!same_open(descriptor, op==N150_C3_BEGIN)) {
+        open_finish();
+        abort();
+    }
     fprintf(stderr,"TL13_OPEN op=%u same=1 current=1\n",m->op);
     int err=n150_check3_dispatch(&s,m,&ops,&s);
+    if (op==N150_C3_END || (op==N150_C3_BEGIN && err))
+        assert(open_finish());
     fprintf(stderr,"CPU shim op=%u err=%d\n",m->op,err);
     if (!err) return 0;
     errno=-err;
@@ -82,6 +89,8 @@ int __wrap_ioctl(int descriptor, unsigned long command, ...)
 int main(int argc, char **argv)
 {
     same_open=dlsym(RTLD_DEFAULT,"n150_shim_same_open");
+    open_finish=dlsym(RTLD_DEFAULT,"n150_shim_open_finish");
+    assert(open_finish && !open_finish());
     assert(same_open && !same_open(-1,0));
     snapshot=dlsym(RTLD_DEFAULT,"n150_shim_snapshot");
     assert(snapshot && !snapshot(0,0,0,NULL));
@@ -121,6 +130,7 @@ int main(int argc, char **argv)
     assert(primary==FIRST_PROVENANCE && result.sent && ends==1 && result.cleanup==ENODATA);
     assert(result.provider_error == (fail ? EPERM : ENODATA));
     assert(job_count == (unsigned)!fail && snapshot(0,0,0,NULL)==1);
+    assert(!open_finish());
     assert(first_check(&result)==FIRST_SPENT && snapshot(0,0,0,NULL)==1);
     return 0;
 #endif

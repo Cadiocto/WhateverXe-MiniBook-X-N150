@@ -41,6 +41,11 @@ def account(events, counters):
         times = {key: number(snapshot[key], 63) for key in TOTAL}
         require(elapsed is None or elapsed == times, 'different session totals')
         elapsed = times
+        # Audio sampling in present_copy precedes both Copy and Skip.
+        # Local drops can raise the maximum beyond the submitted frames.
+        if summary['audio_sampled']:
+            late = int(frame['audio_pts_us']) - int(frame['video_pts_us'])
+            require(late <= times['max_late_us'], 'maximum lateness below audio sample')
         a, b = number(snapshot['dropped']), number(snapshot['dropped_ready'])
         require(a >= before and b >= ready and a + b + len(rows) < 1 << 64,
                 'local drop count decreased or overflowed')

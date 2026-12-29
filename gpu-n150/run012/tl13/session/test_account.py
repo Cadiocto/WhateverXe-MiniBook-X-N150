@@ -11,7 +11,7 @@ report = account(events, counts)
 assert report['video_pts_step_us']['maximum'] == 80000
 assert report['account'] == dict(before_vpp=3, ready_before_x=4, server_skip=2, eligible=13,
     completed_non_skip=4, loss_runs=4, longest_loss=4, total_lost=9,
-    wall_us=250000, cpu_us=123, max_late_us=251)
+    wall_us=250000, cpu_us=123, max_late_us=2000)
 assert report['hardware'] == report['scanout'] == 'UNVERIFIED'
 records = list(csv.DictReader(io.StringIO(counts)))
 
@@ -35,6 +35,12 @@ for key in records[0]:
     rows[i][key] = '0' if key in ('dropped','dropped_ready','skip') else str(int(rows[i][key])+1)
     bad.append(emit(rows))
 bad += [emit([dict(r,wall_us=str(n)) for r in records]) for n in (201999, 1 << 63)]
+# The largest Copy sample is 1800 us. The last Skip was 2000 us late.
+assert report['absolute_av_us']['maximum'] == 1800
+bad += [emit([dict(r,max_late_us=str(n)) for r in records]) for n in (0, 251, 1800, 1999)]
+for peak in ('2000', '2001'):
+    valid = emit([dict(r,wall_us='202000',max_late_us=peak) for r in records])
+    assert account(events, valid)['account']['max_late_us'] == int(peak)
 bad += [emit([dict(r,dropped=str(n)) for r in records]) for n in ((1 << 64)-10, 1 << 64)]
 assert len(set(bad)) == len(bad)
 for record in bad:

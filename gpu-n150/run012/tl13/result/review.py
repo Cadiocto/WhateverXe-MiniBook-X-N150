@@ -7,6 +7,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import stat
 import struct
 import sys
@@ -33,18 +34,34 @@ class Review:
     disposition: str = 'HOLD'
 
 
-def correlate(summary, frames, words, status, job, receipt, final):
+def correlate(summary, frames, words, status, job, receipt, final,
+              current_id=None, generation=None):
     """The owner supplies JOB before RETIRED, the receipt and a second readback.
-    All three must originate outside the client. Never authorize hardware here.
+    All three must originate outside the client. Bind both directories to
+    the active attempt independently of either export. Never authorize hardware here.
     """
     if type(receipt) is not bytes or len(receipt) != 240:
         return Review('NO_RECEIPT')
+    if not (type(current_id) is str and re.fullmatch('[0-9a-f]{32}', current_id)
+            and int(current_id, 16) and type(generation) is int and 0 < generation < 1 << 64):
+        return Review('NO_ANCHOR', True)
+    # TL11 formats the four little-endian uint32_t values separately.
+    attempt = struct.pack('<4I', *(int(current_id[i:i+8], 16) for i in range(0, 32, 8)))
+
+    def current(frame):
+        return frame[16:32] == attempt and struct.unpack_from('<Q', frame, 56)[0] == generation
+
+    has_job = type(job) is bytes and len(job) == 224
+    if has_job and not current(job):
+        return Review('WRONG_SESSION', True)
+    if not current(receipt):
+        return Review('UNPAIRED', True)
     errors = struct.unpack_from('<4i', receipt, 224)
 
     def report(verdict):
         return Review(verdict, True, *errors)
 
-    if type(job) is not bytes or len(job) != 224:
+    if not has_job:
         return report('NO_CURRENT_JOB')
     if any(type(x) is not bytes for x in (summary, frames, words, status)):
         return report('INCOMPLETE')
@@ -110,10 +127,11 @@ def read_files(directory, sizes, seen):
         yield data
 
 
-def review(client, owner):
+def review(client, owner, current_id=None, generation=None):
     try:
         seen = set()
-        return correlate(*read_group(client, CLIENT, seen), *read_group(owner, OWNER, seen))
+        return correlate(*read_group(client, CLIENT, seen), *read_group(owner, OWNER, seen),
+                         current_id=current_id, generation=generation)
     except (OSError, ValueError):
         return Review('INVALID_INPUT')
 
@@ -122,8 +140,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('client', help='TL11 check3 directory')
     parser.add_argument('owner', help='independently retained current owner records')
+    parser.add_argument('--current-id', help='active attempt from outside both exports, TL11 hex order')
+    parser.add_argument('--generation', type=int, help='active generation from outside both exports')
     args = parser.parse_args()
-    decision = review(args.client, args.owner)
+    decision = review(args.client, args.owner, args.current_id, args.generation)
     print(json.dumps(vars(decision), sort_keys=True))
     return tl11.CODES.get(decision.verdict, tl11.CODES['INCOMPLETE'])
 

@@ -12,6 +12,7 @@ CPU fixtures only. No physical submission, timing, ownership or DMA observations
 CPU CHECK-3 transport nominal PASS
 CPU CHECK-3 transport nominal PASS
 CPU CHECK-3 transport nominal PASS
+Two whole stale pairs, two wrong generations, two missing and 14 malformed anchors rejected.
 Two nominal REVIEW_ONLY. Two stale jobs, two alien receipts, two foreign final reads rejected.
 Late word 0 in original CPU fixture: REVIEW_ONLY -> READBACK_CHANGED.
 Same ID and generation, different binding: previous model accepted 13, current accepted 0.
@@ -33,6 +34,7 @@ CPU fixtures only. No physical submission, timing, ownership or DMA observations
 CPU CHECK-3 transport nominal PASS
 CPU CHECK-3 transport nominal PASS
 CPU CHECK-3 transport nominal PASS
+Two whole stale pairs, two wrong generations, two missing and 14 malformed anchors rejected.
 Two nominal REVIEW_ONLY. Two stale jobs, two alien receipts, two foreign final reads rejected.
 Late word 0 in original CPU fixture: REVIEW_ONLY -> READBACK_CHANGED.
 Same ID and generation, different binding: previous model accepted 13, current accepted 0.

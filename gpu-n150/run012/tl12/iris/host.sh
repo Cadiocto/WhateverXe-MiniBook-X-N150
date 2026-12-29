@@ -19,6 +19,7 @@ export MESA_SHADER_CACHE_DISABLE=true
 bash "$here/../../tl13/iris/manager.sh" "$mesa"
 bash "$v/first/check.sh" "$work/control" "$pair"
 bash "$v/first/mesa.sh" "$mesa" "$work/control" "$work/private" full
+bash "$here/../../tl13/iris/witness.sh" "$work/private"
 bash "$v/first/noop/check.sh" "$work/private" "$work/control" "$pair" "$work/replay"
 sha256sum "$work/replay/observed.bin"
 python3 -IB "$here/test_inventory.py"

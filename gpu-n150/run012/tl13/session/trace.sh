@@ -20,6 +20,11 @@ git apply --no-index --check -R "$here/media.diff"
 ./before-order faults
 git apply --no-index --unidiff-zero --whitespace=error-all "$here/account.diff"
 git apply --no-index --unidiff-zero --check -R "$here/account.diff"
+grep '  timeline\.' after.sha256 | sha256sum --quiet -c -
+"${cc[@]}" -DBEFORE_TIMES -o before-times
+./before-times bounds
+git apply --no-index --whitespace=error-all "$here/bounds.diff"
+git apply --no-index --check -R "$here/bounds.diff"
 cp "$here/account.py" .
 grep '  timeline\.' after.sha256 | sha256sum --quiet -c -
 "${cc[@]}" -o fixed

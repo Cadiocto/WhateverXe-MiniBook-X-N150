@@ -1,0 +1,24 @@
+--- a/timeline.inc
++++ b/timeline.inc
+@@ -124,2 +124,7 @@
+     const struct n150_timeline *t=&s->trace;
++    const struct n150_stamp *last=t->rows+s->submitted-1;
++    int64_t end=last->idle>last->complete ? last->idle : last->complete;
++    if (t->rows[0].submit<0 || end<t->rows[0].submit ||
++        end-t->rows[0].submit>s->wall_us)
++        return -1;
+     uint64_t before=0,ready=0,skips=0;
+@@ -129,2 +134,7 @@
+             return -1;
++        /* present_copy measures lateness before X can report Skip.
++         * Local discards may raise the maximum beyond the exported rows. */
++        if (t->with_audio && (r->video<0 || r->audio<r->video ||
++            r->audio-r->video>s->max_late_us))
++            return -1;
+         before=r->dropped;
+--- a/after.sha256
++++ b/after.sha256
+@@ -10,2 +10,2 @@
+ 6670443a9b8885bd9bb33f02c4e457977ac7ff7d6532a6cb98016c19f1bfc495  timeline.h
+-41bca306f38bc08736b07ffacb11b2c6c5016703843cc2413daf82529bf5b8bd  timeline.inc
++16ef7d077ee7e593339d3c9dcaaa21cc9f2a90bb272e2a8cf7fae75dfe4bfaa8  timeline.inc

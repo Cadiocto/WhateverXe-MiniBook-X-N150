@@ -2,17 +2,31 @@
  * CPU-only observation of the call to Mesa's no-op i915 shim. Never
  * interprets, executes or writes through GPU virtual addresses. */
 #include <errno.h>
+#include <fcntl.h>
 #include <unistd.h>
 #include <string.h>
+#include "util/os_file.h"
 #define C3_SHIM_LIMIT 512
-/* The CHECK-3 client holds the BEGIN duplicate through END. Compare
- * both descriptors in the shim's own open-file map. No pointer export. */
+/* Single-client CPU fixture. Hold an independent reference to the original
+ * opening through END. Check both the shim map and OS file descriptions:
+ * the shim does not interpose dup2, which can leave the map stale. */
 static int n150_begin_fd = -1;
+static int n150_witness_fd = -1;
 __attribute__((visibility("default"))) int n150_shim_same_open(int fd, int begin);
+__attribute__((visibility("default"))) int n150_shim_open_finish(void);
+int
+n150_shim_open_finish(void)
+{
+   int witness = n150_witness_fd;
+   n150_witness_fd = -1;
+   /* Keep n150_begin_fd as a spent marker even after an unsuccessful END. */
+   return witness >= 0 && close(witness) == 0;
+}
+
 int
 n150_shim_same_open(int fd, int begin)
 {
-   if (fd < 0)
+   if (fd < 0 || (begin != 0 && begin != 1))
       return 0;
    struct shim_fd *current = drm_shim_fd_lookup(fd);
    if (!current)
@@ -21,8 +35,17 @@ n150_shim_same_open(int fd, int begin)
       if (n150_begin_fd >= 0)
          return 0;
       n150_begin_fd = fd;
+      n150_witness_fd = fcntl(fd, F_DUPFD_CLOEXEC, 3);
+      if (n150_witness_fd < 0)
+         return 0;
    }
-   return n150_begin_fd >= 0 && current == drm_shim_fd_lookup(n150_begin_fd);
+   int same = n150_witness_fd >= 0 && current == drm_shim_fd_lookup(n150_witness_fd) &&
+      current == drm_shim_fd_lookup(n150_begin_fd) &&
+      os_same_file_description(n150_witness_fd, n150_begin_fd) == 0 &&
+      os_same_file_description(n150_witness_fd, fd) == 0;
+   if (begin && !same)
+      n150_shim_open_finish();
+   return same;
 }
 static unsigned n150_exec_count;
 static uint32_t n150_sizes[C3_SHIM_LIMIT];
@@ -32,8 +55,10 @@ static struct drm_i915_gem_exec_fence n150_fence;
 static int
 n150_shim_exec(int fd, unsigned long req, void *arg)
 {
-   if (!n150_shim_same_open(fd, 0))
+   if (!n150_shim_same_open(fd, 0)) {
+      n150_shim_open_finish();
       abort();
+   }
    fprintf(stderr, "TL13_OPEN EXEC same=1\n");
    const struct drm_i915_gem_execbuffer2 *a = arg;
    fprintf(stderr, "CPU shim EXECBUFFER2 #%u flags=%#llx context=%llu objects=%u bytes=%u fences=%u\n",
