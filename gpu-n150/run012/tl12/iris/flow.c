@@ -63,6 +63,9 @@ static int i915_gem_object_read_from_page(struct drm_i915_gem_object *o, size_t 
 static bool borrowed(void)
 {
 	struct i915n_check3 *c = state;
+#ifdef I915N_GRANT_ORIGIN
+	if (c->grant_client || c->grant_vm) return true;
+#endif
 	for (unsigned j = 0; j < I915N_CHECK3_MAX_OBJECTS; j++)
 		if (c->pinned[j].vma || c->objects[j] || c->backing[j] || c->reservations[j])
 			return true;

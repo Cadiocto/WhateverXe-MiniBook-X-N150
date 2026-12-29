@@ -16,7 +16,7 @@ if [[ $# == 4 ]]; then
     six=$(realpath -e "$4")
     flags=(-DTL13_SHAPE)
     if [[ ${CHECK_PRIOR_SG:-0} == 1 ]]; then flags+=(-DPRIOR_SG); fi
-    if [[ ${CHECK_PRIOR_IDENTITY:-0} == 1 ]]; then flags+=(-DPRIOR_IDENTITY); fi
+    if [[ ${CHECK_PRIOR_IDENTITY:-0} == 1 || ${CHECK_PRIOR_ORIGIN:-0} == 1 ]]; then flags+=(-DPRIOR_IDENTITY); fi
 fi
 t=$(mktemp -d)
 trap 'rm -rf "$t"' EXIT
@@ -40,6 +40,17 @@ if [[ $# == 4 ]]; then
     python3 -IB "$here/../../tl13/iris/reference.py" "$six" .
     cmp "$i/i915n_iris_ref.inc" i915n_iris_ref.inc
     python3 -IB "$here/../../tl13/iris/test_indirect.py" new
+    if [[ ${CHECK_PRIOR_ORIGIN:-0} == 1 ]]; then
+        for test in {verify,late-id}-{client,holder,both,vm}; do
+            timeout 10s ./flow "$test" new
+        done
+        exit 0
+    fi
+    if [[ ${CHECK_PRIOR_IDENTITY:-0} != 1 && ${CHECK_PRIOR_SG:-0} != 1 ]]; then
+        for test in {verify,late-id}-{client,holder,both,vm}; do
+            timeout 10s ./flow "$test" new
+        done
+    fi
     if [[ ${CHECK_PRIOR_IDENTITY:-0} != 1 ]]; then
         for test in {verify,late}-sg-{dma,pa,va,service,repeat,dma-move,pa-move,length,count,last,early,chain,offset,missing}; do
             timeout 10s ./flow "$test" new

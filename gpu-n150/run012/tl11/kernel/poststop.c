@@ -36,6 +36,7 @@ struct i915n_check3 {
 	void *owner, *ctx, *obj, *rq, *timeline;
 	struct drm_file *file;
 	struct drm_file *bound_file;
+	const void *grant_vm, *grant_client;
 	void *bound_ctx, *bound_owner, *source, *view, *pages, *reservation;
 	void *pinned[16], *objects[16];
 	void *backing[16], *reservations[16];

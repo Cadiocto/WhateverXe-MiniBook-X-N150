@@ -1,6 +1,6 @@
 --- a/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.inc
 +++ b/usr/src/contrib/linux/drivers/gpu/drm/i915/i915n_check3.inc
-@@ -779,6 +779,23 @@
+@@ -779,6 +779,25 @@
  	    !c->cpu_revoked || !lkpi_pci_io_closed(to_pci_dev(c->i915->drm.dev)) ||
  	    i915n_release_blocked(c->i915))
  		return -EIO;
@@ -9,6 +9,8 @@
 +	 * The receipt in c->session contains only values and survives. */
 +	c->bound_file = NULL;
 +	c->bound_ctx = NULL;
++	c->grant_client = NULL;
++	c->grant_vm = NULL;
 +	c->bound_owner = NULL;
 +	c->source = NULL;
 +	c->view = NULL;

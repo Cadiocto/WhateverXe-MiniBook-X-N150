@@ -206,7 +206,8 @@ static bool i915n_check3_match(struct i915_execbuffer *eb, struct i915_request *
 	if ((service || c->batch_bytes == sizeof(c3_ref_batch)) &&
 	    (!service || !i915n_iris_reference(c)))
 		return false;
-	return i915n_check3_sg(eb, false) && i915n_check3_queue(eb, rq) &&
+	return i915n_check3_origin(c) && i915n_check3_sg(eb, false) &&
+	       i915n_check3_queue(eb, rq) &&
 	       !READ_ONCE(rq->fence.error) &&
 	       !READ_ONCE(rq->engine->gt->reset.flags) &&
 	       c->reset == i915_reset_count(error) &&

@@ -3,6 +3,15 @@
  * The visitor holds the private BO through the operation. The i915
  * view has its own pin. Revalidate each before using the other's data.
  */
+static bool i915n_check3_origin(const struct i915n_check3 *c)
+{
+	return c->ctx && c->file && c->grant_vm && c->grant_client &&
+	       READ_ONCE(c->ctx->vm) == c->grant_vm &&
+	       READ_ONCE(c->file->driver_priv) == c->grant_client &&
+	       READ_ONCE(c->ctx->file_priv) == c->grant_client &&
+	       !i915_gem_context_is_closed(c->ctx);
+}
+
 static bool i915n_check3_backing(struct i915n_check3 *c, bool bind)
 {
 #ifdef I915N_DISPLAY
@@ -18,7 +27,7 @@ static bool i915n_check3_backing(struct i915n_check3 *c, bool bind)
 	size_t bytes;
 	unsigned int i;
 
-	if (!obj || !c->ctx || !c->private_epoch || !c->session.live ||
+	if (!obj || !i915n_check3_origin(c) || !c->private_epoch || !c->session.live ||
 	    c->session.failed || c->stopping || !c->file ||
 	    c->session.last.grant.generation != c->private_epoch ||
 	    i915n_memory_closed(c->i915) || !i915_gem_object_has_pinned_pages(obj))
@@ -56,7 +65,7 @@ static bool i915n_check3_backing(struct i915n_check3 *c, bool bind)
 	    dma != 0x200000 || bytes != 12288 || gem->dev != &c->i915->drm ||
 	    gem->size != bytes || gem->resv != resv || obj->base.resv != resv ||
 	    obj->base.dev != gem->dev || obj->base.size != bytes ||
-	    obj->mm.pages != st || !i915_gem_object_has_pinned_pages(obj) ||
+	    !i915n_check3_origin(c) || obj->mm.pages != st || !i915_gem_object_has_pinned_pages(obj) ||
 	    i915n_memory_closed(c->i915))
 		return false;
 	if (bind) {

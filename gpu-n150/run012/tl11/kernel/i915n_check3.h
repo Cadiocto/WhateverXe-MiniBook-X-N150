@@ -57,7 +57,10 @@ struct i915n_stopped_engine {
 	struct intel_engine_cs *engine;
 	u32 base, class_id, resets, head;
 };
+#define I915N_GRANT_ORIGIN 1
 struct i915n_check3 {
+	/* Identities only, valid under the retained GEM context. */
+	const void *grant_vm, *grant_client;
 	struct drm_gem_object *source;
 	struct dma_resv *reservation;
 	struct sg_table *pages;

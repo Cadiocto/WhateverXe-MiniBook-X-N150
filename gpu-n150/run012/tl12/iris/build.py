@@ -25,7 +25,7 @@ def section(src, start, end):
 # mock DRM types used by the real ioctl() body. No edits to kernel functions.
 mock = unit[:unit.index('#include "extracted.h"')]
 for before, after in (
-    ('struct drm_file { bool valid; };',
+    ('struct drm_file { bool valid; void *driver_priv; };',
      'struct drm_device { bool dev; };\nstruct drm_file { bool valid; void *driver_priv; };'),
     ('struct { bool dev; } drm;', 'struct drm_device drm;'),
 ):

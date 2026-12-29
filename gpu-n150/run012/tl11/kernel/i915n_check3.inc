@@ -30,8 +30,9 @@ static bool check3_current(struct i915n_check3 *c)
 {
 	return c->owner && c->file && c->ctx && c->i915->i915n.phase == I915N_LIVE &&
 	       !i915n_memory_closed(c->i915) &&
-	       !i915_gem_context_is_closed(c->ctx) &&
-	       c->owner->valid(c->file, &c->session.last.grant);
+	       i915n_check3_origin(c) &&
+	       c->owner->valid(c->file, &c->session.last.grant) &&
+	       i915n_check3_origin(c);
 }
 
 static int check3_begin(void *arg, const u32 *id, u32 ctx_id,
@@ -41,10 +42,18 @@ static int check3_begin(void *arg, const u32 *id, u32 ctx_id,
 	struct i915_gem_context *ctx;
 	int err;
 
-	ctx = i915_gem_context_lookup(c->file->driver_priv, ctx_id);
+	void *client = READ_ONCE(c->file->driver_priv);
+	const void *vm;
+
+	if (IS_ERR_OR_NULL(client))
+		return -EPERM;
+	ctx = i915_gem_context_lookup(client, ctx_id);
 	if (IS_ERR(ctx))
 		return PTR_ERR(ctx);
-	if (!i915_gem_context_has_full_ppgtt(ctx) ||
+	vm = READ_ONCE(ctx->vm);
+	if (!vm || READ_ONCE(ctx->file_priv) != client ||
+	    READ_ONCE(c->file->driver_priv) != client ||
+	    !i915_gem_context_has_full_ppgtt(ctx) ||
 	    i915_gem_context_is_closed(ctx)) {
 		i915_gem_context_put(ctx);
 		return -EPERM;
@@ -55,9 +64,11 @@ static int check3_begin(void *arg, const u32 *id, u32 ctx_id,
 		return err;
 	}
 	c->ctx = ctx;
+	c->grant_vm = vm;
+	c->grant_client = client;
 	/* Make dispatch close a stale grant without accepting the binding.
 	 * Preserve the original value for the independent STOP identity check. */
-	if (g->generation != c->private_epoch)
+	if (g->generation != c->private_epoch || !i915n_check3_origin(c))
 		g->flags = 0;
 	return 0;
 }

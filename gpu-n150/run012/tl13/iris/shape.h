@@ -46,6 +46,14 @@ static void change_identity(struct i915_request *rq, const char *phase)
 	if (strncmp(test, phase, strlen(phase))) return;
 	const char *kind = test + strlen(phase);
 	if (!strncmp(kind,"sg-",3)) change_sg(kind+3);
+	if (!strcmp(kind,"client")) file.driver_priv = &other;
+	if (!strcmp(kind,"holder")) ctx.file_priv = &other;
+	if (!strcmp(kind,"both")) ctx.file_priv = file.driver_priv = &other;
+	if (!strcmp(kind,"vm")) {
+		ctx.vm = rq->context->vm = &other;
+		for (u32 j = 0; j < shape.buffer_count; ++j)
+			views[j].vm = resources[j].vm = &other;
+	}
 	different_ce = *rq->context;
 	different_tl = *rq->timeline;
 	if (!strcmp(kind,"context")) rq->context = &different_ce;

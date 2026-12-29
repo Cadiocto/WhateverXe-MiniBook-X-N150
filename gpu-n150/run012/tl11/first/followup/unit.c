@@ -16,8 +16,8 @@ typedef uint64_t u64;
 #include "i915n_check3.h"
 
 enum { RCS0, RENDER_CLASS, I915_VMA_LOCAL_BIND, I915N_LIVE };
-struct drm_file { bool valid; };
-struct i915_gem_context { bool closed; int refs; void *vm; };
+struct drm_file { bool valid; void *driver_priv; };
+struct i915_gem_context { bool closed; int refs; void *vm, *file_priv; };
 struct dma_resv { int held; };
 struct drm_gem_object { void *dev; u64 size; struct dma_resv *resv; };
 struct test_page { uintptr_t va; u64 pa; };
@@ -281,6 +281,10 @@ int main(int argc, char **argv)
 	d.gt[0] = &gt;
 	c->i915 = &d;
 	c->ctx = &ctx;
+#ifdef I915N_GRANT_ORIGIN
+	c->grant_vm = &ctx;
+	c->grant_client = &ctx;
+#endif
 	c->obj = &obj;
 	c->file = &file;
 	c->session.live = 1;
@@ -324,6 +328,7 @@ int main(int argc, char **argv)
 	eb.context = &ce;
 	timeline.fence_context = rq.fence.context;
 	ctx.vm = &ctx;
+	ctx.file_priv = file.driver_priv = &ctx;
 	struct dma_resv resv = {0};
 	struct test_page pages[3];
 	struct scatterlist sg[3];

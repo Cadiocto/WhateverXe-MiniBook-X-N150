@@ -31,6 +31,7 @@ struct i915n_check3 {
 	struct drm_i915_gem_object *obj;
 	struct drm_file *file;
 	struct drm_file *bound_file;
+	const void *grant_vm, *grant_client;
 	void *bound_ctx, *bound_owner, *source, *view, *pages, *reservation;
 	void *pinned[16], *objects[16];
 	void *backing[16], *reservations[16];
@@ -158,6 +159,9 @@ static int check3_halt(struct i915n_check3 *c)
 }
 /* The partial-arm fixture supplies only the visit boundary. The real
  * SG and identity checks run in first/followup and iommu/chain.sh. */
+/* The context and its file-private data are exercised by iris/flow.c. */
+static bool i915n_check3_origin(const struct i915n_check3 *c)
+{ return c->ctx == &dev && c->file == &file; }
 static bool i915n_check3_backing(struct i915n_check3 *c, bool bind)
 {
 	return c->obj == &obj && pins == 1 && bind;
