@@ -1,0 +1,52 @@
+paired A0 546 ELF and depfile pairs
+linuxkpi 41 3d17bcb6bcc0d1b1501c8821d63fda23d8897e424e4b77d5cd47d8980cbaa14d
+linuxkpi_selftest 7 da6490611509ae59d7ea6eb484710cf053f42051c20125c3e274517fbefdb715
+drm_helpers 3 071562a96f487338c9aa29779bef052e6d4a3dfd4638be0c15dc81bed0d132e5
+drm_helpers_test 4 87e2a27f25a5f689a6bebade35be8021944fe336803258c2187f06a37f1d2948
+drm_kms 41 7a860268ce714397f20ab837b507c67ded0d893990b19ed38b8935ef2f4bbe2c
+headless 158 aff01a3c92cfff122ef3255c4ad37db14ef685d332377713e9d3c91f64aa1a25
+display 292 e93e5c2ae0967110d1b9b4ab4f8a8eb7614cd30d86fabacb5518e080c8734175
+paired linuxkpi 28 exports, 12 imports, 162 row and 1 ELF negative controls passed
+paired drm_helpers 0 exports, 0 imports, 2 row and 1 ELF negative controls passed
+paired drm_kms 0 exports, 0 imports, 2 row and 0 ELF negative controls passed
+paired headless 2 exports, 15 imports, 70 row and 1 ELF negative controls passed
+paired display 2 exports, 5 imports, 30 row and 1 ELF negative controls passed
+paired A1 560 ELF and depfile pairs
+linuxkpi 41 1a91ae4eb270c7ee4c8d56a129d5c9dfa1b65fdf9765a94c1e7e49da041c4071
+linuxkpi_selftest 7 b99722610cc80db1b575afc27b946eeb5fb5e8168a23e1a644fbaf186ba0af10
+drm_helpers 3 d9747d98b0fe5a0cf7bfbbc07832a87120d4c2d47c0accada3591d038369e8a0
+drm_helpers_test 4 87e2a27f25a5f689a6bebade35be8021944fe336803258c2187f06a37f1d2948
+drm_kms 41 64a5299cefa32db150aa46eaa21d50ec238baef7c9986419e5a49055182d233a
+headless 165 a984242613559aa2b01afc1c40a7199f25e4ba7d6898123c4d19449b3ec8f4ac
+display 299 245882d239ec7410fdf8c28104c15cfa5835a4d59162d80a2d85720d82b31357
+paired linuxkpi 28 exports, 12 imports, 162 row and 1 ELF negative controls passed
+paired drm_helpers 0 exports, 0 imports, 2 row and 1 ELF negative controls passed
+paired drm_kms 0 exports, 0 imports, 2 row and 0 ELF negative controls passed
+paired headless 2 exports, 15 imports, 70 row and 1 ELF negative controls passed
+paired display 2 exports, 5 imports, 30 row and 1 ELF negative controls passed
+stock A0 546 ELF and depfile pairs
+linuxkpi 41 4ed465a4ae5ee56421eeeb704b010d594348185839804ad8ce76c07c32c4e9f8
+linuxkpi_selftest 7 da6490611509ae59d7ea6eb484710cf053f42051c20125c3e274517fbefdb715
+drm_helpers 3 071562a96f487338c9aa29779bef052e6d4a3dfd4638be0c15dc81bed0d132e5
+drm_helpers_test 4 87e2a27f25a5f689a6bebade35be8021944fe336803258c2187f06a37f1d2948
+drm_kms 41 7a860268ce714397f20ab837b507c67ded0d893990b19ed38b8935ef2f4bbe2c
+headless 158 43aa724c20bf992190bc78bf43c65867db62856d1ce770cfbf4cc49816f8cafe
+display 292 4235b2e71d14d1f50b43a3c60762ed0b70932913d01c5f75aa0092b08fb7b684
+stock linuxkpi 2 exports, 1 imports, 14 row and 1 ELF negative controls passed
+stock drm_helpers 0 exports, 0 imports, 2 row and 1 ELF negative controls passed
+stock drm_kms 0 exports, 0 imports, 2 row and 0 ELF negative controls passed
+stock headless 0 exports, 5 imports, 22 row and 1 ELF negative controls passed
+stock display 0 exports, 5 imports, 22 row and 1 ELF negative controls passed
+stock A1 560 ELF and depfile pairs
+linuxkpi 41 62f3974d4e0b693b0ed387adcb04bb1919eb686e505ebda3b446e1749d105c39
+linuxkpi_selftest 7 b99722610cc80db1b575afc27b946eeb5fb5e8168a23e1a644fbaf186ba0af10
+drm_helpers 3 d9747d98b0fe5a0cf7bfbbc07832a87120d4c2d47c0accada3591d038369e8a0
+drm_helpers_test 4 87e2a27f25a5f689a6bebade35be8021944fe336803258c2187f06a37f1d2948
+drm_kms 41 64a5299cefa32db150aa46eaa21d50ec238baef7c9986419e5a49055182d233a
+headless 165 63f4ed9229d8145add5276390eec8f37f2bc0cbe3368503b727759159fa4857f
+display 299 c14b99adbfaeb98530e6a921ad55d4583326bc2b0573c857869af3d43dee8979
+stock linuxkpi 2 exports, 1 imports, 14 row and 1 ELF negative controls passed
+stock drm_helpers 0 exports, 0 imports, 2 row and 1 ELF negative controls passed
+stock drm_kms 0 exports, 0 imports, 2 row and 0 ELF negative controls passed
+stock headless 0 exports, 5 imports, 22 row and 1 ELF negative controls passed
+stock display 0 exports, 5 imports, 22 row and 1 ELF negative controls passed

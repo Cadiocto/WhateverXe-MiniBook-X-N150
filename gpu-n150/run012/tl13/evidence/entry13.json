@@ -1,0 +1,77 @@
+{
+  "attempt": 1,
+  "commit": "32e131c01a6a6b80cf5f8116a2205ac905c447c1",
+  "elf_count": 40,
+  "profiles": {
+    "paired": {
+      "addresses": {
+        "vgatext_npe_service": "0x2ce0"
+      },
+      "calls": [],
+      "sha256": "1b6c17055b24ef574b3caac4959c5e29f965cb2d8d2cb0b5c7eb35eff3973716",
+      "tables": {
+        "cb_vgatext_ops": {
+          "0x0": "vgatext_open",
+          "0x10": "nodev",
+          "0x18": "nodev",
+          "0x20": "nodev",
+          "0x28": "nodev",
+          "0x30": "nodev",
+          "0x38": "vgatext_ioctl",
+          "0x40": "vgatext_devmap",
+          "0x48": "nodev",
+          "0x50": "ddi_devmap_segmap",
+          "0x58": "nochpoll",
+          "0x60": "ddi_prop_op",
+          "0x8": "vgatext_close"
+        },
+        "vgatext_ops": {
+          "0x10": "nulldev",
+          "0x18": "nulldev",
+          "0x20": "vgatext_attach",
+          "0x28": "vgatext_detach",
+          "0x30": "nodev",
+          "0x38": "cb_vgatext_ops",
+          "0x50": "ddi_quiesce_not_needed",
+          "0x8": "vgatext_info"
+        }
+      }
+    },
+    "stock": {
+      "addresses": {},
+      "calls": [],
+      "sha256": "a8a851af2851b2d8e88ac22828558340f661f04a46abfa8fd9fce086cd80f893",
+      "tables": {
+        "cb_vgatext_ops": {
+          "0x0": "vgatext_open",
+          "0x10": "nodev",
+          "0x18": "nodev",
+          "0x20": "nodev",
+          "0x28": "nodev",
+          "0x30": "nodev",
+          "0x38": "vgatext_ioctl",
+          "0x40": "vgatext_devmap",
+          "0x48": "nodev",
+          "0x50": "ddi_devmap_segmap",
+          "0x58": "nochpoll",
+          "0x60": "ddi_prop_op",
+          "0x8": "vgatext_close"
+        },
+        "vgatext_ops": {
+          "0x10": "nulldev",
+          "0x18": "nulldev",
+          "0x20": "vgatext_attach",
+          "0x28": "vgatext_detach",
+          "0x30": "nodev",
+          "0x38": "cb_vgatext_ops",
+          "0x50": "ddi_quiesce_not_needed",
+          "0x8": "vgatext_info"
+        }
+      }
+    }
+  },
+  "review_sha256": "adbf5a743a090f9142369962c18b18ab3abc07f50a04cb37ef7dc3184dfdedc4",
+  "run": 52463195996,
+  "scope": "Named symbols across the review, vgatext local ops tables and direct calls only. Dynamic consumers and runtime ownership unverified.",
+  "state": "HOLD"
+}

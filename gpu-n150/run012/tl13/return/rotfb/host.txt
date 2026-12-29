@@ -1,0 +1,31 @@
+TL13 / ROTFB 12 / 2026-12-29. Offline host replay only.
+GitHub build run 45057199241 (job 137314941949) success. Artifacts API returned total_count=0.
+Build recipe 26529144cade11fe4210d199e44b1faf72c8b287
+8ad57812ca2e99be6281f5142101811482026c55
+7a1e1e0aa8fa1da167b15e2a26e1c1fd7e45e57c
+c893fd03ad8b8be59f62b9f3a1573835ff5b1b67
+7112f7128a4f5b06ceb8bba1bdc5e5c9e0fae682a42d35218bc12ba693f4c80c  rotfb-source/xorg-server-1.19.7.tar.bz2
+6a6764500eb8171d3cd6d793c09902974f8ea87bd20c68d9eac5f1eeaf3fc407  pkgs/x11proto-dev_2024.1-1_all.deb
+091478a78864d25257788473a36b9545ae2e0bc3f621bad3c229090b54b67e1e  pkgs/libpixman-1-dev_0.44.0-3_amd64.deb
+cef239836034e5ed10ede825115fbb5a5a3353432ace4217e4672768ddc72e25  pkgs/libxfont-dev_2.0.6-1+deb13u1_amd64.deb
+dfaa687d4ccb943f5b222261a11a1678992bc499abe472d539aa59c4787a0c33  pkgs/libpciaccess-dev_0.17-3+b3_amd64.deb
+gcc (Debian 14.2.0-19) 14.2.0
+15 pinned inputs, 2 patches, ROTFB source 3f0ec6aab75d1b6f2dc65eb43eb899185bc11deb4dd3ba6a5364ef1c147f7fb5
+Xorg 1.19.7, X.Org Video Driver ABI 23.0
+[11907000,1507328,"X.Org Video Driver"]
+{"IlFbSetup": "0x2b99", "IlFbVersRec": "0x15860", "abi_class": "X.Org Video Driver", "abiversion": 1507328, "bytes": 30504, "driver": "illumosfb", "format": "Solaris ELF64 AMD64 ET_DYN", "illumosfbModuleData": "0x158b0", "loaded": false, "module_version": [0, 1, 0], "sha256": "db845048abf8ba0245ff45a023c0ca9b28f5488b442274d7955e52a560e25720", "vendor": "illumos", "video_abi": [23, 0], "xf86version": 11905000, "xorg": [1, 19, 5, 0]}
+{"elf_xf86version": 11905000, "header_XORG_VERSION_CURRENT": 11907000, "runtime_compatibility": "UNVERIFIED", "video_abi_equal": true, "xorg_version_equal": false}
+Two incompatible SDK controls refused. Linux syntax check, no DDX loaded.
+15 pinned inputs, 2 patches, ROTFB source 3f0ec6aab75d1b6f2dc65eb43eb899185bc11deb4dd3ba6a5364ef1c147f7fb5
+15 changed source inputs refused. Non-stock file refused.
+{"IlFbSetup": "0x2b99", "IlFbVersRec": "0x15860", "abi_class": "X.Org Video Driver", "abiversion": 1507328, "bytes": 30504, "driver": "illumosfb", "format": "Solaris ELF64 AMD64 ET_DYN", "illumosfbModuleData": "0x158b0", "loaded": false, "module_version": [0, 1, 0], "sha256": "db845048abf8ba0245ff45a023c0ca9b28f5488b442274d7955e52a560e25720", "vendor": "illumos", "video_abi": [23, 0], "xf86version": 11905000, "xorg": [1, 19, 5, 0]}
+ELF metadata and comparison PASS. Four altered header records refused.
+Native shell syntax PASS. Original ROTFB ELF matched SHA-256 and read as data only.
+xf86version 1.19.5 differs from 1.19.7 upstream. Both report Video ABI 23.0.
+No OpenIndiana rebuild or module loading. Runtime compatibility unverified.
+81a18e5b7b49ef86ae86210db011f2c3377f94900c1010b3a3a6bfd4066225fb  verify.py
+cd3f334133f20208879bbd56ccba6e513e9791b617929eadcb1eb869b4281195  test_inputs.py
+b6a39615618c13822919069ccedea5c80c4b57ab93a500d3730c67a0ad2368aa  native.sh
+e621cb9846ab971ae50e945d7e69d6eab80c05ef60870d86d2c849976e74d7a1  probe.c
+0b781613e2d85d0c5f5c6049835ca114c548ec7c1490335e3db486bc6c70ecd4  inputs.sha256
+7da1aeddbd298180e2fc04cca8f05066b389ce9175ab1adedc0fddcef3dbbacd  module12.py

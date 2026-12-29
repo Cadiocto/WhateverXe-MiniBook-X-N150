@@ -1,0 +1,175 @@
+{
+  "hardware": "NOT_TESTED",
+  "modules": {
+    "paired/A0/display": {
+      "private_runtime": false,
+      "sha256": "e93e5c2ae0967110d1b9b4ab4f8a8eb7614cd30d86fabacb5518e080c8734175"
+    },
+    "paired/A0/headless": {
+      "input": {
+        "probe": {
+          "function": "i915_driver_probe",
+          "identity": {
+            "epoch": 2112,
+            "gen12": 2667,
+            "owner": 2296,
+            "pci": 2585,
+            "prepare": 2786,
+            "recheck": 2874,
+            "subsystem": 2614
+          },
+          "prefix": {
+            "disable": 26381,
+            "enodev": 26410,
+            "guard": 25626,
+            "ja": 25632,
+            "minors": 26424,
+            "preflight": 26444,
+            "registered": 26304,
+            "reject": 26310,
+            "rejoin": 26468,
+            "remove": 26362,
+            "test": 25616
+          }
+        },
+        "sha256": "9d7c676e33bf459b23dfe9804376c8661214ddac5ae933aee63a62ae3216328e",
+        "sites": {
+          "epoch": 2028,
+          "ip": 1964,
+          "runtime": 3007,
+          "step": 1972
+        }
+      },
+      "offset": 64,
+      "partial": {
+        "probe": {
+          "function": "i915_driver_probe",
+          "identity": {
+            "epoch": 2176,
+            "gen12": 2731,
+            "owner": 2360,
+            "pci": 2649,
+            "prepare": 2850,
+            "recheck": 2938,
+            "subsystem": 2678
+          },
+          "prefix": {
+            "disable": 26445,
+            "enodev": 26474,
+            "guard": 25690,
+            "ja": 25696,
+            "minors": 26488,
+            "preflight": 26508,
+            "registered": 26368,
+            "reject": 26374,
+            "rejoin": 26532,
+            "remove": 26426,
+            "test": 25680
+          }
+        },
+        "sha256": "aff01a3c92cfff122ef3255c4ad37db14ef685d332377713e9d3c91f64aa1a25",
+        "sites": {
+          "epoch": 2092,
+          "ip": 2028,
+          "runtime": 3071,
+          "step": 2036
+        }
+      },
+      "private_runtime": true
+    },
+    "paired/A1/display": {
+      "private_runtime": false,
+      "sha256": "245882d239ec7410fdf8c28104c15cfa5835a4d59162d80a2d85720d82b31357"
+    },
+    "paired/A1/headless": {
+      "input": {
+        "probe": {
+          "function": "i915_driver_probe",
+          "identity": {
+            "epoch": 2112,
+            "gen12": 2667,
+            "owner": 2296,
+            "pci": 2585,
+            "prepare": 2786,
+            "recheck": 2874,
+            "subsystem": 2614
+          },
+          "prefix": {
+            "disable": 26381,
+            "enodev": 26410,
+            "guard": 25626,
+            "ja": 25632,
+            "minors": 26424,
+            "preflight": 26444,
+            "registered": 26304,
+            "reject": 26310,
+            "rejoin": 26468,
+            "remove": 26362,
+            "test": 25616
+          }
+        },
+        "sha256": "c4aeaf6e8ce451b31d659ecd4f5be18cf2f4c70af15d02bcb3903ccf3e6ee87f",
+        "sites": {
+          "epoch": 2028,
+          "ip": 1964,
+          "runtime": 3007,
+          "step": 1972
+        }
+      },
+      "offset": 64,
+      "partial": {
+        "probe": {
+          "function": "i915_driver_probe",
+          "identity": {
+            "epoch": 2176,
+            "gen12": 2731,
+            "owner": 2360,
+            "pci": 2649,
+            "prepare": 2850,
+            "recheck": 2938,
+            "subsystem": 2678
+          },
+          "prefix": {
+            "disable": 26445,
+            "enodev": 26474,
+            "guard": 25690,
+            "ja": 25696,
+            "minors": 26488,
+            "preflight": 26508,
+            "registered": 26368,
+            "reject": 26374,
+            "rejoin": 26532,
+            "remove": 26426,
+            "test": 25680
+          }
+        },
+        "sha256": "a984242613559aa2b01afc1c40a7199f25e4ba7d6898123c4d19449b3ec8f4ac",
+        "sites": {
+          "epoch": 2092,
+          "ip": 2028,
+          "runtime": 3071,
+          "step": 2036
+        }
+      },
+      "private_runtime": true
+    },
+    "stock/A0/display": {
+      "private_runtime": false,
+      "sha256": "4235b2e71d14d1f50b43a3c60762ed0b70932913d01c5f75aa0092b08fb7b684"
+    },
+    "stock/A0/headless": {
+      "private_runtime": false,
+      "sha256": "43aa724c20bf992190bc78bf43c65867db62856d1ce770cfbf4cc49816f8cafe"
+    },
+    "stock/A1/display": {
+      "private_runtime": false,
+      "sha256": "c14b99adbfaeb98530e6a921ad55d4583326bc2b0573c857869af3d43dee8979"
+    },
+    "stock/A1/headless": {
+      "private_runtime": false,
+      "sha256": "63f4ed9229d8145add5276390eec8f37f2bc0cbe3368503b727759159fa4857f"
+    }
+  },
+  "scope": "Linux GCC and partial ld -r only. No native ELF or hardware confirmation.",
+  "state": "HOLD"
+}
