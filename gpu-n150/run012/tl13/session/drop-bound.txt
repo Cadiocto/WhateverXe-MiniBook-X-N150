@@ -1,0 +1,48 @@
+Independent Linux x86_64 CPU verification after c57c0858; no DRM device, iHD, or GPU tested.
+
+Baseline paired trace fixture: on row 3, pre-VPP drop count increases from 1 to 3,
+audio_pts_us=36000081400. Subsequent rows contain no new pre-VPP drops, though
+row 5 adds ready-before-X drops and final audio_pts_us=36000242000.
+Replace the reported max_drop_late_us on all six counter rows with 36000081401.
+PRIOR Python accepted pre-VPP peak 36000081401 us; last sample at count increase 36000081400 us
+PRIOR C exported pre-VPP peak beyond last sample at count increase
+
+Fixed: track the audio sample at the latest pre-VPP count increase in BOTH
+n150_video_account and account.py. Accept the exact bound 36000081400,
+refuse 36000081401, retain the valid fixture peak 120000. Legacy reports
+without max_drop_late_us remain unknown. This is a necessary bound, not a way
+to reconstruct the exact dropped-frame PTS from the paired trace.
+
+Commands run from gpu-n150/run012 with BASE=/workspace/scratch/ca3ac08bd6f0:
+bash tl13/session/trace.sh "$BASE/media-verify/trace-final"
+bash tl13/session/stage.sh "$BASE/media-verify/panel-fixed"
+cp "$BASE/cadence/panel2/"*.{mkv,json,rgba} "$BASE/media-verify/panel-fixed/"
+bash tl13/session/player.sh "$BASE/media-verify/panel-fixed" "$BASE/cadence/headers" "$BASE/media-verify/player-final"
+bash tl13/media/reference/check.sh "$BASE/media-verify/panel-fixed" "$BASE/cadence/headers" "$BASE/media-verify/reference-final"
+All exit 0. Staging and reverse-application checks, SHA-256 checks passed.
+
+PRIOR 2/2 reversed local event timestamps accepted
+PRIOR 4/4 impossible wall or peak lateness totals exported
+20 bad trace states rejected before export
+Pre-VPP peak above last count increase refused, exact bound accepted
+4/4 impossible timing totals refused, exact bounds accepted
+Virtual timestamps. 300 frames, 150 early Idle, 2 Skip runs, max 2, one repeated UST/MSC.
+Silent PTS restored 300/300. A/V output unchanged. 20 altered or incomplete traces refused.
+Frame accounting: 3 pre-VPP, 4 ready, 2 Skip, longest combined run 4. 37 altered traces refused.
+Pre-VPP peak isolated. Legacy peak unknown. VFR, Skip, repeated UST/MSC and epoch shift passed.
+FIXED native seek, first eligible microsecond
+h264 pre-VPP: 11 drops, peak 1000000 us, pre-X 0 us
+hevc pre-VPP: 11 drops, peak 1000000 us, pre-X 0 us
+vp9 pre-VPP: 11 drops, peak 1000000 us, pre-X 0 us
+av1 pre-VPP: 11 drops, peak 1000000 us, pre-X 0 us
+Player accounting: 301 eligible, 1 local ready drop, 3 server skips, 297 non-skip completions
+CPU decoder, software color conversion and synthetic VA, XCB, Present and audio only.
+h264 fixed: 12 CPU/NV12 matches, 240 refused before VPP, 3 repeated slots
+hevc fixed: 12 CPU/NV12 matches, 240 refused before VPP, 3 repeated slots
+vp9 fixed: 12 CPU/NV12 matches, 240 refused before VPP, 3 repeated slots
+av1 fixed: 12 CPU/NV12 matches, 240 refused before VPP, 3 repeated slots
+h264 High CPU 12/12 frame SHA-256 + PTS verified
+hevc Main CPU 12/12 frame SHA-256 + PTS verified
+vp9 Profile 0 CPU 12/12 frame SHA-256 + PTS verified
+av1 Main CPU 12/12 frame SHA-256 + PTS verified
+CPU decode, synthetic VA transfer and VPP boundary. No iHD or GPU execution.

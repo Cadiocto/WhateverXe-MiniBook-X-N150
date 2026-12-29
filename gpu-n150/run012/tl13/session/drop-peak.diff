@@ -24,31 +24,59 @@
  };
 --- a/tl13/media/timeline.inc
 +++ b/tl13/media/timeline.inc
-@@ -146,6 +146,8 @@
+@@ -128,6 +128,7 @@
+         end-t->rows[0].submit>s->wall_us)
+         return -1;
+     uint64_t before=0,ready=0,skips=0;
++    int64_t last_drop_audio=0;
+     for (unsigned i=0;i<s->submitted;++i) {
+         const struct n150_stamp *r=t->rows+i;
+         if (r->flags!=3 || r->dropped<before || r->dropped_ready<ready)
+@@ -137,6 +138,10 @@
+         if (t->with_audio && (r->video<0 || r->audio<r->video ||
+             r->audio-r->video>s->max_late_us))
+             return -1;
++        /* Discards precede the first submission observing their counter.
++         * Later audio samples cannot increase that discard's lateness. */
++        if (r->dropped>before)
++            last_drop_audio=r->audio;
+         before=r->dropped;
+         ready=r->dropped_ready;
+         skips+=r->mode==XCB_PRESENT_COMPLETE_MODE_SKIP;
+@@ -144,21 +149,24 @@
+     /* The decoder always dispatches the last frame. Do not lose a
+      * post-submit drop or accept a run ending in an unaccounted drop. */
      if (before!=s->dropped || ready!=s->dropped_ready || skips!=s->skipped ||
 -        (!t->with_audio && (before || ready)))
 +        (!t->with_audio && (before || ready)) ||
-+        (before ? t->max_drop_late_us<=0 || t->max_drop_late_us>last->audio :
++        (before ? t->max_drop_late_us<=0 || t->max_drop_late_us>last_drop_audio :
 +         t->max_drop_late_us!=0))
          return -1;
      if (fputs("window,selector,pixmap,serial,submit_us,video_pts_us,dropped,dropped_ready,"
 -              "skip,submitted,total_dropped,total_ready,total_skip,wall_us,cpu_us,max_late_us\n",out)==EOF)
 +              "skip,submitted,total_dropped,total_ready,total_skip,wall_us,cpu_us,max_late_us,max_drop_late_us\n",out)==EOF)
          return -1;
-@@ -154,3 +156,3 @@
+     for (unsigned i=0;i<s->submitted;++i) {
+         const struct n150_stamp *r=t->rows+i;
          if (fprintf(out,"%u,%u,%u,%u,%lld,%lld,%llu,%llu,%u,%llu,%llu,%llu,%llu,"
 -            "%lld,%lld,%lld\n",
 +            "%lld,%lld,%lld,%lld\n",
              t->window,t->selector,t->pixmap,r->serial,(long long)r->submit,
-@@ -160,3 +162,4 @@
+             (long long)r->video,(unsigned long long)r->dropped,
+             (unsigned long long)r->dropped_ready,(unsigned)(r->mode==XCB_PRESENT_COMPLETE_MODE_SKIP),
+             (unsigned long long)s->submitted,(unsigned long long)before,
              (unsigned long long)ready,(unsigned long long)skips,
 -            (long long)s->wall_us,(long long)s->cpu_us,(long long)s->max_late_us)<0)
 +            (long long)s->wall_us,(long long)s->cpu_us,(long long)s->max_late_us,
 +            (long long)t->max_drop_late_us)<0)
              return -1;
+     }
+     return fflush(out) || ferror(out) ? -1 : 0;
 --- a/tl13/media/after.sha256
 +++ b/tl13/media/after.sha256
-@@ -7,5 +7,5 @@
+@@ -5,7 +5,7 @@
+ 394242510f793bd290f37eccd60fae955cbf7324ccd5fd082d2a423739928188  timing.c
+ e171d94bf5f736bf5f2828835945543ae886c70a0d41a803e1925a45d63b1e2e  vpp-state.c
  35ed56c52fcc30134c3c3a209002b6f52220903422196cf598a496d96925f7e6  build.sh
 -5f25e0dba3e1c080e21332c390805a70f518b97e2d30fbb843c87ab64bec4c66  decode.c
 +31a3e53ed13ca3e2492941c77700c9271d50e69e35f10a55403a2dd9dc6b423d  decode.c
@@ -56,4 +84,4 @@
 -6670443a9b8885bd9bb33f02c4e457977ac7ff7d6532a6cb98016c19f1bfc495  timeline.h
 -16ef7d077ee7e593339d3c9dcaaa21cc9f2a90bb272e2a8cf7fae75dfe4bfaa8  timeline.inc
 +ef2f8b87839912a1275b54cd6c04a8c6080cb6f5824296274fae7e747d90c68a  timeline.h
-+6b254d8ccae8cb9bb0d6718fe354f666dd27117b03bd49d4e5603782d672931b  timeline.inc
++5cd4ed229440f1437355173a906917152e080d07d78d62b92e02585feda43fd7  timeline.inc

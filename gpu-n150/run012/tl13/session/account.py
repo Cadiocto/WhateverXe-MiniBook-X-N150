@@ -50,6 +50,7 @@ def account(events, counters):
     has_peak = reader.fieldnames == FIELDS
     timing_fields = TOTAL + (['max_drop_late_us'] if has_peak else [])
     before = ready = run = runs = longest = 0
+    last_drop_audio = 0
     elapsed = totals = None
     for frame, snapshot in zip(rows, reader, strict=True):
         require(None not in snapshot and None not in snapshot.values() and
@@ -71,6 +72,10 @@ def account(events, counters):
         require(a >= before and b >= ready and a + b + len(rows) < 1 << 64,
                 'local drop count decreased or overflowed')
         require(summary['audio_sampled'] or not (a or b), 'unclocked drop')
+        # All drops counted here occurred by this audio sample, not the
+        # later sample on the final submitted frame. PTS are nonnegative.
+        if a > before:
+            last_drop_audio = int(frame['audio_pts_us'])
         # All new local drops precede this Present. An X Skip can join
         # several local runs. Do not infer dropped frames from VFR PTS.
         lost = (a - before) + (b - ready) + int(skip)
@@ -89,7 +94,7 @@ def account(events, counters):
     if has_peak:
         require(bool(peak) == bool(before), 'pre-VPP peak inconsistent with drop count')
         if before:
-            require(peak <= int(rows[-1]['audio_pts_us']), 'pre-VPP peak beyond final audio sample')
+            require(peak <= last_drop_audio, 'pre-VPP peak beyond last drop audio sample')
     summary['cadence'] = cadence(rows)
     summary['account'] = dict(**elapsed, before_vpp=before, ready_before_x=ready,
         server_skip=summary['modes']['Skip'], eligible=len(rows)+before+ready,

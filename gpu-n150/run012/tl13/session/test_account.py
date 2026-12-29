@@ -43,7 +43,11 @@ for peak in ('2000', '2001'):
     assert account(events, valid)['account']['max_late_us'] == int(peak)
 bad += [emit([dict(r,dropped=str(n)) for r in records]) for n in ((1 << 64)-10, 1 << 64)]
 bad += [emit([dict(r,max_drop_late_us=str(n)) for r in records])
-        for n in (0, 36000242001, 1 << 63)]
+        for n in (0, 36000081401, 36000242001, 1 << 63)]
+# The final pre-VPP drop precedes row 3, not later ready drops on row 5.
+# Audio after row 3 cannot increase any earlier pre-VPP lateness.
+peak_bound = emit([dict(r,max_drop_late_us='36000081400') for r in records])
+assert account(events, peak_bound)['account']['max_drop_late_us'] == 36000081400
 bad.append(emit([dict(r,dropped='0',total_dropped='0') for r in records]))
 legacy = ''.join(row.rsplit(',',1)[0]+'\n' for row in counts.splitlines())
 assert account(events, legacy)['account']['max_drop_late_us'] is None

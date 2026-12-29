@@ -1,3 +1,11 @@
+## GPU-RUN012 · TL13 · 2026-12-29T19:47:53+05:00 · Независимая сверка Iris №7–9 и границы учёта кадров
+
+Iris: оригинальные архивы 7–9, GitHub metadata, SHA-256, CRC (6 членов каждого), request/source tree и pin Mesa проверены независимым read-only verifier tl13/iris/verify_runs789.py; результат tl13/iris/runs789.json SHA-256 0b953e24e766ec2f200643c1ff31370892f43bb3837a8d97babfc2ae8ebac57c. №8: ошибка record.h:95, нет итогового record; №9: 34 транспортных наблюдения / 17 сценариев, 4 CPU-наблюдения, 4 witness modes, неполное/полное отображение только в модели, никакой аппаратной отправки. CPU record №7/9 совпадает, деревья исходников различаются. 9 BO/725 страниц включают 512 aux-map; физические страницы не подтверждены (0).
+
+Видео: повторно обнаружено ложное принятие пика lateness до VPP, превышающего audio timestamp последнего увеличения счётчика dropped. C и Python исправлены одновременно; допустимая граница принимается, +1 us отклоняется. Это необходимая, не достаточная граница: PTS отброшенных кадров не экспортируется. tl13/session/drop-bound.txt: baseline/fixed, trace/stage/player/reference PASS, 37 ошибочных трасс отказаны; H.264/HEVC/VP9/AV1 по 11 pre-VPP drops, peak 1000000 us, 48 CPU reference frames, 960 негативных проверок. Использовались software и synthetic VA/XCB/Present, не аппаратный iHD.
+
+DRI3 и 2D локально повторены с проверенным staged tree и заголовками: DRI3 11 paths, 9 invalid layout + 11 stale frames refused, 32 ASan/UBSan iterations; 2D llvmpipe 30 batch / 182 requests / 35 outputs / 71 images / 163584000 pixel checks, 10 negative mismatches detected. Реальных GPU/панели нет. Client №3 (52543449441, request d9f56eff) уже выполняется, не дублировать. Physical HOLD, узлы и ROTFB не сертифицированы. RenkuOS не изменялся.
+
 ## GPU-RUN012 · TL13 · 2026-12-29T19:38:17+05:00 · Согласование отложенного завершения и очистка результата
 
 База c57c085859dc4cf2f6211516aa3a7b7afd0ab9ae. Повтор старого клиента на 6e31a5eb подтвердил два противоречивых ответа после END=EBUSY, оба принимались. В текущем клиенте EPROTO, нулевой ответ и единственный END. Отдельно воспроизведены и исправлены оставшиеся данные прежнего READ консоли и ошибки аргументов n150_receive. Включены новые тесты в tl13/client/cleanup.sh, tl13/platform/worker.inc и tl12/stop/matrix.c. В tl13/client/CLEANUP-RU.md команды и границы.

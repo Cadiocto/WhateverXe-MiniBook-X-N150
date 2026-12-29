@@ -108,6 +108,14 @@ static int run(int sound, enum fault fault)
         assert(probe && n150_video_account(probe,&s)<0 && !ftell(probe));
         s.trace.max_drop_late_us=s.last_audio_us+1;
         assert(n150_video_account(probe,&s)<0 && !ftell(probe));
+        /* Final pre-VPP count increase is at row 3, followed by three
+         * more submissions and newer ready-drop audio samples. */
+        s.trace.max_drop_late_us=s.trace.rows[2].audio+1;
+        assert(n150_video_account(probe,&s)<0 && !ftell(probe));
+        s.trace.max_drop_late_us=s.trace.rows[2].audio;
+        FILE *drop_bound=tmpfile();
+        assert(drop_bound && !n150_video_account(drop_bound,&s) && !fclose(drop_bound));
+        fprintf(stderr,"Pre-VPP peak above last count increase refused, exact bound accepted\n");
         s.trace.max_drop_late_us=120000;
 #endif
         assert(probe);
