@@ -1,0 +1,202 @@
+{
+  "artifact": 18160406142,
+  "audio_to_display_us": null,
+  "gpu": "UNVERIFIED",
+  "parent": "9551cc3402492ddb7704da7d2c1ec449cb8417b3",
+  "run": 52557348360,
+  "scanout": "UNVERIFIED",
+  "separate_audio": {
+    "agreeing_cases": 6,
+    "dispatched": 84,
+    "dropped": 3,
+    "failed_syncs": 1,
+    "preroll": 33,
+    "scope": "Separate CPU tests with simulated VA. No clock correspondence to timed Xvfb.",
+    "total_syncs": 121
+  },
+  "separate_window": {
+    "complete_copy": 12,
+    "early_idle": 12,
+    "offline_rgb_checks": 27648000,
+    "owner_idle": 12,
+    "package_manifest_sha256": "393e729e8f2ffdca570d7410db0d81feada9fb6174a0348828e567ba35713241",
+    "pixels_after_present": 27648000,
+    "protocol": "Present 1.0",
+    "renderer": "CPU-only EGL 1.5, llvmpipe (LLVM 20.1.2, 256 bits), OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5",
+    "scope": "Separate Xvfb, 1200x1920x24, CPU upload. No timestamps, PRIME or Marco session.",
+    "unrelated_idle_ignored": 12,
+    "ust_gap_us": null,
+    "window_log_sha256": "807289f5f0d8f55f8e2cd9a580d295ec414b7c5158cb238aa03241edbe4bac40"
+  },
+  "sha256": "0877bbb7eea30df770445c439f1daf888ca867d4da533327d95d8eafacc2e52b",
+  "timing": {
+    "client_cpu_one_core_ppm": 14437,
+    "client_cpu_us": 173227,
+    "client_release_pair_us": {
+      "maximum": 23306,
+      "minimum": 9147,
+      "p50": 16147,
+      "p95": 22241,
+      "p99": 22286,
+      "samples": 300
+    },
+    "client_submit_to_output_complete_us": {
+      "maximum": 40834,
+      "minimum": 25403,
+      "p50": 32433,
+      "p95": 39495,
+      "p99": 40535,
+      "samples": 300
+    },
+    "complete_at_or_after_next_goal": {
+      "certain": [
+        {
+          "max_us": 644,
+          "min_us": 583,
+          "serial": 5
+        },
+        {
+          "max_us": 625,
+          "min_us": 564,
+          "serial": 15
+        },
+        {
+          "max_us": 597,
+          "min_us": 536,
+          "serial": 45
+        },
+        {
+          "max_us": 628,
+          "min_us": 567,
+          "serial": 80
+        },
+        {
+          "max_us": 642,
+          "min_us": 581,
+          "serial": 115
+        },
+        {
+          "max_us": 931,
+          "min_us": 870,
+          "serial": 130
+        }
+      ],
+      "longest_certain_run": 1,
+      "tested_following_goals": 299,
+      "uncertain": []
+    },
+    "frames": 300,
+    "goal_to_output_complete": {
+      "lower_us": {
+        "maximum": 40870,
+        "minimum": 25439,
+        "p50": 32461,
+        "p95": 39532,
+        "p99": 40567,
+        "samples": 300
+      },
+      "upper_us": {
+        "maximum": 40931,
+        "minimum": 25500,
+        "p50": 32522,
+        "p95": 39593,
+        "p99": 40628,
+        "samples": 300
+      }
+    },
+    "input": {
+      "abs_gap_minus_40000_us": {
+        "maximum": 11107,
+        "minimum": 5912,
+        "p50": 7026,
+        "p95": 10036,
+        "p99": 10066,
+        "samples": 299
+      },
+      "event_millihz": 24986,
+      "msc_steps": {
+        "2": 179,
+        "3": 120
+      },
+      "repeated_msc": 0,
+      "repeated_ust": 0,
+      "server_millihz": 60000,
+      "ust_gap_us": {
+        "maximum": 51107,
+        "minimum": 32877,
+        "p50": 33986,
+        "p95": 50036,
+        "p99": 50066,
+        "samples": 299
+      }
+    },
+    "input_to_output_msc": {
+      "maximum": 1,
+      "minimum": 1,
+      "p50": 1,
+      "p95": 1,
+      "p99": 1,
+      "samples": 300
+    },
+    "input_to_output_ust_us": {
+      "maximum": 18657,
+      "minimum": 16177,
+      "p50": 16282,
+      "p95": 17305,
+      "p99": 18329,
+      "samples": 300
+    },
+    "output": {
+      "abs_gap_minus_40000_us": {
+        "maximum": 11378,
+        "minimum": 5953,
+        "p50": 7062,
+        "p95": 10095,
+        "p99": 11099,
+        "samples": 299
+      },
+      "event_millihz": 24988,
+      "msc_steps": {
+        "2": 179,
+        "3": 120
+      },
+      "repeated_msc": 0,
+      "repeated_ust": 0,
+      "server_millihz": 60004,
+      "ust_gap_us": {
+        "maximum": 51378,
+        "minimum": 31657,
+        "p50": 33987,
+        "p95": 50095,
+        "p99": 51099,
+        "samples": 299
+      }
+    },
+    "output_submit_to_complete_us": {
+      "maximum": 18608,
+      "minimum": 16178,
+      "p50": 16265,
+      "p95": 17312,
+      "p99": 18307,
+      "samples": 300
+    },
+    "period_us": 40000,
+    "release_to_output_submit_us": {
+      "maximum": 76,
+      "minimum": 5,
+      "p50": 8,
+      "p95": 9,
+      "p99": 12,
+      "samples": 300
+    },
+    "scope": "300 predecoded H.264 frames on Xvfb. Client CPU excludes decoder and server. No readback, audio, physical display or MATE session in this timed loop.",
+    "skip_events": 0,
+    "start_uncertainty_us": 61,
+    "wall_us": 11998603
+  },
+  "trace_sha256": {
+    "client": "8776b8ca9dc2a35a29b05725112a0b59de2a9c5470a02a006884b49ce3838ba3",
+    "composite": "cebeace060699c5409cbff1b7ec5e8b742bc3659ea6b23859a9f4e45366cb583"
+  },
+  "trigger": "6918800a615ce6f41cfbf88d61820b6184e1865a"
+}

@@ -1,0 +1,54 @@
+GPU-RUN012 TL13 · Independent Present replay, 2026-12-29.
+Input revision 6918800a615ce6f41cfbf88d61820b6184e1865a.
+Evidence from two original Actions ZIPs, not an additional X session.
+The snapshots include artifacts.json from each run and the named ZIP.
+
+Run from gpu-n150/run012. ART is the absolute parent of the two run directories.
+  python3 -IB tl13/session/test_review.py "$ART/52340558274/18067814760.zip"
+  python3 -IB tl13/session/test_review8.py "$ART"
+  python3 -IB tl13/session/review.py "$ART/52340558274/18067814760.zip" | cmp - tl13/session/timing7.json
+  python3 -IB tl13/session/review.py "$ART/52557348360/18160406142.zip" | cmp - tl13/session/timing8.json
+
+Before: the historical test_review.py on the #8 source tree refused even
+the genuine #7 archive with "different movie protocol". The new check.sh
+appended a separate server after the original protocol, making a single
+whole-file pin stale. In #8 the JSON summary in present.log is followed by
+package retrieval messages and a second copy of window.log.
+
+After: both full script digests remain pinned. For the new script the
+first 1929 bytes must also match #7. The joined 300-frame summary is
+recomputed and matched against the JSON. The separate window transcript
+is cross-checked byte-for-byte with the end of present.log. Both outputs
+matched their reference JSON. #7 standalone output is unchanged.
+The test independently computes nearest ranks and deadline bounds from
+the source CSV and refuses 20 changed metadata fields, 7 inconsistent
+window reports and 3 changed/wrong-version protocol inputs. The original
+13 timing/audio refusals also passed.
+
+#7 run 52340558274, artifact 18067814760, 4 members.
+SHA-256 1ec42282922cf72b4c950ecd059a04e351501ba16e125032e5d1c4dad35d30cb
+#8 run 52557348360, artifact 18160406142, 6 members.
+SHA-256 0877bbb7eea30df770445c439f1daf888ca867d4da533327d95d8eafacc2e52b
+
+Predecoded H.264, 25 fps, paired Xvfb client/composite windows.
+Each run has 300 Copy pairs, 299 intervals, 0 Skip, no repeated UST/MSC.
+Times in microseconds.                         p95    p99    max
+  #7 client UST interval                      50069  51080  51094
+  #8 client UST interval                      50036  50066  51107
+  #7 composite UST interval                   50156  51073  51124
+  #8 composite UST interval                   50095  51099  51378
+  #7 client submit to composite Complete      39429  39516  40358
+  #8 client submit to composite Complete      39495  40535  40834
+Each run has a 61 us uncertainty on its schedule origin. #7 had 2
+completions at or beyond the next deadline, #8 had 6. In #8 these
+occurred at 5, 15, 45, 80, 115 and 130 with the worst excess bounded
+at 870..931 us. These are client-side deadlines, not server skips.
+This pair of runs is not sufficient to attribute the difference to code.
+
+Separate #8 phase, Xvfb Present 1.0, 1200x1920, two llvmpipe outputs:
+12 Complete Copy, 12 early owner Idle and 12 unrelated Idle ignored.
+27648000 window pixel comparisons after Present. The additional offline
+27648000 checks precede Xvfb. No frame timestamps in this 12-frame log.
+Neither timed XRender nor this CPU upload proves hardware acceleration,
+PRIME, a running Marco desktop or physical display cadence. No measured
+HEVC, VP9 or AV1 presentation timings are available in these two ZIPs.

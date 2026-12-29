@@ -1,0 +1,7 @@
+CPU-only EGL 1.5, llvmpipe (LLVM 19.1.7, 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1
+GL name 1, producer width 1920, consumer width 1200.
+EGLImage: 14 sends, 14 waits, 14 returns, 14 forced pending, 28 EGL sync destroys.
+12 rotated scenes, 27648000 RGBA comparisons, 4x MSAA, depth, alpha, 2 queued drops.
+Software Mesa, two retained EGLImages, logical and rotated checks. No physical display or GPU.
+Rejected EGL wait: no import, output, producer reuse or release. HOLD.
+Rejected EGL return: cancellation does not permit producer reuse. HOLD.

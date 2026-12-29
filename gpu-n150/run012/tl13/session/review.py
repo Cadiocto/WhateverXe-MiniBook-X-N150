@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Recover bounds on the monotonic movie() schedule of Xvfb run 7."""
+"""Recover bounds on the monotonic movie() schedule of Xvfb runs 7 and 8."""
 from collections import Counter
 import csv
 import hashlib
@@ -23,9 +23,69 @@ STEP = 40000
 COUNT = 300
 PINS = {
     'tl11/marco/present.c':'8453a382cf36dabbd2ef451e68c338324f3487886af3c30d9deb47a970b5f833',
-    'tl11/marco/check.sh':'45fd86620e192dbd6c0d7873c55478906b4c1e6ac52fe64de157991546452a7e',
     'tl11/media/avsync.c':'94f506629bd9dcfa59fbde08e5c22cbed83d3781968c36d6a7f492d0f39d8f38',
 }
+
+
+CHECK7 = '45fd86620e192dbd6c0d7873c55478906b4c1e6ac52fe64de157991546452a7e'
+CHECK8 = 'a0dc9b3d25bafd2a5ec19dea4b53c06a3210d8341789f44422535e39f4aaefd1'
+ARCHIVE8 = '0877bbb7eea30df770445c439f1daf888ca867d4da533327d95d8eafacc2e52b'
+HEAD8 = '6918800a615ce6f41cfbf88d61820b6184e1865a'
+PARENT8 = '9551cc3402492ddb7704da7d2c1ec449cb8417b3'
+RUN8, ID8 = 52557348360, 18160406142
+WINDOW_PINS = {
+    'ci.sh':'12301300ba26f87febf053a83146532c94745e36e3d850f015cd4beab6187448',
+    'window.h':'9f3b1913939f296691663a5c32c02cf1baed38133d764ca7265d0771831a63a8',
+    'window.c':'57a808cc9d24881f11b4b1114881a5bd2c98e1786869fb1aa886165deb834ebe',
+    'xvfb.c':'3323bd1973ebf7b6c937d0d2c268013f8e4f0e4da6a569ba14e8b1cee4ae86f2',
+    'xvfb.sh':'d089c4a9640cfe64cfa2201b6f311b43655938187e612516ee7bb41b8460f6f1',
+}
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def protocol(script, new):
+    # #8 appended an independent isolated Xvfb invocation. Check both the
+    # complete file and the exact older prefix, never accept an arbitrary tail.
+    if not new and sha(script)==CHECK7:
+        return
+    require(sha(script)==CHECK8 and sha(script[:1929])==CHECK7,'different movie protocol')
+
+
+def metadata(obj, size, run, artifact, digest, head):
+    require(obj['total_count']==len(obj['artifacts'])==1,'artifact count')
+    m, = obj['artifacts']
+    wf = m['workflow_run']
+    require(m['id']==artifact and m['name']==f'TL11-present-{run}-1' and
+            m['expired'] is False and m['size_in_bytes']==size and m['digest']=='sha256:'+digest
+            and wf['id']==run and wf['repository_id']==wf['head_repository_id']==1455406919
+            and wf['head_branch']=='agent/oi-intel-n150-gpu' and wf['head_sha']==head,
+            'artifact metadata')
+
+
+def window8(log, window, packages):
+    # CI tees the second server's output both to window.log and to the
+    # end of present.log, after the JSON report and apt download messages.
+    _, body = log.split('END composite.csv\n')
+    summary,end = json.JSONDecoder().raw_decode(body)
+    require(body[end:].startswith('\nGet:1 ') and body[end:].endswith(window)
+            and body.count(window)==1,'separate window transcript')
+    lines = window.splitlines()
+    require(len(lines)==8 and lines[0]==lines[3] and 'llvmpipe' in lines[0]
+            and lines[1]=='CPU only, before Xvfb: 12 rotated frames, 27648000 RGB checks. No X events.'
+            and lines[4]=='Xvfb Present 1.0, 1200x1920x24'
+            and lines[5]=='Xvfb PASS 1..12, 12 Complete Copy, 12 owner Idle (12 early), 12 unrelated Idle ignored.'
+            and lines[6]=='27648000 window pixels checked after Present. CPU upload, no PRIME, Marco or hardware.'
+            and lines[2]==lines[7] and 'No physical display or GPU.' in lines[7], 'window evidence')
+    require(sha(packages)=='393e729e8f2ffdca570d7410db0d81feada9fb6174a0348828e567ba35713241'
+            and len(packages.splitlines())==14,'header package manifest')
+    return summary, dict(complete_copy=12,owner_idle=12,early_idle=12,
+        unrelated_idle_ignored=12,pixels_after_present=27648000,offline_rgb_checks=27648000,
+        protocol='Present 1.0', renderer=lines[0], window_log_sha256=sha(window.encode('ascii')),
+        package_manifest_sha256=sha(packages), ust_gap_us=None,
+        scope='Separate Xvfb, 1200x1920x24, CPU upload. No timestamps, PRIME or Marco session.')
 
 
 def stage(log, name):
@@ -131,14 +191,36 @@ def audio_checks(text, local):
 
 
 def analyze(path):
-    for name,digest in PINS.items():
-        require(hashlib.sha256((R/name).read_bytes()).hexdigest()==digest,'different movie protocol')
-    original = review7['review'](path)
     data = path.read_bytes()
-    require(hashlib.sha256(data).hexdigest()==review7['ARCHIVE'],'different archive')
+    digest = sha(data)
+    require(digest in (review7['ARCHIVE'],ARCHIVE8),'different archive')
+    new = digest==ARCHIVE8
+    for name,pin in PINS.items():
+        require(sha((R/name).read_bytes())==pin,'different movie protocol')
+    protocol((R/'tl11/marco/check.sh').read_bytes(),new)
+    run,artifact,head = ((RUN8,ID8,HEAD8) if new else
+        (52340558274,18067814760,review7['INPUT'].splitlines()[0].decode('ascii')))
+    meta = path.with_name('artifacts.json')
+    # #7 also supports its original standalone ZIP invocation.
+    if new or meta.exists():
+        metadata(json.loads(meta.read_bytes()),len(data),run,artifact,digest,head)
+    extra = {}
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         log = archive.read('present.log').decode('ascii')
         media = archive.read('avsync.log').decode('ascii')
+        if new:
+            for name,pin in WINDOW_PINS.items():
+                require(sha((G/'window'/name).read_bytes())==pin,'different window protocol')
+            require(sorted(archive.namelist())==['avsync.log','compile.log','input','present.log',
+                'window-packages.txt','window.log'] and archive.testzip() is None,'ZIP members')
+            require(archive.read('input')==(head+'\n'+PARENT8+'\n').encode('ascii'),'input commits')
+            original, window = window8(log,archive.read('window.log').decode('ascii'),
+                                       archive.read('window-packages.txt'))
+            require(join['join'](stage(log,'client'),stage(log,'composite'))==original,'CI summary')
+            extra = dict(parent=PARENT8, separate_window=window,
+                         trace_sha256={k:original[k]['trace_sha256'] for k in ('client','composite')})
+        else:
+            original = review7['review'](path)
     header, = re.findall(r'^Xvfb timed H.264 RGB upload and moving XRender viewport, 300 frames, '
                          r'client_cpu_us=(\d+) wall_us=(\d+) '
                          r'\(no readback, decode and X server CPU excluded\)$',log,re.M)
@@ -146,8 +228,7 @@ def analyze(path):
     movie = timing(stage(log,'client'),stage(log,'composite'),wall,cpu)
     require(movie['output']['ust_gap_us']==original['composite']['non_skip_interval_ust_us'],
             'different time series')
-    return dict(run=52340558274, artifact=18067814760, sha256=review7['ARCHIVE'],
-        trigger=review7['INPUT'].splitlines()[0].decode('ascii'), timing=movie,
+    return dict(run=run, artifact=artifact, sha256=digest, trigger=head, timing=movie, **extra,
         separate_audio=audio_checks(media,(HERE.parent/'media/results.txt').read_text('utf8')),
         gpu='UNVERIFIED', scanout='UNVERIFIED', audio_to_display_us=None)
 
