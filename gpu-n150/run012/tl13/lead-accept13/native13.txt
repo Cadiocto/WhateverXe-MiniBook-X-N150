@@ -1,0 +1,45 @@
+OpenIndiana N150 • независимая статическая приёмка №13 • PASS STATIC / HOLD
+https://github.com/Cadiocto/WhateverXe-MiniBook-X-N150/actions/runs/52463195996
+Attempt 1. Paired 162296812124 и Stock 162296812500 завершились успешно.
+Проверяемая ревизия 988915342958e7816ca7a6fe2f615bba1f32711e.
+Сборка 32e131c01a6a6b80cf5f8116a2205ac905c447c1 на 31 коммит раньше.
+В сравнении с родителем 42fc9486260bae11b76467145620e1e472edca8c изменён только tl11/ci/request.txt.
+Совпали tl11/trees.txt, tl13/gen12/adln.diff, tl12/qualify.py и tl12/client/review.py
+между сборкой и ревизией проверки. Новые версии клиента проверяются отдельно.
+
+ID GitHub Actions, роль и проверенный SHA-256 исходных ZIP
+18124366453 paired/evidence 9679b6e27f09476824a91882999318d33cef0eff05c7e687adc768744ac8fcdb
+18124925848 paired/native   ed428276d4d548f155b8e88ca42ffad388981dd537221fc873dcb9d563bf5258
+18126508510 stock/evidence  554246db249165f68fa48b2b8791790d4694f4c8fb490a83f5dcbd76721984a1
+18127351864 stock/native    db2cb7a0dfbed7370d991c3ea14fd4f351c9941c2f240f9e7f5c95eb110d3921
+Прошли размеры, SHA-256, CRC 5568 записей, манифесты входов, SDK, карты линковки,
+CTF и 40 ELF (на профиль 8 поставщиков и 2 × 6 модулей). Дерево fc98feb7eb802ac597a4a4ee024efa2fae0e5732
+сверено по обоим run.txt. Сборка из исходников и полный git checkout не выполнялись.
+Повторная упаковка через tl11/package/review.py с материалами BOOT ревизии
+20b382c63bb5f835250985169ed6879f72e6c682 дала ожидаемый SHA-256 native13-review.zip
+adbf5a743a090f9142369962c18b18ab3abc07f50a04cb37ef7dc3184dfdedc4.
+
+Восстановлены оба раздела profiles из tl13/evidence/native13.json. В 8 парах
+intel_device_info.o и i915n совпала позиция классификатора ADL-N. В paired он
+вызывается из intel_device_info_driver_create, в stock из intel_device_info_runtime_init_early.
+Для paired A0 и A1 headless objdump независимо подтвердил десятичные смещения .text.
+Вызов preflight 540940, private_prepare 512607, повторное чтение epoch 512713.
+При успехе переход 540964 ведёт к фильтру Gen6–9 по адресу 540420.
+Для Gen12 переход JA 540426 ведёт на 540650, запись -ENODEV в EBX по 540699,
+затем intel_display_device_remove 540717 и pci_disable_device 540737.
+В adln.diff preflight сбрасывает временное предложение. Владение GT не оформлено.
+В paired у vgatext_npe_service одна дефиниция в vgatext, в stock ни одной.
+В 40 ELF нет именованных импортов службы. Внешний START не доказан, косвенные вызовы не исключены.
+На восьми временных деревьях воспроизведён profile13.txt, отклонены 104 нарушения.
+В составе архивов нет отдельных fifofs, acpica, pci_autoconfig, pcie и illumosfb_drv.so.
+Статус ROTFB12 в этих деревьях UNVERIFIED. Статус установленной системы неизвестен.
+ELF и скрипты архивов не исполнялись. Загрузка, аппаратный RCS0, DRAIN и возврат не проверены.
+
+Для повтора в полном репозитории на 98891534 из gpu-n150/run012 подготовить ART
+с четырьмя исходными <ID>.zip и индексом artifacts.json от GitHub Actions этого запуска.
+Штатный путь для чистого каталога OUT, уже содержащий дополнительные проверки клиента
+    bash tl13/native/run13.sh "$ART" "$OUT"
+    cmp "$OUT/adln.json" tl13/evidence/native13.json
+    cmp "$OUT/profile-root.txt" tl13/evidence/profile13.txt
+Здесь использованы отдельные функции review.lookup, package_files, write, verify,
+adln.inspect, linked.main и test_profile_root.run в выборочной выгрузке с GitHub.

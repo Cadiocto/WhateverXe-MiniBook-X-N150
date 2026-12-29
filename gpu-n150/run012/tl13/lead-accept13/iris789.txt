@@ -1,0 +1,54 @@
+OpenIndiana GPU · TL13 · повторная проверка архивов Iris №7–9
+Cadiocto/WhateverXe-MiniBook-X-N150 @ 988915342958e7816ca7a6fe2f615bba1f32711e
+gpu-n150/run012/tl13/iris/verify_runs789.py
+SHA-256 71240bb933ec4656efb1a692016772f2257878a6ca4ee4bf671e388cf451fda7
+
+Из GitHub Actions заново получены исходные ZIP, списки артефактов и заданий.
+№  run          job           artifact     результат  байт   SHA-256 ZIP
+7  52460657649  162288517101  18119227827  success    79561  559a6880d90c5ec10ddcd303d86b2042c1f543d0dbe9d7cb5162cc9054b11dbc
+8  52478832386  162348066009  18127107788  failure    77741  7435846950f8e84b5169b27775f19f80623948dbb5b96cce0f0ce967b8b627e5
+9  52479960940  162351788881  18127531585  success    80963  a3113ed7b427bf2de013d67622ff818eb46ccb90c925a3f6ba02b392406d83bb
+
+Вызвана verify() из указанного файла без изменения проверок. Вместо локального
+git использован адаптер чтения GitHub по SHA для rev-parse head^, diff --name-only
+и show двух файлов. Во всех трёх случаях между родителем и запросом один
+коммит, изменён только gpu-n150/run012/tl12/iris/request.txt. Поле total_count
+списка артефактов вычислено по длине ответа коннектора. Отдельно проверены
+реальные job ID, completed, conclusion и шаг отказа в №8.
+
+Пройдены SHA-256, CRC 18/18, привязки Mesa, SDK и деревьев исходников.
+Каждый запуск содержал 17 сценариев CHECK-3 transport по два раза.
+№8 оборвался на replay_iris, followup/record.h:95, шаг Build private Iris
+and exercise CPU-only Mesa shim. Его 12 сегментов совпали с началом №7.
+У №8 и №9 одинаковый stage.log. У №7 и №9 совпали 24 сегмента и запись CPU.
+№9 подтвердил четыре наблюдения модели с 725 страницами и четыре отказа при
+неполном отображении. Проверены end, reopen, replace, no-dup и кэш менеджера.
+На временных копиях по отдельности отклонены изменение одного байта архива №9
+и неверный родитель в request.txt. После восстановления JSON опять совпал.
+Результат verify() побайтно совпал с tl13/iris/runs789.json и копией
+evidence/iris/runs789.json из архива владельца.
+SHA-256 0b953e24e766ec2f200643c1ff31370892f43bb3837a8d97babfc2ae8ebac57c
+Граница вывода — Linux CPU shim, hardware=NOT_TESTED, physical_dma_pages_confirmed=0,
+disposition=HOLD. Сборки повторно не запускались, обращения к устройству не было.
+
+Воспроизведение в отдельной полной копии Git на указанной ревизии с gh и Python 3.
+По метаданным срок хранения ZIP истекает 2027-01-05 в 06:03–08:20 UTC.
+После истечения для проверки нужны оригиналы ZIP и artifacts.json.
+
+set -eu
+repo=Cadiocto/WhateverXe-MiniBook-X-N150
+test "$(git rev-parse HEAD)" = 988915342958e7816ca7a6fe2f615bba1f32711e
+dir=$(mktemp -d)
+for pair in 52460657649/18119227827 52478832386/18127107788 52479960940/18127531585
+do
+  run=${pair%/*}
+  id=${pair#*/}
+  mkdir "$dir/$run"
+  gh api "repos/$repo/actions/runs/$run/artifacts" >"$dir/$run/artifacts.json"
+  gh api "repos/$repo/actions/runs/$run/jobs" --jq '.jobs[] | [.id,.conclusion,([.steps[]|select(.conclusion=="failure")|.name]|join(","))] | @tsv'
+  gh api "repos/$repo/actions/artifacts/$id/zip" >"$dir/$run/$id.zip"
+done
+p=gpu-n150/run012/tl13/iris
+python3 -IB "$p/verify_runs789.py" "$dir" >"$dir/verified.json"
+cmp "$p/runs789.json" "$dir/verified.json"
+sha256sum "$dir/verified.json"
