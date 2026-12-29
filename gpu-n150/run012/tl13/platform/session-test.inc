@@ -81,6 +81,7 @@ static int begin(struct drm_file *f, struct i915_gem_context *ctx,
     g->generation=7;
     return 0;
 }
+#include "session-races.inc"
 int main(void)
 {
     struct vgt_reply reply;
@@ -157,6 +158,7 @@ int main(void)
     assert(stopped==1 && stage.state==LKPI_HELD && take(3,&reply)==EPERM);
     printf("FIXED process, file, dup, reopen, serial, epoch, DRM file and context. %d getf/releasef pairs.\n",gets);
     puts("13 source refusals, queue failure, close before work, revocation during visit, one TAKE, uncertain shutdown HELD.");
+    check_session_races();
     puts("RAM provider and file table only. No platform issuer, hardware or DMA exercised.");
 }
 #endif

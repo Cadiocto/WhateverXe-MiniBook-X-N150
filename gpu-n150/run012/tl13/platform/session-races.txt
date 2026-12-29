@@ -1,0 +1,9 @@
+PRIOR raw kernel START queues a request with two opaque identifiers, no file table check.
+FIXED process, file, dup, reopen, serial, epoch, DRM file and context. 27 getf/releasef pairs.
+13 source refusals, queue failure, close before work, revocation during visit, one TAKE, uncertain shutdown HELD.
+512 races against close, no replay or release
+512 races against timer, no replay or release
+256 session races with dup, exactly one receipt, 128 IDLE losses without STOP flags.
+CLOSE after OPEN, accepted and denied TAKE, revocation after TAKE. No late reply or second STOP.
+Active close and timer during visit, HELD twice, single shutdown, balanced file references.
+RAM provider and file table only. No platform issuer, hardware or DMA exercised.

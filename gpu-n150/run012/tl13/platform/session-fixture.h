@@ -10,7 +10,7 @@ static file_t original, other;
 static int client, child;
 #ifdef TEST_session
 static const void *curproc;
-static int gets, releases;
+static _Atomic int gets, releases;
 static file_t *getf(int fd)
 {
     if (fd < 3 || fd > 5) return NULL;

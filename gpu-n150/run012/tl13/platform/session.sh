@@ -24,6 +24,9 @@ for variant in prior session; do
         -e '/unsigned npe_busy;/a\    dev_info_t *devi;' \
         -e 's/\&stage, \&panel, VGT_FROZEN/\&stage, NULL, 0, \&dev/' \
         -e '/^    \*s = \&stage;/a\    sc.npe_busy=VGT_FROZEN; sc.npe_panel=p;' watch.c > "$tmp/test.c"
+    if [[ $variant == session ]]; then
+        sed -n '/^static pthread_barrier_t race;/,/^#endif$/{ /^#endif$/!p; }' watch.c >> "$tmp/test.c"
+    fi
     echo '#include "session-test.inc"' >> "$tmp/test.c"
     gcc -O1 -Werror -Wall -Wextra -pthread -std=gnu11 -I. -I"$tmp" -I"$p/stop" -I../../tl11/first \
         -fno-optimize-sibling-calls -fno-omit-frame-pointer -fsanitize=address,undefined \
