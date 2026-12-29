@@ -1,0 +1,8 @@
+stalled disconnect: gate=3 live=0 operation=5 shutdown=1 held=1
+stalled timeout: gate=3 live=0 operation=5 shutdown=1 held=1
+512 races against close, no replay or release
+512 races against timer, no replay or release
+CLOSE after OPEN rc=0 closed=1 taken=0 cleared=1
+CLOSE after TAKE rc=0 closed=0 taken=1 cleared=1
+CLOSE after denied TAKE rc=0 closed=1 taken=0 cleared=1
+DDI worker fixture: missing providers, dispatch failure, early and active close, 256 two-reader races, 128 IDLE losses. Exactly one receipt per published channel.
